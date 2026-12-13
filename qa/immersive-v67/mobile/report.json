@@ -1,0 +1,162 @@
+{
+  "checks": [
+    {
+      "name": "landscape 844×390: every control is on screen, 44px or larger, and none overlap",
+      "ok": true,
+      "data": []
+    },
+    {
+      "name": "landscape shows no rotate hint",
+      "ok": true
+    },
+    {
+      "name": "the right thumb turns the view while the left thumb keeps walking",
+      "ok": true,
+      "data": {
+        "delta": 0.39999999999999997
+      }
+    },
+    {
+      "name": "walking continues during and after the turn",
+      "ok": true
+    },
+    {
+      "name": "a third finger jumps without releasing move or look",
+      "ok": true
+    },
+    {
+      "name": "lifting the thumbs stops the visitor and recentres the stick",
+      "ok": true
+    },
+    {
+      "name": "a two-finger spread on the world zooms in",
+      "ok": true,
+      "data": {
+        "from": 11,
+        "to": 8
+      }
+    },
+    {
+      "name": "touch look follows the sensitivity setting",
+      "ok": true,
+      "data": {
+        "delta": 0.7999999999999998
+      }
+    },
+    {
+      "name": "with settings open a drag neither turns the view nor moves the visitor",
+      "ok": true,
+      "data": {
+        "menu": {
+          "yaw": 1.5299999999999998,
+          "rendered": 1.5299999999999998,
+          "distance": 8,
+          "x": -3.648785113198464,
+          "y": 0.95,
+          "z": 18.350388772204052,
+          "speed": 0,
+          "mode": "",
+          "brake": false,
+          "controls": "walk",
+          "idle": false,
+          "studio": true,
+          "hint": false
+        },
+        "under": {
+          "yaw": 1.5299999999999998,
+          "rendered": 1.5299999999999998,
+          "distance": 8,
+          "x": -3.648785113198464,
+          "y": 0.95,
+          "z": 18.350388772204052,
+          "speed": 0,
+          "mode": "",
+          "brake": false,
+          "controls": "walk",
+          "idle": false,
+          "studio": true,
+          "hint": false
+        }
+      }
+    },
+    {
+      "name": "touch look returns as soon as the menu closes",
+      "ok": true
+    },
+    {
+      "name": "untouched controls recede and return on the next touch",
+      "ok": true,
+      "data": {
+        "dim": "opacity(1)",
+        "awake": false
+      }
+    },
+    {
+      "name": "ski shows joystick, jump and brake only, without overlap",
+      "ok": true,
+      "data": {
+        "shown": [
+          "joystick",
+          "jump-button",
+          "brake-button"
+        ],
+        "problems": []
+      }
+    },
+    {
+      "name": "the joystick launches and steers the skier",
+      "ok": true
+    },
+    {
+      "name": "the brake works while the joystick is held",
+      "ok": true
+    },
+    {
+      "name": "rotating the phone releases a held joystick instead of walking on",
+      "ok": true
+    },
+    {
+      "name": "portrait 390×844 layout is clean after rotation",
+      "ok": true,
+      "data": []
+    },
+    {
+      "name": "portrait suggests landscape without blocking the world",
+      "ok": true
+    },
+    {
+      "name": "the hint closes on request",
+      "ok": true
+    },
+    {
+      "name": "and does not return in the same session",
+      "ok": true
+    },
+    {
+      "name": "layout 667×375 is clean",
+      "ok": true,
+      "data": []
+    },
+    {
+      "name": "layout 932×430 is clean",
+      "ok": true,
+      "data": []
+    },
+    {
+      "name": "layout 360×740 is clean",
+      "ok": true,
+      "data": []
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "data": []
+    }
+  ],
+  "errors": [],
+  "environment": {
+    "note": "touch emulation; physical iPhone/Android UNKNOWN"
+  },
+  "passed": 23,
+  "total": 23
+}

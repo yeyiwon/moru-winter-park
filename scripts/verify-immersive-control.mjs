@@ -44,13 +44,14 @@ try{
  await p.keyboard.press('KeyM');await p.waitForTimeout(700);await p.mouse.move(400,400,{steps:3});await p.waitForTimeout(400);const map=await view(p),mapYaw=map.yaw;
  await p.mouse.move(600,420,{steps:4});await p.waitForTimeout(300);const mapAfter=await view(p);
  check('opening the map releases the cursor and the view stays still under the menu',map.blocked&&!mapAfter.locked&&near(mapAfter.yaw,mapYaw),{map,mapAfter});await p.screenshot({path:out+'/desktop-map-open.png'});
- await p.keyboard.press('KeyM');await p.waitForTimeout(700);const closed=await view(p);check('closing the menu does not recapture the cursor by itself',!closed.locked&&!closed.blocked,closed);
+ await p.keyboard.press('KeyM');await p.waitForFunction(()=>!document.body.matches('.studio-open,.menu-open'),null,{timeout:20000}).catch(()=>{});await p.waitForTimeout(300);const closed=await view(p);check('closing the menu does not recapture the cursor by itself',!closed.locked&&!closed.blocked,closed);
  check('a click returns to mouse look after the menu',await lockNow(p));
  await p.keyboard.press('Enter');await p.waitForTimeout(600);const chat=await view(p);check('opening chat releases the cursor',!chat.locked,chat);await p.keyboard.press('Escape');await p.waitForTimeout(400);
  await p.evaluate(()=>{const s=document.querySelector('#look-sensitivity');s.value='150';s.dispatchEvent(new Event('input',{bubbles:true}));});
  check('sensitivity is shown and saved',await p.evaluate(()=>document.querySelector('#look-sensitivity-value').textContent==='150%'&&localStorage.getItem('winter-look-sensitivity')==='150'));
  await p.evaluate(()=>{const s=document.querySelector('#look-sensitivity');s.value='100';s.dispatchEvent(new Event('input',{bubbles:true}));const m=document.querySelector('#look-mode');m.value='drag';m.dispatchEvent(new Event('change',{bubbles:true}));});
- const drag=await view(p);await p.mouse.click(640,520);await p.waitForTimeout(600);check('drag mode never captures the cursor',!(await view(p)).locked);
+ // Away from the visitor, who now stands below the screen centre and jumps when clicked.
+ const drag=await view(p);await p.mouse.click(300,620);await p.waitForTimeout(600);check('drag mode never captures the cursor',!(await view(p)).locked);
  await p.waitForFunction(o=>Math.hypot(labPlayerState.x-o.x,labPlayerState.z-o.z)>.4,drag,{timeout:120000}).then(()=>check('drag mode keeps click-to-move',true),()=>check('drag mode keeps click-to-move',false));
  const before=await view(p);await p.mouse.move(640,200);await p.mouse.down();await p.mouse.move(740,200,{steps:5});await p.mouse.up();const after=await view(p);
  check('drag mode still orbits with a held button',near(after.yaw-before.yaw,-100*.004,.02),{delta:after.yaw-before.yaw});

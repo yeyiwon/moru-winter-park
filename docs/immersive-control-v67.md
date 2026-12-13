@@ -1,4 +1,4 @@
-# v67 — Immersive Control 01-A: 마우스 룩과 이동
+# v67 — Immersive Control: 마우스 룩, 이동, 기본 구도, 모바일 가로 조작
 
 2026-12-13. 기준 `1654906`(v66). 브랜치 `winterlight-2.0/phase-01-immersive-control`. **운영 배포하지 않았다.** 공간, 시설, 서버, 실시간 프로토콜, DB는 변경하지 않았다. 설계: [spec](superpowers/specs/2026-12-13-immersive-control-design.md), 계획: [plan](superpowers/plans/2026-12-13-immersive-control-01a.md).
 
@@ -24,7 +24,25 @@
 | 걷기 가감속 | 가속·감속 모두 13/s | 가속 11/s, 감속 16/s |
 | 충돌 | 두 축이 막히면 정지 | 진행 방향을 ±35°, ±70° 돌린 스텝을 시도. 한쪽만 열려 있을 때만 그 방향으로 미끄러지고, 속도는 원래 방향 성분만큼 줄인다 |
 
-기본 구도(거리 16.5, 내려다보는 각 27.5°, FOV 50)는 **바꾸지 않았다.**
+| 야외 기본 구도 | 거리 16.5, 27.5°, FOV 50, 초점 +0.45 | 거리 11, 12.6°, FOV 55, 초점 +1.3 (후보 A). 실내의 각도·거리·초점은 v44 값 유지, FOV만 55 |
+
+## 01-B 모바일 가로 조작
+
+확인 결과 조이스틱, 달리기·점프·제동, 포인터별 소유권(이동·시점·점프 동시), 핀치 줌, Safe Area, 가로 미디어쿼리, DPR 상한과 자동 품질 4단계는 이미 있었다. 다시 만들지 않고 빠진 부분만 더했다.
+
+| 항목 | 이전 | 변경 |
+|---|---|---|
+| 시점 감도 | 없음 | 설정 → `시점 감도`가 터치 드래그에도 적용 |
+| 터치 시점 응답 | 보간 후 반영 | 손가락을 따라 같은 프레임에 반영(01-A와 같은 경로) |
+| 조작 HUD | 불투명한 `--ui-hud` 버튼 | 얇은 리퀴드 글래스: 반투명 틴트, 밝은 테두리, 상단 하이라이트. 라이트·다크 테마별 토큰 |
+| 실제 blur | 모바일 HUD는 blur 없음 | 렌더 품질이 `high`로 유지되는 기기에서만 `backdrop-filter` 사용. 그 외에는 blur 없이 같은 모양 |
+| 조작하지 않을 때 | 항상 같은 강조 | 모든 손가락이 4초간 떨어져 있으면 42%로 물러나고 다음 터치에 즉시 복귀. 누르고 있는 동안은 흐려지지 않음 |
+| 세로 화면 | 안내 없음 | 가로 전환 안내를 세션당 한 번, 7초 표시. 닫기 가능. 화면을 가리거나 방향을 강제하지 않음 |
+| 투명도·모션 줄이기 | — | `prefers-reduced-transparency`에서는 기존 불투명 표면, `prefers-reduced-motion`에서는 전환 없음 |
+
+하지 않은 것: SVG 변위 필터 기반의 실제 굴절. Safari가 `backdrop-filter`에 SVG 필터를 지원하지 않고, 매 프레임 다시 그려지는 WebGL 화면 위에서는 비용이 크다. 화면 방향 강제 잠금과 전체 화면 API도 쓰지 않는다(iOS Safari 제한).
+
+성능 관련 코드는 바꾸지 않았다. 기존 `render-budget.js`가 모바일에서 DPR 1.5→1.25→1→1, 그림자맵 1024→512→256, 그림자 갱신 주기, MSAA를 프레임 시간에 따라 조절한다. 실물 기기의 FPS, 발열, 배터리는 **UNKNOWN**이다.
 
 ### 설계와 다른 점
 
@@ -37,22 +55,34 @@
 - `dist/movement.js`: `approachVelocity`, 미끄러짐 스텝.
 - `dist/park.js`: 마우스 룩 연결, `tapWorld`의 이동 여부 구분, 설정 연결.
 - `dist/index.html`, `dist/ui-system.css`: `시점 조작`, `시점 감도` 설정. 터치 기기에서는 `시점 조작` 줄을 숨긴다.
-- `tests/mouse-look-v67.test.mjs`(신규), `tests/camera-policy.test.mjs`, `tests/movement.test.mjs`, `tests/runtime.test.mjs`, `tests/input-boundaries-v43.test.mjs`.
-- `scripts/verify-immersive-control.mjs`(신규).
+- `dist/mobile-ui.css`: v67 터치 HUD 블록, 회전 안내.
+- `tests/mouse-look-v67.test.mjs`·`tests/mobile-landscape-v67.test.mjs`(신규), `tests/camera-policy.test.mjs`, `tests/movement.test.mjs`, `tests/runtime.test.mjs`, `tests/input-boundaries-v43.test.mjs`.
+- `scripts/verify-immersive-control.mjs`, `scripts/verify-mobile-landscape.mjs`(신규).
 
 ## 실제 검증
 
-- `npm test`: **610/610 PASS** (v66 기준 598 + 신규 12).
+- `npm test`: **615/615 PASS** (v66 기준 598 + 신규 17).
 - `npm run check`, `npm run build:vercel`, `npm run test:budget`: PASS.
 - 실제 페이지 브라우저 검사 `scripts/verify-immersive-control.mjs`: **22/22 PASS**, 페이지 오류 0. [원시 결과](../qa/immersive-v67/report.json).
   - PC 1280×800: 호버 무반응, 클릭 → 잠금, 클릭으로 이동하지 않음, 좌우·상하 회전, 요청 시점과 화면 시점의 같은 프레임 일치, 휠 줌, W = 카메라 정면 이동, Esc 해제(같은 입력으로 설정이 열리지 않음), 즉시 재클릭 후에도 마우스 룩 유지, 지도·채팅에서 해제와 회전 정지, 닫은 뒤 자동 재잠금 없음, 감도 저장, 드래그 모드의 클릭 이동·드래그 회전.
   - 터치 에뮬레이션 844×390: `드래그` 기본, `시점 조작` 숨김, 탭 이동.
-- 화면: [변경 전 기본 시점](../qa/immersive-v67/before-default-view.jpg) · [마우스 룩 중](../qa/immersive-v67/after-mouse-look.jpg) · [지도 열림](../qa/immersive-v67/after-map-open.jpg) · [모바일 가로 현재 상태](../qa/immersive-v67/mobile-landscape-current.jpg).
+- 모바일 브라우저 검사 `scripts/verify-mobile-landscape.mjs`: **23/23 PASS**, 페이지 오류 0. [원시 결과](../qa/immersive-v67/mobile/report.json). CDP 멀티터치 이벤트를 사용했다.
+  - 왼손 조이스틱으로 걷는 동안 오른손 드래그로 시점 회전, 세 번째 손가락 점프, 손을 떼면 정지.
+  - 두 손가락 벌리기 줌, 감도 200%에서 회전량 2배.
+  - 설정을 연 동안 드래그가 시점·이동에 영향 없음, 닫으면 즉시 복귀.
+  - 4초 뒤 HUD 약화와 터치 시 복귀.
+  - 스키: 조이스틱·점프·제동만 표시, 조이스틱으로 출발, 조이스틱을 잡은 채 제동.
+  - 회전: 조이스틱을 잡은 채 세로로 돌리면 입력 해제. 세로 안내 표시 → 닫기 → 같은 세션에서 다시 나오지 않음.
+  - 배치: 844×390, 667×375, 932×430, 390×844, 360×740에서 모든 조작 요소가 화면 안, 44px 이상, 서로 겹치지 않음.
+- PC 화면: [변경 전 기본 시점](../qa/immersive-v67/before-default-view.jpg) · [마우스 룩 중](../qa/immersive-v67/after-mouse-look.jpg) · [지도 열림](../qa/immersive-v67/after-map-open.jpg).
+- 모바일 화면: [가로 변경 전](../qa/immersive-v67/mobile/before-landscape.jpg) · [가로 844×390](../qa/immersive-v67/mobile/landscape-844.jpg) · [이동+시점+점프](../qa/immersive-v67/mobile/landscape-move-look-jump.jpg) · [스키](../qa/immersive-v67/mobile/landscape-ski.jpg) · [설정](../qa/immersive-v67/mobile/landscape-settings.jpg) · [세로 안내](../qa/immersive-v67/mobile/portrait-390-hint.jpg) · [가로 667×375](../qa/immersive-v67/mobile/landscape-667.jpg).
 
 ### 검증 환경과 한계
 
 - 브라우저 검사는 **Linux 헤드리스 Chrome, 소프트웨어 렌더링(llvmpipe)** 에서 실행했다. 약 3fps이므로 동작의 정확성만 확인했다.
-- **UNKNOWN**: 실제 GPU에서의 프레임과 체감 부드러움, 마우스 룩의 멀미 여부, Safari·Firefox·Windows의 포인터 잠금 동작, 실물 iPhone·Android. 사용자 검수에서 확인이 필요하다.
+- **UNKNOWN**: 실제 GPU에서의 프레임과 체감 부드러움, 마우스 룩의 멀미 여부, Safari·Firefox·Windows의 포인터 잠금 동작. 사용자 검수에서 확인이 필요하다.
+- 모바일 결과는 전부 **데스크톱 Chrome의 터치 에뮬레이션**이다. 실물 iPhone·Android에서는 실행하지 않았다. 노치·홈 인디케이터의 실제 여백(`env(safe-area-inset-*)`은 에뮬레이션에서 0), iOS Safari의 주소창 변화, 터치 지연, 발열, 배터리, `high` 품질에서의 blur 비용은 UNKNOWN이다.
+- 낮아진 기본 구도에서 벽·가로등에 의한 카메라 당김이 얼마나 자주 일어나는지는 실제 화면에서 걸어 보며 확인하지 않았다. 스키·탑승·트리 장식은 자동 검사와 스키 출발 화면만 확인했다.
 - 헤드리스에서는 Esc 직후 재잠금이 거부되지 않았다. 실제 Chrome의 대기 시간 처리는 단위 검사(`mouse-look-v67`)로만 확인했다.
 - 미끄러짐은 단위 검사로 확인했다(트리 둘레 비스듬한 접근에서 1초에 1m 이상 이동, 정면 충돌과 건물 벽 정면은 정지, 모든 중간 좌표 `canStandAt` 통과). 실제 화면에서 장애물별로 걸어 보지는 않았다.
 
@@ -63,19 +93,21 @@
 3. 캐릭터가 이동 방향으로 몸을 돌리는 방식이라 옆걸음·뒷걸음 자세가 없다.
 4. 경사에 따른 속도 변화가 없다. 높이는 지형을 그대로 따른다.
 5. 게임패드 미지원.
-6. 모바일 가로 조작(오른쪽 화면 시점, 상황별 버튼, 회전 안내, 감도 UI)은 01-B 범위이며 아직 변경하지 않았다.
+6. 모바일에서 시점 드래그는 화면 전체에서 동작한다. 오른쪽 절반으로 제한하지 않았다(왼손잡이와 세로 화면을 위해). 짧은 탭은 그 지점으로 이동하므로 시점을 돌리려다 짧게 누르면 걷기 시작할 수 있다.
+7. 스키 중에는 기존 규칙대로 설정 버튼이 숨겨진다. 감도 변경은 주행을 끝낸 뒤 가능하다.
+8. 세로 화면은 가로 시야각이 약 27°로 좁다. 안내만 하고 강제하지 않는다.
 
-## 기본 구도 후보 (미적용)
+## 기본 구도
 
-같은 위치에서 기본값만 바꿔 렌더한 비교다. 적용 여부는 검수에서 정한다.
+같은 위치에서 기본값만 바꿔 렌더한 비교다. 사용자가 판단을 위임해 **A를 적용했다.** 값은 `camera-policy.js`의 `cameraDefaults` 한 줄이므로 검수에서 되돌리거나 조정할 수 있다.
 
 | 구도 | 내려다보는 각 | 거리 | FOV | 초점 높이 | 화면 |
 |---|---:|---:|---:|---:|---|
-| 현재 | 27.5° | 16.5 | 50 | 0.45 | [보기](../qa/immersive-v67/composition-current.jpg) |
-| A 낮은 시점 | 12.6° | 11 | 55 | 1.3 | [보기](../qa/immersive-v67/composition-a-low.jpg) |
+| v66 | 27.5° | 16.5 | 50 | 0.45 | [보기](../qa/immersive-v67/composition-current.jpg) |
+| **A 낮은 시점 (적용)** | 12.6° | 11 | 55 | 1.3 | [보기](../qa/immersive-v67/composition-a-low.jpg) |
 | B 어깨 너머 | 6.9° | 7 | 60 | 1.7 | [보기](../qa/immersive-v67/composition-b-shoulder.jpg) |
 
-현재 구도에서는 지평선, 관람차, 성 상부, 오로라가 화면에 들어오지 않는다. A와 B에서는 들어온다. 낮은 구도는 벽·가로등에 의한 카메라 충돌이 늘고 실내·탑승·트리 프레이밍 수치를 함께 조정해야 하므로 별도 작업으로 다룬다.
+v66 구도에서는 지평선, 관람차, 성 상부, 오로라가 화면에 들어오지 않는다. A와 B에서는 들어온다. B는 몰입감이 가장 크지만 카메라 충돌이 잦고 실내·탑승·트리 프레이밍을 모두 다시 맞춰야 해서 택하지 않았다. A에서 실내는 초점 높이(`interiorFocusHeight`)와 각도·거리를 v44 값으로 유지했다.
 
 ## 렌더링 구조와 한계 (코드 확인)
 

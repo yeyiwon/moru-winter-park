@@ -13,13 +13,13 @@
       "ok": true,
       "data": {
         "yaw": 0.33,
-        "pitch": 0.48,
-        "distance": 16.5,
+        "pitch": 0.22,
+        "distance": 11,
         "rendered": {
           "yaw": 0.33,
-          "pitch": 0.48,
-          "distance": 16.5,
-          "fov": 50
+          "pitch": 0.22,
+          "distance": 11,
+          "fov": 55
         },
         "locked": true,
         "look": true,
@@ -57,7 +57,7 @@
       "name": "vertical movement changes pitch within limits",
       "ok": true,
       "data": {
-        "pitch": 0.3719999999999999
+        "pitch": 0.11199999999999999
       }
     },
     {
@@ -76,13 +76,13 @@
       "ok": true,
       "data": {
         "yaw": 0.04199999999999998,
-        "pitch": 0.3719999999999999,
-        "distance": 19.5,
+        "pitch": 0.11199999999999999,
+        "distance": 14,
         "rendered": {
           "yaw": 0.04199999999999998,
-          "pitch": 0.3719999999999999,
-          "distance": 19.48500442317952,
-          "fov": 50
+          "pitch": 0.11199999999999999,
+          "distance": 13.985004423179523,
+          "fov": 55
         },
         "locked": false,
         "look": false,
@@ -98,13 +98,13 @@
       "ok": true,
       "data": {
         "yaw": 0.04199999999999998,
-        "pitch": 0.3719999999999999,
-        "distance": 19.5,
+        "pitch": 0.11199999999999999,
+        "distance": 14,
         "rendered": {
           "yaw": 0.04199999999999998,
-          "pitch": 0.3719999999999999,
-          "distance": 19.492553416929074,
-          "fov": 50
+          "pitch": 0.11199999999999999,
+          "distance": 13.992553416929075,
+          "fov": 55
         },
         "locked": true,
         "look": false,
@@ -121,13 +121,13 @@
       "data": {
         "map": {
           "yaw": 0.04199999999999998,
-          "pitch": 0.3719999999999999,
-          "distance": 19.5,
+          "pitch": 0.11199999999999999,
+          "distance": 14,
           "rendered": {
             "yaw": 0.04199999999999998,
-            "pitch": 0.3719999999999999,
-            "distance": 19.499088118034447,
-            "fov": 50
+            "pitch": 0.11199999999999999,
+            "distance": 13.999088118034445,
+            "fov": 55
           },
           "locked": false,
           "look": false,
@@ -139,13 +139,13 @@
         },
         "mapAfter": {
           "yaw": 0.04199999999999998,
-          "pitch": 0.3719999999999999,
-          "distance": 19.5,
+          "pitch": 0.11199999999999999,
+          "distance": 14,
           "rendered": {
             "yaw": 0.04199999999999998,
-            "pitch": 0.3719999999999999,
-            "distance": 19.499841538674886,
-            "fov": 50
+            "pitch": 0.11199999999999999,
+            "distance": 13.999841538674884,
+            "fov": 55
           },
           "locked": false,
           "look": false,
@@ -162,13 +162,13 @@
       "ok": true,
       "data": {
         "yaw": 0.04199999999999998,
-        "pitch": 0.3719999999999999,
-        "distance": 19.5,
+        "pitch": 0.11199999999999999,
+        "distance": 14,
         "rendered": {
           "yaw": 0.04199999999999998,
-          "pitch": 0.3719999999999999,
-          "distance": 19.49999521488261,
-          "fov": 50
+          "pitch": 0.11199999999999999,
+          "distance": 13.999996627984766,
+          "fov": 55
         },
         "locked": false,
         "look": false,
@@ -188,13 +188,13 @@
       "ok": true,
       "data": {
         "yaw": 0.04199999999999998,
-        "pitch": 0.3719999999999999,
-        "distance": 19.5,
+        "pitch": 0.11199999999999999,
+        "distance": 14,
         "rendered": {
           "yaw": 0.04199999999999998,
-          "pitch": 0.3719999999999999,
-          "distance": 19.49999916847128,
-          "fov": 50
+          "pitch": 0.11199999999999999,
+          "distance": 13.99999916847128,
+          "fov": 55
         },
         "locked": false,
         "look": false,
