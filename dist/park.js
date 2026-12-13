@@ -187,7 +187,7 @@ function positionCamera(mode='',dt=0){
  camera.up.set(0,1,0);camera.lookAt(orbitFocus);
 }
 function snapCameraToPlayer(){
- cameraSubjectFocus(fluff.position,{groundY:.86+surfaceHeight(fluff.position.x,fluff.position.z)},target);
+ cameraSubjectFocus(fluff.position,{groundY:.86+surfaceHeight(fluff.position.x,fluff.position.z),interior:!!activeInterior},target);
  const view=cameraPolicy.view({mode:'',renderedYaw:yaw});yaw=view.yaw;pitch=view.pitch;distance=view.distance;positionCamera('',0);
 }
 function simulatePlayer(dt){
@@ -252,7 +252,7 @@ let animationFrame;function animate(now){animationFrame=requestAnimationFrame(an
   // Animate the final simulated pose once per display frame, even after catch-up steps.
   companion.pose({phase,walking,time,room:activeInterior,mode:ride?.walking?'':ride?.mode,diningStartedAt:ride?.diningStartedAt,diningNow:serverNow(),lean:ride?.lean,tilt:ride?.tilt,speed:ride?.speed??window.labPlayerState.speed,brake:ride?.brake,gesture:experience.gesture,heldItem:experience.heldItem,balloonTone:experience.balloonTone,balloonStyle:experience.balloonStyle,roast:experience.roast,landing:ride?.landing??land,still:still(),look:still()?0:Math.max(-.02,Math.min(.02,gaze*.005))});shadow.visible=!['bath','sauna','lie','tea','dining'].includes(ride?.mode);shadow.position.set(next.x,surfaceHeight(next.x,next.z)+.015,next.z);shadow.scale.setScalar(1-jump*.12);shadow.material.opacity=1-jump*.3;
  const skiing=ride?.mode==='ski',heading=ride?.heading??ride?.yaw??0;
- cameraSubjectFocus(fluff.position,{groundY:.86+surfaceHeight(next.x,next.z),mode:ride?.mode,view:ride?.view,heading},cameraAim);
+ cameraSubjectFocus(fluff.position,{groundY:.86+surfaceHeight(next.x,next.z),mode:ride?.mode,view:ride?.view,heading,interior:!!activeInterior},cameraAim);
  if(wishShot){if(walking||ride||still())endTreeFrame();else cameraAim.copy(wishShot.aim);}
  // Carry the camera with the vehicle before easing the user's view.
  // Chasing a moving seat with independent horizontal/vertical lag looked like sway.

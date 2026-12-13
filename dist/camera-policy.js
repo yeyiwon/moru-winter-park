@@ -1,5 +1,7 @@
 // User intent is kept separate from collision clearance and temporary framing.
-export const cameraDefaults=Object.freeze({yaw:.33,pitch:.48,distance:16.5,fov:50,focusHeight:.45,interiorYaw:.5,interiorPitch:.65,interiorDistance:15});
+// v67 outdoor view: low enough to keep the horizon, sky and landmarks in frame,
+// aimed just above the visitor's head. Rooms keep their v44 framing and focus.
+export const cameraDefaults=Object.freeze({yaw:.33,pitch:.22,distance:11,fov:55,focusHeight:1.3,interiorFocusHeight:.45,interiorYaw:.5,interiorPitch:.65,interiorDistance:15});
 export const observatoryCameraDefaults=Object.freeze({yaw:-Math.PI/2,pitch:-.16,distance:12});
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const angleDelta=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
@@ -97,11 +99,11 @@ export function followCameraHeight(current,wanted,dt,mode=''){
  return current+clamp(step,-rate*dt,rate*dt);
 }
 
-export function cameraSubjectFocus(position,{groundY=position.y,mode='',view=null}={},out={}){
+export function cameraSubjectFocus(position,{groundY=position.y,mode='',view=null,interior=false}={},out={}){
  const paired=mode==='ferris'||mode==='lift';
  out.x=paired&&Number.isFinite(view?.focus?.x)?view.focus.x:position.x;
  out.z=paired&&Number.isFinite(view?.focus?.z)?view.focus.z:position.z;
- out.y=(mode&&mode!=='summit'?position.y:groundY)+cameraDefaults.focusHeight;
+ out.y=(mode&&mode!=='summit'?position.y:groundY)+(interior?cameraDefaults.interiorFocusHeight:cameraDefaults.focusHeight);
  // The carousel's authored focus height cancels the horse's vertical bob only.
  if(mode==='carousel'&&Number.isFinite(view?.lookHeight))out.y=position.y+1.2+view.lookHeight;
  // A look-ahead focus can put the camera in front of the skier when terrain

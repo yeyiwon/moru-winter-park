@@ -60,10 +60,10 @@ test('indoor view is remembered separately and map departure consumes the outdoo
 test('higher interior preset fits real entry bounds and all three dining seats without collapsing to a close view',()=>{
  for(const room of Object.values(interiorRooms)){
   assert.ok(canStandAt(room.entry.x,room.entry.z));const policy=createCameraPolicy();policy.setContext(room.id);
-  const view={...policy.view()},focus=cameraOrbitFocus(cameraSubjectFocus({...room.entry,y:room.floor+.86},{groundY:room.floor+.86}),view),point=cameraOrbitPosition(focus,view);
+  const view={...policy.view()},focus=cameraOrbitFocus(cameraSubjectFocus({...room.entry,y:room.floor+.86},{groundY:room.floor+.86,interior:true}),view),point=cameraOrbitPosition(focus,view);
   constrainCameraToRoom(focus,point,room);near(Math.hypot(point.x-focus.x,point.y-focus.y,point.z-focus.z),view.distance,1e-6);near(Math.atan2(point.y-focus.y,Math.hypot(point.x-focus.x,point.z-focus.z)),view.pitch);
  }
- for(const seat of diningSeats){const policy=createCameraPolicy();policy.setContext('ryokan');const focus=cameraSubjectFocus(seat,{mode:'dining'}),point=cameraOrbitPosition(focus,policy.view());constrainCameraToRoom(focus,point,interiorRooms.ryokan);assert.ok(Math.hypot(point.x-focus.x,point.y-focus.y,point.z-focus.z)>=14.8);near(direction(point,focus).y,Math.sin(.65));}
+ for(const seat of diningSeats){const policy=createCameraPolicy();policy.setContext('ryokan');const focus=cameraSubjectFocus(seat,{mode:'dining',interior:true}),point=cameraOrbitPosition(focus,policy.view());constrainCameraToRoom(focus,point,interiorRooms.ryokan);assert.ok(Math.hypot(point.x-focus.x,point.y-focus.y,point.z-focus.z)>=14.8);near(direction(point,focus).y,Math.sin(.65));}
 });
 
 test('ski may follow heading slowly but never changes pitch, zoom or FOV with speed',()=>{
@@ -113,12 +113,12 @@ test('world-up orbit keeps horizon roll zero and explicit reset restores one fix
  const policy=createCameraPolicy();policy.orbit(700,300);policy.zoom(200);const focus=new T.Vector3(3,2,1),camera=new T.PerspectiveCamera(cameraDefaults.fov);
  cameraOrbitPosition(focus,policy.view(),camera.position);camera.up.set(0,1,0);camera.lookAt(focus);camera.updateMatrixWorld();
  const right=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,0);near(right.y,0);
- policy.reset();assert.deepEqual(viewFields(policy.view()),viewFields(cameraDefaults));policy.setContext('ryokan');policy.zoom(7);policy.reset();near(policy.view().distance,15);near(policy.view().pitch,.65);near(policy.view().fov,50);
+ policy.reset();assert.deepEqual(viewFields(policy.view()),viewFields(cameraDefaults));policy.setContext('ryokan');policy.zoom(7);policy.reset();near(policy.view().distance,15);near(policy.view().pitch,.65);near(policy.view().fov,cameraDefaults.fov);
 });
 
 test('upward orbit keeps the eye above the ground and reaches the fireworks sky',()=>{
  const policy=createCameraPolicy();policy.orbit(0,-1000);const view=policy.view(),subject={x:0,y:1.31,z:0},aim=cameraOrbitFocus(subject,view),eye=cameraOrbitPosition(aim,view);
- near(view.pitch,-.95);near(eye.y,subject.y);assert.ok(aim.y>eye.y+10);const before={...eye};constrainCameraToTerrain(aim,eye,()=>0);assert.deepEqual(eye,before);
+ near(view.pitch,-.95);near(eye.y,subject.y);assert.ok(aim.y>eye.y+view.distance*.8,'the gaze rises steeply from the default distance');const before={...eye};constrainCameraToTerrain(aim,eye,()=>0);assert.deepEqual(eye,before);
 });
 test('whole-canopy framing is temporary, with direct user control taking priority',()=>{
  const policy=createCameraPolicy(),before={...policy.view()};policy.beginTree({yaw:1,pitch:.1,distance:48});near(policy.view().distance,48);policy.endTree();assert.deepEqual({...policy.view()},before);
@@ -171,4 +171,12 @@ test('the first manual turn during tree framing or automatic ski yaw continues f
  const framed=tree.orbit(10,10,1);near(framed.yaw,-.04);near(framed.pitch,.03);near(tree.snapshot().yaw,.96);near(tree.snapshot().pitch,.13);
  const ski=createCameraPolicy();assert.equal(ski.view({mode:'ski',heading:1}).automaticYaw,true);
  const steered=ski.orbit(10,0,2.5);near(steered.yaw,-.04);near(ski.snapshot().yaw,2.46);assert.equal(ski.view({mode:'ski',heading:1}).automaticYaw,false);
+});
+
+test('v67 outdoor view keeps the horizon in frame; rooms keep their v44 focus height',()=>{
+ assert.deepEqual({pitch:cameraDefaults.pitch,distance:cameraDefaults.distance,fov:cameraDefaults.fov,focusHeight:cameraDefaults.focusHeight},{pitch:.22,distance:11,fov:55,focusHeight:1.3});
+ // The top edge of the view rises above level, so sky and landmarks are visible.
+ assert.ok(cameraDefaults.fov*Math.PI/360>cameraDefaults.pitch);
+ const feet={x:2,y:.86,z:3};near(cameraSubjectFocus(feet,{groundY:.86}).y,2.16);near(cameraSubjectFocus(feet,{groundY:.86,interior:true}).y,1.31);
+ assert.equal(cameraDefaults.interiorPitch,.65);assert.equal(cameraDefaults.interiorDistance,15);
 });
