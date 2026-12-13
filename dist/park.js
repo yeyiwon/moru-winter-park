@@ -37,7 +37,7 @@ import {pickSharedSeat} from './ride-seats.js';
 import {nearestCameraSurface} from './camera-raycast.js';
 import {createVisitors} from './visitors.js';
 import * as T from './vendor/three.module.js';
-import {moveVector,moveOnGround,canStandAt} from './movement.js?v=winter27';
+import {moveVector,moveOnGround,approachVelocity,canStandAt} from './movement.js?v=winter27';
 import {findPath} from './navigation.js?v=winter27';
 import {rooms,islands,islandAt,surfaceHeight} from './world-layout.js';
 import {createCompanion} from './companion.js?v=winter27';
@@ -192,7 +192,7 @@ function snapCameraToPlayer(){
 }
 function simulatePlayer(dt){
  let ix=joy.x,iz=joy.y;for(const k of keys){ix+=directions[k]?.[0]||0;iz+=directions[k]?.[1]||0;}let input=moveVector(ix,iz,yaw),speed=(running||touchControls.sprinting)?8:4.3;if(!ix&&!iz&&route.length){let p=route[0],d=Math.hypot(p.x-fluff.position.x,p.z-fluff.position.z);if(d<.18){route.shift();p=route[0];}if(p){d=Math.hypot(p.x-fluff.position.x,p.z-fluff.position.z);input={x:(p.x-fluff.position.x)/d,z:(p.z-fluff.position.z)/d};speed=Math.min(4.3,d*7);}else{destination=null;velocity.set(0,0);}}
- velocity.x+=(input.x*speed-velocity.x)*(1-Math.exp(-dt*13));velocity.y+=(input.z*speed-velocity.y)*(1-Math.exp(-dt*13));const ride=experience.update(dt,{steer:ix,throttle:-iz,handbrake:touchControls.braking,push:iz<-.25,brake:iz>.25||touchControls.braking,x:input.x,z:input.z,running:running||touchControls.sprinting},frameServerTime),before={x:fluff.position.x,z:fluff.position.z},next=ride||moveOnGround(before,{x:velocity.x,z:velocity.y},dt),travel=Math.hypot(next.x-before.x,next.z-before.z),walking=travel>.001&&(!ride||ride.mode==='summit'||ride.walking);fluff.position.x=next.x;fluff.position.z=next.z;
+ const eased=approachVelocity({x:velocity.x,z:velocity.y},{x:input.x*speed,z:input.z*speed},dt);velocity.set(eased.x,eased.z);const ride=experience.update(dt,{steer:ix,throttle:-iz,handbrake:touchControls.braking,push:iz<-.25,brake:iz>.25||touchControls.braking,x:input.x,z:input.z,running:running||touchControls.sprinting},frameServerTime),before={x:fluff.position.x,z:fluff.position.z},next=ride||moveOnGround(before,{x:velocity.x,z:velocity.y},dt),travel=Math.hypot(next.x-before.x,next.z-before.z),walking=travel>.001&&(!ride||ride.mode==='summit'||ride.walking);fluff.position.x=next.x;fluff.position.z=next.z;
  if(walking){phase+=travel*5.4;const facing=Math.atan2(velocity.x,velocity.y),diff=Math.atan2(Math.sin(facing-fluff.rotation.y),Math.cos(facing-fluff.rotation.y));fluff.rotation.y+=diff*(1-Math.exp(-dt*10));document.body.classList.add('has-walked');if(!jump&&!jumpVelocity&&Math.floor(phase/Math.PI)!==Math.floor((phase-travel*5.4)/Math.PI))window.labSound?.('step',{surface:surfaceAt(next.x,next.z,ride?.mode),running:running||touchControls.sprinting});}
  if(!walking||jump||jumpVelocity)window.labAudio?.stopFootsteps?.();
  if(!ride&&experience.facing!==null){const angle=experience.facing-fluff.rotation.y;fluff.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*8));}
