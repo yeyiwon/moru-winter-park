@@ -26,7 +26,23 @@ canvas.dispatchEvent(new w.WheelEvent('wheel',{deltaY:100,cancelable:true}));ass
 canvas.setPointerCapture=()=>{};canvas.releasePointerCapture=()=>{};
 function cameraPointer(type,x,y){const event=new w.Event(type,{bubbles:true,cancelable:true});Object.assign(event,{pointerId:13,pointerType:'mouse',button:0,buttons:type==='pointerup'?0:1,clientX:x,clientY:y});canvas.dispatchEvent(event);}
 cameraPointer('pointermove',100,100);assert.equal(w.getWinterCameraState().yaw,initialView.yaw,'hover alone never rotates the camera');
-cameraPointer('pointerdown',100,100);cameraPointer('pointermove',150,125);cameraPointer('pointerup',150,125);assert.notEqual(w.getWinterCameraState().yaw,initialView.yaw,'left drag is connected to the real camera policy without a toggle');
+const beforeDrag=w.getWinterCameraState();cameraPointer('pointerdown',100,100);cameraPointer('pointermove',150,125);cameraPointer('pointerup',150,125);assert.notEqual(w.getWinterCameraState().yaw,initialView.yaw,'left drag is connected to the real camera policy without a toggle');
+const afterDrag=w.getWinterCameraState();assert.ok(Math.abs((afterDrag.rendered.yaw-beforeDrag.rendered.yaw)-(afterDrag.yaw-beforeDrag.yaw))<1e-9&&Math.abs((afterDrag.rendered.pitch-beforeDrag.rendered.pitch)-(afterDrag.pitch-beforeDrag.pitch))<1e-9,'a manual turn reaches the rendered view in the same frame, before any animation frame');
+// Mouse look is a saved choice. This DOM reports no fine pointer, so it starts in drag mode.
+let lockRequests=0;canvas.requestPointerLock=async()=>{lockRequests++;w.document.pointerLockElement=canvas;w.document.dispatchEvent(new w.Event('pointerlockchange'));};w.document.exitPointerLock=()=>{w.document.pointerLockElement=null;w.document.dispatchEvent(new w.Event('pointerlockchange'));};
+const lookMode=w.document.querySelector('#look-mode'),lookSensitivity=w.document.querySelector('#look-sensitivity'),settle=async()=>{await Promise.resolve();await Promise.resolve();};
+assert.equal(lookMode.value,'drag');canvas.click();await settle();assert.equal(lockRequests,0,'drag mode never captures the cursor');
+lookMode.value='mouse';lookMode.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(w.localStorage.getItem('winter-look-mode'),'mouse');
+canvas.click();await settle();assert.equal(lockRequests,1);assert.equal(w.document.pointerLockElement,canvas);assert.ok(w.document.body.classList.contains('mouse-look'));
+const look=(x,y)=>w.document.dispatchEvent(Object.assign(new w.Event('mousemove'),{movementX:x,movementY:y}));
+const lookBefore=w.getWinterCameraState();look(50,0);const lookAfter=w.getWinterCameraState();
+assert.ok(Math.abs((lookAfter.yaw-lookBefore.yaw)+50*.6*.004)<1e-9,'relative mouse movement turns .0024 rad per count at 100%');assert.ok(Math.abs((lookAfter.rendered.yaw-lookBefore.rendered.yaw)+.12)<1e-9,'and the rendered view has already turned');
+lookSensitivity.value='200';lookSensitivity.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(w.document.querySelector('#look-sensitivity-value').textContent,'200%');look(50,0);assert.ok(Math.abs((w.getWinterCameraState().yaw-lookAfter.yaw)+.24)<1e-9,'sensitivity scales the turn');
+look(90000,0);assert.ok(Math.abs((w.getWinterCameraState().yaw-lookAfter.yaw)+.24+200*1.2*.004)<1e-9,'a spiked movement event is limited to 200 counts');
+lookSensitivity.value='100';lookSensitivity.dispatchEvent(new w.Event('input',{bubbles:true}));
+w.document.body.classList.add('menu-open');const menuView=w.getWinterCameraState().yaw;look(80,10);assert.equal(w.getWinterCameraState().yaw,menuView,'an open menu never turns the view');assert.equal(w.document.pointerLockElement,null,'and gives the cursor back');w.document.body.classList.remove('menu-open');
+look(80,10);assert.equal(w.getWinterCameraState().yaw,menuView,'mouse movement with a free cursor is inert');assert.equal(lockRequests,1,'closing a menu never recaptures the cursor by itself');
+lookMode.value='drag';lookMode.dispatchEvent(new w.Event('change',{bubbles:true}));canvas.click();await settle();assert.equal(lockRequests,1);
 w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'KeyR'}));assert.equal(w.getWinterCameraState().yaw,cameraDefaults.yaw);canvas.dispatchEvent(new w.WheelEvent('wheel',{deltaY:100,cancelable:true}));
 for(let i=0;i<45;i++)nextFrame(t+=16.67);const jumpFocus=w.getWinterCameraState().focus.y,feet=player.position.y;
 w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'Space'}));for(let i=0;i<6;i++)nextFrame(t+=16.67);assert.ok(player.position.y>feet+.1);assert.equal(w.getWinterCameraState().focus.y,jumpFocus,'jump moves the avatar without moving camera focus');w.dispatchEvent(new w.KeyboardEvent('keyup',{code:'Space'}));for(let i=0;i<45;i++)nextFrame(t+=16.67);

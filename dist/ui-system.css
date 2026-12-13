@@ -258,3 +258,6 @@ header .world-meta{left:50%;transform:translateX(-50%);justify-content:center;te
 /* An explicit UI preference never changes the world's lighting or color pipeline. */
 :root[data-ui-theme=dark]{color-scheme:only dark;--ui-ink:#f0f6ff;--ui-muted:#cad6e7;--ui-accent:#b8d9ff;--ui-success:#a5e2c6;--ui-danger:#ffb8c5;--ui-hover:rgba(198,215,239,.16);--ui-selected-edge:rgba(188,213,246,.65);--ui-scrollbar:rgba(209,224,245,.32);--panel-glass:linear-gradient(135deg,rgba(23,31,45,.91),rgba(17,25,38,.89));--ui-glass:var(--panel-glass);--ui-hud:rgba(20,29,43,.88);--ui-popover:#202c3e;--ui-field:rgba(198,215,239,.07);--ui-field-strong:rgba(198,215,239,.12);--ui-selected:rgba(188,208,238,.16);--ui-edge:rgba(201,219,245,.19);--ui-rim:rgba(209,224,245,.28);--ui-divider:rgba(209,224,245,.12);--ui-shadow:inset 0 1px 0 #ffffff0d,0 12px 32px #03081138;--ui-text-shadow:none}
 :root[data-ui-theme=dark] #studio{--ui-glass:var(--panel-glass)}
+
+/* Mouse look is a pointer-device choice; touch always drags the view. */
+@media (hover:none),(pointer:coarse){label[for=look-mode],label[for=look-mode]+*{display:none}}

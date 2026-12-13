@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';
-import {createMouseLook,createLookSettings,lookScale,clampLookDelta} from '../dist/game-input.js';
+import {createMouseLook,createTouchControls,createLookSettings,lookScale,clampLookDelta} from '../dist/game-input.js';
 
 function fixture(t,{grant=()=>true}={}){
  const dom=new JSDOM('<body><canvas></canvas><output></output></body>',{pretendToBeVisual:true});t.after(()=>dom.window.close());
@@ -62,4 +62,14 @@ test('a refusal right after release is not a failure; two real refusals fall bac
  f.doc.dispatchEvent(new f.win.Event('pointerlockerror'));assert.equal(f.canvas.dataset.mouseDrag,undefined,'the error event of an already counted request is not counted twice');
  await f.click();assert.equal(f.canvas.dataset.mouseDrag,'true');assert.match(f.status.textContent,/드래그/);
  const before=f.state.requests;await f.click();assert.equal(f.state.requests,before);
+});
+
+test('mouse taps travel only while the click handler does not own them; touch taps always travel',t=>{
+ const dom=new JSDOM('<canvas></canvas><div id="joy"><span class="joystick-stick"></span></div><button id="jump"></button><button id="brake"></button><button id="run"></button>',{pretendToBeVisual:true}),w=dom.window,d=w.document,oldWindow=globalThis.window,oldDocument=globalThis.document;
+ Object.assign(globalThis,{window:w,document:d});w.HTMLElement.prototype.setPointerCapture=()=>{};w.HTMLElement.prototype.hasPointerCapture=()=>false;w.HTMLElement.prototype.releasePointerCapture=()=>{};
+ const canvas=d.querySelector('canvas'),taps=[];let owned=true;
+ const controls=createTouchControls({canvas,joystick:d.querySelector('#joy'),jumpButton:d.querySelector('#jump'),brakeButton:d.querySelector('#brake'),runButton:d.querySelector('#run'),onMove(){},onOrbit(){},onZoom(){},onJump(){},onTap:e=>taps.push(e.pointerType),mouseTap:()=>!owned});
+ t.after(()=>{controls.dispose();w.close();if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;});
+ const tap=(pointerType,id)=>{for(const type of ['pointerdown','pointerup']){const event=Object.assign(new w.Event(type,{bubbles:true,cancelable:true}),{pointerId:id,pointerType,button:0,buttons:type==='pointerup'?0:1,clientX:50,clientY:50});Object.defineProperty(event,'timeStamp',{value:type==='pointerup'?120:100});canvas.dispatchEvent(event);}};
+ tap('mouse',1);assert.deepEqual(taps,[]);tap('touch',2);assert.deepEqual(taps,['touch']);owned=false;tap('mouse',3);assert.deepEqual(taps,['touch','mouse']);
 });

@@ -21,7 +21,7 @@ import {createFantasyVFX} from './fantasy-vfx.js';
 import {buildInteriors} from './interior-world.js';
 import {interiorRooms,interiorAt,interiorInteractions} from './interior-layout.js';
 import {surfaceAt} from './audio-world.js';
-import {createTouchControls,worldInputBlocked,isTextInput} from './game-input.js';
+import {createTouchControls,createMouseLook,createLookSettings,lookScale,clampLookDelta,worldInputBlocked,isTextInput} from './game-input.js';
 import {createActivityReactions} from './activity-reactions.js';
 import {createParkGuides} from './park-guides.js';
 import {createMoveMarker} from './move-marker.js';
@@ -82,11 +82,43 @@ function tapSeat(e){
  for(const object of activeInterior?interiors.occluders:world.occluders){let visible=true;for(let p=object;p;p=p.parent)if(!p.visible){visible=false;break;}if(!visible)continue;const materials=Array.isArray(object.material)?object.material:[object.material];if(materials.every(m=>m.isShaderMaterial||m.opacity<.1))continue;const hit=nearestCameraSurface(object,ray);if(hit&&hit.distance<chosen.distance-.9){blocked=true;break;}}
  ray.far=Infinity;if(blocked)return false;clear();void experience.selectSeat(chosen.placeId,chosen.seat);return true;
 }
-function tapWorld(e){if(tapSeat(e))return;if(activeInterior&&!paused()){const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const floor=new T.Plane(new T.Vector3(0,1,0),-surfaceHeight(fluff.position.x,fluff.position.z));if(ray.ray.intersectPlane(floor,point))moveTo(point.x,point.z);return;}if(!paused()){const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);if(sharedTree.readAt(ray)){pointer=null;return;}const fixtureHit=ray.intersectObjects(world.interactive.concat(world.winter.treeTargets),false)[0];if(fixtureHit){if(fixtureHit.object.userData.winter){if(fixtureHit.object.userData.action==='tree'&&window.treeDecorationActive?.()){window.placeTreeDecoration(fixtureHit.point);pointer=null;return;}const hit=fixtureHit.object.userData;const bath=hit.action==='onsen'?onsenEntrances[hit.activity||'bath']:null;const p=bath?{id:'onsen',...bath.access}:world.winter.destinations.find(p=>p.id===hit.action);if(p&&(p.id==='tree'?Math.hypot(fluff.position.x-treeLayout.x,fluff.position.z-treeLayout.z)<30:Math.hypot(p.x-fluff.position.x,p.z-fluff.position.z)<5))experience.show(p.id,hit.activity);else if(p)moveTo(p.x,p.z);}else if(fixtureHit.object.userData.action==='sound')window.openSoundExperiment?.();else window.openWorldExperiment?.();}else if(ray.intersectObject(fluff,true).length){if(!experience.useHeldItem())startJump();}else{const fixture=world.markers.find(m=>ray.intersectObject(m.root,true).length);if(fixture)moveTo(fixture.door.x,fixture.door.z);else if(ray.ray.intersectPlane(plane,point))moveTo(point.x,point.z);}}pointer=null;};
-const touchControls=createTouchControls({canvas,joystick,jumpButton:document.querySelector('#jump-button'),brakeButton:document.querySelector('#brake-button'),runButton:document.querySelector('#run-button'),locked:paused,onMove:(x,y)=>{joy.set(x,y);if(x||y){route=[];navigation.cancel();}},onOrbit:orbitCamera,onZoom:zoomCamera,onTap:tapWorld,onJump:startJump});
+// Returns true when the tap was spent on a seat, ornament, fixture or route.
+// travel:false (mouse look) keeps nearby interactions and never walks anywhere.
+function tapWorld(e,{travel=true}={}){
+ pointer=null;if(tapSeat(e))return true;if(paused())return false;
+ const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);
+ const go=(x,z)=>{if(travel)moveTo(x,z);return travel;};
+ if(activeInterior){const floor=new T.Plane(new T.Vector3(0,1,0),-surfaceHeight(fluff.position.x,fluff.position.z));return ray.ray.intersectPlane(floor,point)?go(point.x,point.z):false;}
+ if(sharedTree.readAt(ray))return true;
+ const fixtureHit=ray.intersectObjects(world.interactive.concat(world.winter.treeTargets),false)[0];
+ if(fixtureHit){
+  const hit=fixtureHit.object.userData;
+  if(!hit.winter){if(hit.action==='sound')window.openSoundExperiment?.();else window.openWorldExperiment?.();return true;}
+  if(hit.action==='tree'&&window.treeDecorationActive?.()){window.placeTreeDecoration(fixtureHit.point);return true;}
+  const bath=hit.action==='onsen'?onsenEntrances[hit.activity||'bath']:null,p=bath?{id:'onsen',...bath.access}:world.winter.destinations.find(p=>p.id===hit.action);
+  if(!p)return false;
+  if(p.id==='tree'?Math.hypot(fluff.position.x-treeLayout.x,fluff.position.z-treeLayout.z)<30:Math.hypot(p.x-fluff.position.x,p.z-fluff.position.z)<5){experience.show(p.id,hit.activity);return true;}
+  return go(p.x,p.z);
+ }
+ if(ray.intersectObject(fluff,true).length){if(experience.useHeldItem())return true;if(travel)startJump();return travel;}
+ const fixture=world.markers.find(m=>ray.intersectObject(m.root,true).length);
+ if(fixture)return go(fixture.door.x,fixture.door.z);
+ return ray.ray.intersectPlane(plane,point)?go(point.x,point.z):false;
+}
+let lookStorage=null;try{lookStorage=localStorage;}catch{}
+const lookSettings=createLookSettings({storage:lookStorage,finePointer:matchMedia('(hover: hover) and (pointer: fine)').matches}),mouseLookOwnsClicks=()=>lookSettings.mode==='mouse'&&canvas.dataset.mouseDrag!=='true';
+const touchControls=createTouchControls({canvas,joystick,jumpButton:document.querySelector('#jump-button'),brakeButton:document.querySelector('#brake-button'),runButton:document.querySelector('#run-button'),locked:paused,onMove:(x,y)=>{joy.set(x,y);if(x||y){route=[];navigation.cancel();}},onOrbit:(dx,dy)=>orbitCamera(dx,dy),onZoom:zoomCamera,onTap:e=>{tapWorld(e);},onJump:startJump,mouseTap:()=>!mouseLookOwnsClicks()});
 // Manual turns reach the screen in the frame they arrive; only automatic
 // view changes (ski heading, rooms, tree framing) keep their eased follow.
-function orbitCamera(dx,dy){interruptTreeCamera();const turned=cameraPolicy.orbit(dx,dy,yaw);yaw+=turned.yaw;pitch+=turned.pitch;}
+function orbitCamera(dx,dy,source='drag'){interruptTreeCamera();const scale=lookScale(source,lookSettings.sensitivity),turned=cameraPolicy.orbit(clampLookDelta(dx)*scale,clampLookDelta(dy)*scale,yaw);yaw+=turned.yaw;pitch+=turned.pitch;}
+// Mouse look turns the view without a held button. While the cursor is free a
+// click still uses a nearby seat, ornament or fixture; anything else captures
+// the cursor. Travel stays on WASD so a look click never walks the visitor away.
+const mouseLook=createMouseLook({canvas,status,locked:paused,enabled:()=>lookSettings.mode==='mouse',onOrbit:(dx,dy)=>orbitCamera(dx,dy,'mouse'),onTap:(point,{locked})=>!locked&&tapWorld(point,{travel:false})});
+let lookHintShown=false;document.addEventListener('pointerlockchange',()=>{if(lookHintShown||!mouseLook.active)return;lookHintShown=true;window.labToast?.('마우스로 둘러보기 · Esc로 커서 해제');});
+const lookModeControl=document.querySelector('#look-mode'),lookSensitivityControl=document.querySelector('#look-sensitivity'),lookSensitivityValue=document.querySelector('#look-sensitivity-value');
+function showLookSettings(){if(lookModeControl){lookModeControl.value=lookSettings.mode;lookModeControl.dispatchEvent(new Event('lab:select-sync'));}if(lookSensitivityControl)lookSensitivityControl.value=lookSettings.sensitivity;if(lookSensitivityValue)lookSensitivityValue.textContent=lookSettings.sensitivity+'%';}
+lookModeControl?.addEventListener('change',e=>{lookSettings.setMode(e.target.value);showLookSettings();});lookSensitivityControl?.addEventListener('input',e=>{lookSettings.setSensitivity(e.target.value);showLookSettings();});showLookSettings();
 function zoomCamera(amount){interruptTreeCamera();cameraPolicy.zoom(amount,distance);}
 window.resetWinterCamera=()=>{cameraPolicy.reset();endTreeFrame();backgroundDirty=true;};
 window.addEventListener('lab:camera-reset',()=>window.resetWinterCamera());
