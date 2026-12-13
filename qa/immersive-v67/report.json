@@ -1,0 +1,250 @@
+{
+  "checks": [
+    {
+      "name": "desktop starts in mouse-look mode at 100%",
+      "ok": true
+    },
+    {
+      "name": "hover with a free cursor does not turn the view",
+      "ok": true
+    },
+    {
+      "name": "a click on open ground captures the cursor",
+      "ok": true,
+      "data": {
+        "yaw": 0.33,
+        "pitch": 0.48,
+        "distance": 16.5,
+        "rendered": {
+          "yaw": 0.33,
+          "pitch": 0.48,
+          "distance": 16.5,
+          "fov": 50
+        },
+        "locked": true,
+        "look": true,
+        "fallback": null,
+        "x": 0,
+        "z": 24,
+        "studio": false,
+        "blocked": false
+      }
+    },
+    {
+      "name": "the look click does not walk the visitor",
+      "ok": true,
+      "data": {
+        "moved": 0
+      }
+    },
+    {
+      "name": "mouse movement turns the requested view",
+      "ok": true,
+      "data": {
+        "from": 0.33,
+        "to": 0.04199999999999998
+      }
+    },
+    {
+      "name": "the rendered view has turned by the same amount without waiting for easing",
+      "ok": true,
+      "data": {
+        "rendered": -0.28800000000000003,
+        "requested": -0.28800000000000003
+      }
+    },
+    {
+      "name": "vertical movement changes pitch within limits",
+      "ok": true,
+      "data": {
+        "pitch": 0.3719999999999999
+      }
+    },
+    {
+      "name": "the wheel still zooms while looking",
+      "ok": true
+    },
+    {
+      "name": "W walks toward where the camera faces",
+      "ok": true,
+      "data": {
+        "along": 0.9999999999999999
+      }
+    },
+    {
+      "name": "Escape frees the cursor and does not open settings in the same press",
+      "ok": true,
+      "data": {
+        "yaw": 0.04199999999999998,
+        "pitch": 0.3719999999999999,
+        "distance": 19.5,
+        "rendered": {
+          "yaw": 0.04199999999999998,
+          "pitch": 0.3719999999999999,
+          "distance": 19.48500442317952,
+          "fov": 50
+        },
+        "locked": false,
+        "look": false,
+        "fallback": null,
+        "x": -0.040351869472703986,
+        "z": 23.039806195649962,
+        "studio": false,
+        "blocked": false
+      }
+    },
+    {
+      "name": "an immediate re-click never disables mouse look",
+      "ok": true,
+      "data": {
+        "yaw": 0.04199999999999998,
+        "pitch": 0.3719999999999999,
+        "distance": 19.5,
+        "rendered": {
+          "yaw": 0.04199999999999998,
+          "pitch": 0.3719999999999999,
+          "distance": 19.492553416929074,
+          "fov": 50
+        },
+        "locked": true,
+        "look": false,
+        "fallback": null,
+        "x": -0.04035433716369171,
+        "z": 23.039747475654373,
+        "studio": false,
+        "blocked": false
+      }
+    },
+    {
+      "name": "opening the map releases the cursor and the view stays still under the menu",
+      "ok": true,
+      "data": {
+        "map": {
+          "yaw": 0.04199999999999998,
+          "pitch": 0.3719999999999999,
+          "distance": 19.5,
+          "rendered": {
+            "yaw": 0.04199999999999998,
+            "pitch": 0.3719999999999999,
+            "distance": 19.499088118034447,
+            "fov": 50
+          },
+          "locked": false,
+          "look": false,
+          "fallback": null,
+          "x": -0.0403546809215481,
+          "z": 23.039739295756682,
+          "studio": true,
+          "blocked": true
+        },
+        "mapAfter": {
+          "yaw": 0.04199999999999998,
+          "pitch": 0.3719999999999999,
+          "distance": 19.5,
+          "rendered": {
+            "yaw": 0.04199999999999998,
+            "pitch": 0.3719999999999999,
+            "distance": 19.499841538674886,
+            "fov": 50
+          },
+          "locked": false,
+          "look": false,
+          "fallback": null,
+          "x": -0.0403546809215481,
+          "z": 23.039739295756682,
+          "studio": true,
+          "blocked": true
+        }
+      }
+    },
+    {
+      "name": "closing the menu does not recapture the cursor by itself",
+      "ok": true,
+      "data": {
+        "yaw": 0.04199999999999998,
+        "pitch": 0.3719999999999999,
+        "distance": 19.5,
+        "rendered": {
+          "yaw": 0.04199999999999998,
+          "pitch": 0.3719999999999999,
+          "distance": 19.49999521488261,
+          "fov": 50
+        },
+        "locked": false,
+        "look": false,
+        "fallback": null,
+        "x": -0.0403546809215481,
+        "z": 23.039739295756682,
+        "studio": false,
+        "blocked": false
+      }
+    },
+    {
+      "name": "a click returns to mouse look after the menu",
+      "ok": true
+    },
+    {
+      "name": "opening chat releases the cursor",
+      "ok": true,
+      "data": {
+        "yaw": 0.04199999999999998,
+        "pitch": 0.3719999999999999,
+        "distance": 19.5,
+        "rendered": {
+          "yaw": 0.04199999999999998,
+          "pitch": 0.3719999999999999,
+          "distance": 19.49999916847128,
+          "fov": 50
+        },
+        "locked": false,
+        "look": false,
+        "fallback": null,
+        "x": -0.0403546809215481,
+        "z": 23.039739295756682,
+        "studio": false,
+        "blocked": true
+      }
+    },
+    {
+      "name": "sensitivity is shown and saved",
+      "ok": true
+    },
+    {
+      "name": "drag mode never captures the cursor",
+      "ok": true
+    },
+    {
+      "name": "drag mode keeps click-to-move",
+      "ok": true
+    },
+    {
+      "name": "drag mode still orbits with a held button",
+      "ok": true,
+      "data": {
+        "delta": -0.4
+      }
+    },
+    {
+      "name": "touch devices keep drag mode and hide the mouse-look choice",
+      "ok": true
+    },
+    {
+      "name": "a touch tap still travels",
+      "ok": true
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "data": []
+    }
+  ],
+  "errors": [],
+  "environment": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+    "finePointer": true,
+    "dpr": 1
+  },
+  "passed": 22,
+  "total": 22
+}
