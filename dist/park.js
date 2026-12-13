@@ -21,7 +21,7 @@ import {createFantasyVFX} from './fantasy-vfx.js';
 import {buildInteriors} from './interior-world.js';
 import {interiorRooms,interiorAt,interiorInteractions} from './interior-layout.js';
 import {surfaceAt} from './audio-world.js';
-import {createTouchControls,createMouseLook,createLookSettings,lookScale,clampLookDelta,worldInputBlocked,isTextInput} from './game-input.js';
+import {createTouchControls,createMouseLook,createLookSettings,createHudIdle,createRotateHint,lookScale,clampLookDelta,worldInputBlocked,isTextInput} from './game-input.js';
 import {createActivityReactions} from './activity-reactions.js';
 import {createParkGuides} from './park-guides.js';
 import {createMoveMarker} from './move-marker.js';
@@ -118,6 +118,7 @@ const mouseLook=createMouseLook({canvas,status,locked:paused,enabled:()=>lookSet
 let lookHintShown=false;document.addEventListener('pointerlockchange',()=>{if(lookHintShown||!mouseLook.active)return;lookHintShown=true;window.labToast?.('마우스로 둘러보기 · Esc로 커서 해제');});
 const lookModeControl=document.querySelector('#look-mode'),lookSensitivityControl=document.querySelector('#look-sensitivity'),lookSensitivityValue=document.querySelector('#look-sensitivity-value');
 function showLookSettings(){if(lookModeControl){lookModeControl.value=lookSettings.mode;lookModeControl.dispatchEvent(new Event('lab:select-sync'));}if(lookSensitivityControl)lookSensitivityControl.value=lookSettings.sensitivity;if(lookSensitivityValue)lookSensitivityValue.textContent=lookSettings.sensitivity+'%';}
+createHudIdle();
 lookModeControl?.addEventListener('change',e=>{lookSettings.setMode(e.target.value);showLookSettings();});lookSensitivityControl?.addEventListener('input',e=>{lookSettings.setSensitivity(e.target.value);showLookSettings();});showLookSettings();
 function zoomCamera(amount){interruptTreeCamera();cameraPolicy.zoom(amount,distance);}
 window.resetWinterCamera=()=>{cameraPolicy.reset();endTreeFrame();backgroundDirty=true;};
@@ -301,6 +302,6 @@ resize();snapCameraToPlayer();
 // Hidden show shaders are prepared with the world, avoiding a first-burst compile stall.
 const showRoots=[fireworks.root,fireworks.castle.root];showRoots.forEach(o=>o.visible=true);
 try{if(glowPass)await glowPass.prepare(scene,camera);else await renderer.compileAsync?.(scene,camera);}finally{showRoots.forEach(o=>o.visible=false);}
-window.addEventListener('resize',resize);window.addEventListener('lab:viewport-restored',resize);canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();window.labLoading?.error('3D 화면을 사용할 수 없습니다.');status.textContent='3D 화면 연결이 끊겼습니다. 학습은 계속할 수 있어요. 새로고침하면 화면을 다시 엽니다.';document.body.classList.add('no-webgl');});status.textContent='WASD 또는 터치로 이동하고, 화면을 잡아 돌려 둘러보세요.';document.body.classList.add('world-ready');window.labCameraReady=true;window.dispatchEvent(new Event('lab:camera-ready'));animationFrame=requestAnimationFrame(animate);
+window.addEventListener('resize',resize);window.addEventListener('lab:viewport-restored',resize);canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();window.labLoading?.error('3D 화면을 사용할 수 없습니다.');status.textContent='3D 화면 연결이 끊겼습니다. 학습은 계속할 수 있어요. 새로고침하면 화면을 다시 엽니다.';document.body.classList.add('no-webgl');});status.textContent=mouseLookOwnsClicks()?'WASD로 이동하고, 화면을 클릭하면 마우스로 둘러볼 수 있어요.':'WASD 또는 터치로 이동하고, 화면을 잡아 돌려 둘러보세요.';document.body.classList.add('world-ready');{const element=document.querySelector('#rotate-hint');let hintStorage=null;try{hintStorage=sessionStorage;}catch{}if(element)createRotateHint({element,portrait:matchMedia('(orientation: portrait)'),coarse:matchMedia('(pointer: coarse)').matches,storage:hintStorage});}window.labCameraReady=true;window.dispatchEvent(new Event('lab:camera-ready'));animationFrame=requestAnimationFrame(animate);
 window.addEventListener('pagehide',event=>{if(event.persisted)return;window.labCameraReady=false;cancelAnimationFrame(animationFrame);if(interiorPrefetch){if(window.cancelIdleCallback)window.cancelIdleCallback(interiorPrefetch);else clearTimeout(interiorPrefetch);}navigation.dispose();selfLayout.dispose();frameMetrics.dispose();touchControls.dispose?.();visitors.dispose?.();ornamentPreviews.dispose();sharedTree.dispose?.();cameraClearance.reset();localLights.dispose();interiors.dispose();parkGuides.dispose();glowPass?.dispose();fireworks.dispose();roomLoader.dispose();world.winter.mountainTerrain?.dispose();companion.dispose();portrait?.dispose();disposeOwnedScene(scene);if(portraitScene)disposeOwnedScene(portraitScene);portraitRenderer?.dispose();renderer.dispose();},{once:false});
 }

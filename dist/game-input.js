@@ -46,6 +46,29 @@ export function createMouseLook({canvas,status,locked=()=>false,enabled=()=>true
  listen(doc,'visibilitychange',()=>{if(doc.hidden)exit();});listen(doc,'focusin',e=>{if(isTextInput(e.target))exit();});
  return{exit,get active(){return active();},dispose(){exit();for(const args of bindings)args[0].removeEventListener(...args.slice(1));}};
 }
+// The touch HUD recedes while no finger is on the screen and returns on the next
+// touch. Held pointers are counted so a joystick in use never fades.
+export function createHudIdle({doc=document,win=window,delay=4000,setTimer=(fn,ms)=>win.setTimeout(fn,ms),clearTimer=id=>win.clearTimeout(id)}={}){
+ const held=new Set(),bindings=[],listen=(type,fn)=>{win.addEventListener(type,fn,true);bindings.push([type,fn]);};let timer=null;
+ const wake=()=>{clearTimer(timer);timer=null;doc.body.classList.remove('hud-idle');};
+ const rest=()=>{clearTimer(timer);timer=setTimer(()=>{timer=null;if(!held.size)doc.body.classList.add('hud-idle');},delay);};
+ const release=e=>{held.delete(e.pointerId);if(!held.size)rest();};
+ listen('pointerdown',e=>{held.add(e.pointerId);wake();});listen('pointerup',release);listen('pointercancel',release);
+ listen('keydown',()=>{wake();if(!held.size)rest();});listen('blur',()=>{held.clear();rest();});
+ rest();
+ return{dispose(){clearTimer(timer);timer=null;for(const [type,fn]of bindings)win.removeEventListener(type,fn,true);bindings.length=0;}};
+}
+// Portrait stays playable. The hint suggests landscape once per session and
+// never locks the orientation, which iOS Safari does not allow anyway.
+export function createRotateHint({element,portrait,coarse=true,storage,delay=7000,setTimer=setTimeout,clearTimer=clearTimeout}){
+ const key='winter-rotate-hint';let timer=null;
+ const seen=()=>{try{return storage?.getItem(key)==='seen';}catch{return false;}};
+ const hide=()=>{clearTimer(timer);timer=null;element.hidden=true;};
+ const dismiss=()=>{try{storage?.setItem(key,'seen');}catch{}hide();};
+ function update(){if(!coarse||!portrait.matches||seen()){hide();return;}element.hidden=false;clearTimer(timer);timer=setTimer(dismiss,delay);}
+ portrait.addEventListener?.('change',update);element.querySelector('button')?.addEventListener('click',dismiss);update();
+ return{update,dismiss};
+}
 // Pointer ownership keeps camera drags, joystick movement and UI taps independent.
 export function joystickVector(dx,dy,radius=42,deadZone=.08){
  const length=Math.hypot(dx,dy),amount=Math.min(1,Math.max(0,(length/radius-deadZone)/(1-deadZone)));

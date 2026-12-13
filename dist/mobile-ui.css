@@ -63,3 +63,31 @@ button,input,textarea,select{font-family:var(--ui-font);font-synthesis:none}
  #joystick:before{width:100px;height:100px}
  #joystick .joystick-stick{width:34px;height:34px}
 }
+
+/* v67 touch HUD: thin liquid-glass controls. Tint, rim and highlight are authored,
+   so the look holds with no blur; real backdrop blur is added only while the
+   renderer reports spare frame time (render quality "high"). */
+:root{--hud-glass:linear-gradient(150deg,rgba(255,255,255,.5),rgba(232,243,255,.22) 46%,rgba(214,230,255,.34));--hud-glass-rim:rgba(255,255,255,.78);--hud-glass-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -10px 16px rgba(120,160,220,.12),0 8px 22px rgba(10,24,48,.18);--hud-glass-ink:#17304b;--hud-glass-on:rgba(120,176,236,.6)}
+:root[data-ui-theme=dark]{--hud-glass:linear-gradient(150deg,rgba(132,160,208,.3),rgba(16,24,40,.46) 46%,rgba(44,62,96,.4));--hud-glass-rim:rgba(214,228,250,.36);--hud-glass-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -10px 16px rgba(90,130,210,.14),0 8px 22px rgba(2,6,16,.34);--hud-glass-ink:#f3f8ff;--hud-glass-on:rgba(150,200,255,.62)}
+@media(pointer:coarse),(max-width:650px){
+ /* resort-ui-v43.css loads later with equal selectors; the body prefix keeps this layer on top. */
+ body .touch-actions button,body #hud-map,body #chat-toggle,body #emote-toggle,body #joystick:before{background:var(--hud-glass);border:1px solid var(--hud-glass-rim);box-shadow:var(--hud-glass-shadow);color:var(--hud-glass-ink)}
+ .touch-actions button svg,#hud-map svg,#chat-toggle svg,#emote-toggle svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.24))}
+ #joystick .joystick-stick{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.96),rgba(214,230,255,.66) 60%,rgba(170,200,245,.52));border:1px solid var(--hud-glass-rim);box-shadow:0 2px 8px rgba(8,18,40,.28),inset 0 1px 0 rgba(255,255,255,.9)}
+ body .touch-actions button.active,body .touch-actions #run-button[aria-pressed=true],body .touch-actions #bubble-hold[aria-pressed=true]{background:var(--hud-glass);border-color:var(--hud-glass-rim);color:var(--hud-glass-ink);box-shadow:var(--hud-glass-shadow),0 0 0 2px var(--hud-glass-on)}
+ /* Untouched controls recede; filter multiplies with the existing disabled opacities. */
+ .touch-actions button,#hud-map,#chat-toggle,#emote-toggle{transition:transform .12s ease-out,filter .5s ease}
+ #joystick{transition:opacity .12s,filter .5s ease}
+ body.hud-idle #joystick,body.hud-idle .touch-actions button,body.hud-idle #hud-map,body.hud-idle #chat-toggle,body.hud-idle #emote-toggle{filter:opacity(.42)}
+}
+@supports((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){@media(pointer:coarse),(max-width:650px){
+ :root[data-render-quality=high] :is(.touch-actions button,#hud-map,#chat-toggle,#emote-toggle){-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6)}
+}}
+#rotate-hint{position:fixed;z-index:13;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);padding:6px 6px 6px 14px;border-radius:999px;background:var(--hud-glass);border:1px solid var(--hud-glass-rim);box-shadow:var(--hud-glass-shadow);color:var(--hud-glass-ink);font-size:12px;line-height:1.4;white-space:nowrap}
+#rotate-hint[hidden]{display:none}#rotate-hint svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}#rotate-hint>svg{animation:rotate-hint-turn 2.4s ease-in-out infinite}
+#rotate-hint button{display:grid;place-items:center;width:44px;height:44px;margin:-6px -4px -6px 0;padding:0;border:0;border-radius:50%;background:none;color:inherit}
+@keyframes rotate-hint-turn{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media(orientation:landscape){#rotate-hint{display:none}}
+body.invite-gate #rotate-hint,body.studio-open #rotate-hint,body.chat-typing #rotate-hint{display:none}
+@media(prefers-reduced-transparency:reduce){@media(pointer:coarse),(max-width:650px){.touch-actions button,#hud-map,#chat-toggle,#emote-toggle,#joystick:before{background:var(--ui-hud);border-color:var(--ui-rim);box-shadow:var(--ui-shadow);color:var(--ui-ink)}}#rotate-hint{background:var(--ui-popover);color:var(--ui-ink)}}
+@media(prefers-reduced-motion:reduce){.touch-actions button,#hud-map,#chat-toggle,#emote-toggle,#joystick{transition:none}#rotate-hint>svg{animation:none}}
