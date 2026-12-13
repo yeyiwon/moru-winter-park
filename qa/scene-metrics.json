@@ -1,7 +1,7 @@
 {
-  "environment": "Node v22.4.1 darwin arm64",
+  "environment": "Node v22.23.5 linux x64",
   "measurement": "CPU scene geometry construction; no browser, WebGL or GPU rendering",
-  "sceneConstructionMs": 27809.96,
+  "sceneConstructionMs": 12945.69,
   "meshObjects": 951,
   "materials": 218,
   "triangles": 4344522,

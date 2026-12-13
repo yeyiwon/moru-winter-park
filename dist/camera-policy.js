@@ -41,11 +41,16 @@ export function createCameraPolicy(){
  return {
   restoreView(saved){requested={yaw:saved.yaw,pitch:saved.pitch,distance:saved.distance};manualYaw=saved.manualYaw;skiAuto=mode==='ski'&&!manualYaw;revision++;},
   adopt(view){requested={yaw:view.yaw,pitch:clamp(view.pitch,context==='museum'?-1.42:-.95,1.08),distance:clamp(view.distance,8,500)};manualYaw=true;skiAuto=false;revision++;},
+  // Returns the angle this call applied, measured from the view that was on
+  // screen, so the caller can turn the rendered camera in the same frame.
   orbit(dx,dy,renderedYaw=requested.yaw){
-   if(!Number.isFinite(dx)||!Number.isFinite(dy))return;adoptCarouselView();
+   if(!Number.isFinite(dx)||!Number.isFinite(dy))return{yaw:0,pitch:0};adoptCarouselView();
    if(treeView){requested={...requested,...treeView};treeView=null;treeOffset=0;}
-   if(dx){if(skiAuto)requested.yaw=renderedYaw;manualYaw=true;skiAuto=false;requested.yaw-=dx*.004;}
+   if(dx&&skiAuto)requested.yaw=renderedYaw;
+   const fromYaw=requested.yaw,fromPitch=requested.pitch;
+   if(dx){manualYaw=true;skiAuto=false;requested.yaw-=dx*.004;}
    requested.pitch=clamp(requested.pitch+dy*.003,context==='museum'?-1.42:-.95,1.08);revision++;
+   return{yaw:requested.yaw-fromYaw,pitch:requested.pitch-fromPitch};
   },
   zoom(amount,renderedDistance){
    if(!Number.isFinite(amount))return;adoptCarouselView();

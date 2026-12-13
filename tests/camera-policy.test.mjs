@@ -157,3 +157,18 @@ test('manual show orbit keeps its current distance and restores the saved explor
  assert.equal(policy.snapshot().distance,471);policy.restoreView(before);assert.equal(policy.snapshot().distance,before.distance);assert.equal(policy.snapshot().manualYaw,before.manualYaw);
  policy.setContext('museum');assert.equal(policy.snapshot().distance,observatoryCameraDefaults.distance);policy.setContext(null);assert.equal(policy.snapshot().distance,before.distance);
 });
+
+test('manual orbit reports the angle it actually applied so the rendered view can follow in the same frame',()=>{
+ const policy=createCameraPolicy();
+ const turn=policy.orbit(100,0);near(turn.yaw,-.4);assert.equal(turn.pitch,0);near(policy.snapshot().yaw,cameraDefaults.yaw-.4);
+ const lift=policy.orbit(0,1000);assert.equal(lift.yaw,0);near(lift.pitch,1.08-cameraDefaults.pitch);
+ assert.deepEqual(policy.orbit(0,1000),{yaw:0,pitch:0});
+ assert.deepEqual(policy.orbit(NaN,4),{yaw:0,pitch:0});assert.deepEqual(policy.orbit(4,Infinity),{yaw:0,pitch:0});
+});
+
+test('the first manual turn during tree framing or automatic ski yaw continues from the visible view',()=>{
+ const tree=createCameraPolicy();tree.beginTree({yaw:1,pitch:.1,distance:30});
+ const framed=tree.orbit(10,10,1);near(framed.yaw,-.04);near(framed.pitch,.03);near(tree.snapshot().yaw,.96);near(tree.snapshot().pitch,.13);
+ const ski=createCameraPolicy();assert.equal(ski.view({mode:'ski',heading:1}).automaticYaw,true);
+ const steered=ski.orbit(10,0,2.5);near(steered.yaw,-.04);near(ski.snapshot().yaw,2.46);assert.equal(ski.view({mode:'ski',heading:1}).automaticYaw,false);
+});
