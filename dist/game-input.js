@@ -2,31 +2,56 @@ export const isTextInput=element=>!!element?.closest?.('input,textarea,select,[c
 export function worldInputBlocked(doc=document){
  return doc.hidden||doc.body.matches('.invite-gate,.quiz-open,.studio-open,.chat-typing,.menu-open')||isTextInput(doc.activeElement)||!!doc.querySelector('dialog[open]:not([data-nonmodal])');
 }
+// Look input is expressed in drag pixels: the camera policy turns .004 rad per
+// pixel, so relative mouse movement is scaled down to about .0024 rad per count.
+const lookRange=value=>Math.max(40,Math.min(200,value));
+export const clampLookDelta=value=>Number.isFinite(value)?Math.max(-200,Math.min(200,value)):0;
+export function lookScale(source,sensitivity=100){const percent=Number(sensitivity),amount=lookRange(Number.isFinite(percent)?percent:100)/100;return source==='mouse'?.6*amount:amount;}
+export function createLookSettings({storage,finePointer=true}={}){
+ const read=key=>{try{return storage?.getItem(key)??null;}catch{return null;}},write=(key,value)=>{try{storage?.setItem(key,value);}catch{}};
+ const modes=['mouse','drag'],savedMode=read('winter-look-mode'),saved=Number(read('winter-look-sensitivity'));
+ let mode=modes.includes(savedMode)?savedMode:finePointer?'mouse':'drag',sensitivity=Number.isInteger(saved)&&saved>=40&&saved<=200?saved:100;
+ return{
+  get mode(){return mode;},get sensitivity(){return sensitivity;},
+  setMode(value){if(modes.includes(value)){mode=value;write('winter-look-mode',mode);}return mode;},
+  setSensitivity(value){const next=Math.round(Number(value));if(Number.isFinite(next)){sensitivity=lookRange(next);write('winter-look-sensitivity',String(sensitivity));}return sensitivity;}
+ };
+}
 // A click on the game starts relative mouse look; UI and Escape always release it.
-export function createMouseLook({canvas,status,locked=()=>false,onOrbit,onTap=()=>false,doc=document,win=window}){
- const bindings=[];const fail=()=>{canvas.dataset.mouseDrag='true';status.textContent='드래그로 시점을 돌릴 수 있어요.';};const listen=(target,type,fn,options)=>{target.addEventListener(type,fn,options);bindings.push([target,type,fn,options]);};
- const exit=()=>{if(doc.pointerLockElement===canvas)doc.exitPointerLock?.();};
- const update=()=>{const active=doc.pointerLockElement===canvas;doc.body.classList.toggle('mouse-look',active);if(active){delete canvas.dataset.mouseDrag;}if(active)status.textContent='마우스로 둘러보기 · Esc로 커서 해제';};
+// onTap(point,{locked}) returns true when the click was spent on a world target.
+export function createMouseLook({canvas,status,locked=()=>false,enabled=()=>true,onOrbit,onTap=()=>false,doc=document,win=window,now=()=>performance.now()}){
+ const bindings=[],listen=(target,type,fn,options)=>{target.addEventListener(type,fn,options);bindings.push([target,type,fn,options]);};
+ let failures=0,released=-Infinity,pending=false,press=null,dragged=false;
+ const active=()=>doc.pointerLockElement===canvas;
+ const exit=()=>{if(active())doc.exitPointerLock?.();};
+ // Browsers refuse a lock for about a second after Escape. That is not a
+ // missing capability, so only repeated refusals outside it switch to dragging.
+ function refused(){if(!pending)return;pending=false;if(now()-released<1500){status.textContent='잠시 후 다시 클릭해 주세요.';return;}if(++failures<2)return;canvas.dataset.mouseDrag='true';status.textContent='드래그로 시점을 돌릴 수 있어요.';}
+ const update=()=>{const on=active();doc.body.classList.toggle('mouse-look',on);if(on){pending=false;failures=0;delete canvas.dataset.mouseDrag;status.textContent='마우스로 둘러보기 · Esc로 커서 해제';}else released=now();};
+ // Releasing a drag also produces a click; it must not capture the cursor.
+ listen(canvas,'pointerdown',e=>{press={x:e.clientX,y:e.clientY};dragged=false;});
+ listen(canvas,'pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>7)dragged=true;});
  listen(canvas,'click',async e=>{
-  if(e.pointerType==='touch'||e.pointerType==='pen'||locked()||!canvas.requestPointerLock||canvas.dataset.mouseDrag)return;
-  const active=doc.pointerLockElement===canvas,r=canvas.getBoundingClientRect(),point=active?{clientX:r.left+r.width/2,clientY:r.top+r.height/2}:e;
-  if(onTap(point)||active)return;
-  canvas.focus({preventScroll:true});
-  try{await canvas.requestPointerLock();}catch{fail();}
+  const wasDrag=dragged;press=null;dragged=false;
+  if(e.pointerType==='touch'||e.pointerType==='pen'||wasDrag||!enabled()||locked()||!canvas.requestPointerLock||canvas.dataset.mouseDrag)return;
+  const on=active(),r=canvas.getBoundingClientRect(),point=on?{clientX:r.left+r.width/2,clientY:r.top+r.height/2}:e;
+  if(onTap(point,{locked:on})||on)return;
+  canvas.focus({preventScroll:true});pending=true;
+  try{await canvas.requestPointerLock();}catch{refused();}
  });
- listen(doc,'mousemove',e=>{if(doc.pointerLockElement===canvas&&!locked())onOrbit(e.movementX,e.movementY);});
- listen(doc,'pointerlockchange',update);listen(doc,'pointerlockerror',()=>{fail();update();});
- listen(win,'keydown',e=>{if(e.code==='Escape'&&doc.pointerLockElement===canvas){e.preventDefault();e.stopImmediatePropagation();exit();}},{capture:true});
+ listen(doc,'mousemove',e=>{if(!active())return;if(locked()){exit();return;}onOrbit(e.movementX,e.movementY);});
+ listen(doc,'pointerlockchange',update);listen(doc,'pointerlockerror',refused);
+ listen(win,'keydown',e=>{if(e.code==='Escape'&&active()){e.preventDefault();e.stopImmediatePropagation();exit();}},{capture:true});
  for(const event of ['lab:pause','lab:open','lab:tree-open','blur','pagehide'])listen(win,event,exit);
  listen(doc,'visibilitychange',()=>{if(doc.hidden)exit();});listen(doc,'focusin',e=>{if(isTextInput(e.target))exit();});
- return{exit,dispose(){exit();for(const args of bindings)args[0].removeEventListener(...args.slice(1));}};
+ return{exit,get active(){return active();},dispose(){exit();for(const args of bindings)args[0].removeEventListener(...args.slice(1));}};
 }
 // Pointer ownership keeps camera drags, joystick movement and UI taps independent.
 export function joystickVector(dx,dy,radius=42,deadZone=.08){
  const length=Math.hypot(dx,dy),amount=Math.min(1,Math.max(0,(length/radius-deadZone)/(1-deadZone)));
  return length?{x:dx/length*amount,y:dy/length*amount}:{x:0,y:0};
 }
-export function createTouchControls({canvas,joystick,jumpButton,brakeButton,runButton,onMove,onOrbit,onZoom,onTap,onJump,locked=()=>false,onCancel=()=>{}}){
+export function createTouchControls({canvas,joystick,jumpButton,brakeButton,runButton,onMove,onOrbit,onZoom,onTap,onJump,locked=()=>false,onCancel=()=>{},mouseTap=()=>true}){
  const bindings=[];function listen(target,type,fn,options){if(!target)return;target.addEventListener(type,fn,options);bindings.push([target,type,fn,options]);}
  const stick=joystick.querySelector('.joystick-stick'),pointers=new Map();
  let joyId=null,jumpId=null,runId=null,brakeId=null,originX=0,originY=0,radius=42,knobRadius=28,mode='walk',pinch=0,moved=false,tapStart=null,braking=false,sprinting=false;
@@ -83,7 +108,8 @@ export function createTouchControls({canvas,joystick,jumpButton,brakeButton,runB
   if(locked()){reset();return;}
   const tap=pointers.size===1&&!moved&&!previous.secondary&&tapStart&&Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)<=tapSlop&&e.timeStamp-tapStart.time<=tapDuration;
   pointers.delete(e.pointerId);pinch=distance();tapStart=null;releaseCapture(canvas,e.pointerId);
-  if(tap)onTap(e);
+  // In mouse-look mode the click handler owns mouse taps; touch taps always travel.
+  if(tap&&(e.pointerType!=='mouse'||mouseTap()))onTap(e);
  });
  for(const event of ['pointercancel','lostpointercapture'])listen(canvas,event,cancelWorldPointer);
  listen(canvas,'wheel',e=>{

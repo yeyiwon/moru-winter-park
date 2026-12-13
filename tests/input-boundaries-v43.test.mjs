@@ -16,7 +16,7 @@ test('free-look is explicit, releases on UI/Escape/blur, never relocks, and remo
  canvas.click();await Promise.resolve();win.dispatchEvent(new win.Event('blur'));assert.equal(doc.pointerLockElement,null);control.dispose();canvas.click();assert.equal(locks,3);
 });
 
-test('a denied pointer lock enables drag fallback and a tree tap does not lock the cursor',async t=>{
+test('a repeatedly denied pointer lock enables drag fallback and a tree tap does not lock the cursor',async t=>{
  const dom=new JSDOM('<body><canvas></canvas><output></output></body>',{pretendToBeVisual:true});t.after(()=>dom.window.close());const win=dom.window,doc=win.document,canvas=doc.querySelector('canvas');let locks=0,tree=true;
- canvas.requestPointerLock=async()=>{locks++;throw Error('Denied');};const control=createMouseLook({canvas,status:doc.querySelector('output'),doc,win,onOrbit(){},onTap:()=>tree});canvas.click();assert.equal(locks,0);tree=false;canvas.click();await Promise.resolve();assert.equal(canvas.dataset.mouseDrag,'true');canvas.click();assert.equal(locks,1);control.dispose();
+ canvas.requestPointerLock=async()=>{locks++;throw Error('Denied');};const control=createMouseLook({canvas,status:doc.querySelector('output'),doc,win,onOrbit(){},onTap:()=>tree});canvas.click();assert.equal(locks,0);tree=false;canvas.click();await Promise.resolve();await Promise.resolve();assert.equal(canvas.dataset.mouseDrag,undefined,'one refusal can be a browser cooldown');canvas.click();await Promise.resolve();await Promise.resolve();assert.equal(canvas.dataset.mouseDrag,'true');canvas.click();assert.equal(locks,2);control.dispose();
 });
