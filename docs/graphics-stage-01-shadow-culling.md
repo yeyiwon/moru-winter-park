@@ -1,6 +1,7 @@
 # WINTERLIGHT 2.0 Graphics 1단계 — 그림자 캐스터 가시성 판정
 
-- 상태: 미배포 검증 브랜치 `winterlight-2.0/graphics-stage-01-shadow-culling` (main `1654906` 기준). main·운영 미반영.
+- 상태: 2026-12-15 운영 반영. main `b0626af`, Vercel production `dpl_EDYnT2rYwTdYMWj5YVmpn5NaTXjs` READY.
+- 운영 확인: `https://moru-winter-park.vercel.app/shadow-casters.js` 200(배포한 코드와 같은 내용), `/api/health` `ok:true`. 운영 화면에서 직접 플레이해 보지는 않았다.
 - 출처: WINTERLIGHT-Claude 검수본(snowfilm)에서 사용자 승인을 받은 1단계 중, main에 적용 가능한 부분만 옮겼다.
 
 ## 원인
@@ -33,8 +34,8 @@
 ## 알려진 한계
 
 - 실제 GPU의 FPS와 p95 프레임 시간(M2, iPhone)은 UNKNOWN이다.
-- 이 브랜치의 Vercel 프리뷰 화면은 직접 확인하지 않았다.
+- 운영 화면을 실제 브라우저·기기로 플레이해 확인하지 않았다. Cloudflare 실시간 서버와 Sites는 이번 변경 대상이 아니다(클라이언트 파일만 변경).
 
 ## 원복
 
-`dist/shadow-casters.js`를 삭제하고 `dist/park.js`, `dist/sw.js`의 변경 3곳을 되돌린다. 또는 이 브랜치를 병합하지 않으면 된다.
+`git revert b0626af` 후 main에 푸시하거나, Vercel에서 이전 production 배포(main `1654906`)로 즉시 롤백한다.

@@ -120,7 +120,7 @@ v47 1차 운영 소스 `dfc0b77`: 저장·전송의 개별 버튼 테두리 제�
 
 로컬 미리보기: http://127.0.0.1:4189/ · 실행: `node scripts/dev-realtime.mjs`. 실제 배포와 소유자 인증 왕복, 물리 Windows/iOS/Android 검증은 아직 필요합니다. [구조](docs/ARCHITECTURE.md) · [성능](docs/PERFORMANCE.md) · [검사](docs/TESTING.md) · [배포 절차](docs/DEPLOYMENT.md).
 
-WINTERLIGHT 2.0 Graphics 1단계(미배포 검증 브랜치): [그림자 캐스터 가시성 판정](docs/graphics-stage-01-shadow-culling.md). 그림자 갱신 프레임의 삼각형이 22% 줄었고, 화면 차이는 0입니다. 실제 GPU FPS는 UNKNOWN입니다.
+WINTERLIGHT 2.0 Graphics 1단계(2026-12-15 운영 반영): [그림자 캐스터 가시성 판정](docs/graphics-stage-01-shadow-culling.md). 그림자 갱신 프레임의 삼각형이 22% 줄었고, 화면 차이는 0입니다. 실제 GPU FPS는 UNKNOWN입니다.
 
 ## 이전 개발·배포 기록
 
