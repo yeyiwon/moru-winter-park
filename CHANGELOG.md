@@ -1,3 +1,9 @@
+## 미배포 — WINTERLIGHT 2.0 Graphics 1단계: 그림자 캐스터 가시성 판정
+
+- 그림자 갱신 프레임에서, 그림자가 화면에 닿을 수 없는 캐스터를 제외한다(`dist/shadow-casters.js` 신규, `dist/park.js`, `dist/sw.js`).
+- 광장 스폰 기준 그림자 갱신 프레임의 삼각형 −22%(5.98M → 4.68M). 같은 카메라 픽셀 비교 차이 0. `npm test` 598/598 통과. 실제 GPU FPS는 UNKNOWN.
+- 상세: [docs/graphics-stage-01-shadow-culling.md](docs/graphics-stage-01-shadow-culling.md)
+
 ## v66 — DINO 공룡 후드 슈트
 
 - 코드로 조합한 의상 4종(오로라 망토, 별자리 망토, 아틀리에 베레모, 공룡 후드 1차)은 승인되지 않아 모두 뺌.

@@ -12,6 +12,7 @@ import {disposeOwnedScene} from './scene-resources.js';
 import {createSimulationClock} from './simulation-clock.js';
 import {createPlayerState} from './player-state.js';
 import {createLocalLights} from './local-lights.js';
+import {createShadowCasterCulling} from './shadow-casters.js';
 import {createRenderBudget,projectedCharacterHeight} from './render-budget.js';
 import {treeLayout,treeOrnamentPoint} from './tree-layout.js';
 import {alpineShift} from './resort-layout.js';
@@ -129,7 +130,7 @@ const fireworks=createWinterFireworks(scene,{light:fill}),fantasy=createFantasyV
 window.addEventListener('lab:vfx',e=>{if(document.body.classList.contains('reduce-flash')&&['correct','wrong'].includes(e.detail?.kind))return;const p=window.labPlayerState;if(p)fantasy.burst({...p,...e.detail});});
 const parkGuides=createParkGuides(scene);
 const qualityControl=document.querySelector('#vfx-quality');let renderMode='auto';try{renderMode=localStorage.getItem('winter-render-mode')||(localStorage.getItem('winter-vfx-quality')==='low'?'low':'auto');}catch{}
-const renderBudget=createRenderBudget({pixelRatio:devicePixelRatio,mobile:compactRenderer(),mode:renderMode}),localLights=createLocalLights(scene,{limit:compactRenderer()?4:6});let shadowElapsed=Infinity,backgroundDirty=true;
+const renderBudget=createRenderBudget({pixelRatio:devicePixelRatio,mobile:compactRenderer(),mode:renderMode}),localLights=createLocalLights(scene,{limit:compactRenderer()?4:6}),shadowCasters=createShadowCasterCulling(scene,moon);let shadowElapsed=Infinity,backgroundDirty=true;
 function applyRenderBudget(){backgroundDirty=true;const settings=renderBudget.settings;document.documentElement.dataset.renderQuality=settings.quality;if(moon.shadow.mapSize.x!==settings.shadowSize){moon.shadow.map?.dispose();moon.shadow.map=null;moon.shadow.mapSize.set(settings.shadowSize,settings.shadowSize);}parkGuides.setQuality(settings.quality);fantasy.setQuality(settings.quality);fireworks.setQuality(settings.quality);glowPass?.setQuality(settings.quality,{samples:settings.samples});interiors.setQuality(settings.quality);world.winter.setQuality?.(settings.quality);world.setQuality?.(settings.quality);winterSky.setQuality?.(settings.quality);renderer.setPixelRatio(settings.pixelRatio);renderer.setSize(innerWidth,innerHeight,false);shadowElapsed=Infinity;if(qualityControl)qualityControl.value=renderBudget.mode;try{localStorage.setItem('winter-render-mode',renderBudget.mode);localStorage.setItem('winter-vfx-quality',settings.quality);}catch{}}
 renderBudget.setMode(renderMode);applyRenderBudget();qualityControl?.addEventListener('change',()=>{renderBudget.setMode(qualityControl.value);applyRenderBudget();});
 const reactions=createActivityReactions(scene);
@@ -254,7 +255,7 @@ let animationFrame;function animate(now){animationFrame=requestAnimationFrame(an
  const currentIsland=islandAt(next.x,next.z)?.id;if(currentIsland&&region!==currentIsland){region=currentIsland;window.dispatchEvent(new CustomEvent('lab:region',{detail:region}));}
  fireworks.setShow(window.labFireworks);fireworks.update(serverNow(),{still:still(),reduceFlash:document.body.classList.contains('reduce-flash'),interior:!!activeInterior,listener:camera.position,pixelRatio:renderer.getPixelRatio()});
  fantasy.update({time,dt,still:still(),reduceFlash:document.body.classList.contains('reduce-flash'),camera,peers:visitors.effectStates(),player:{...window.labPlayerState,id:'self',speed:window.labPlayerState.speed||Math.hypot(velocity.x,velocity.y),jump,accessory:window.labAppearance?.accessory,emote:experience.gesture}});
- localLights.update(dt,camera,target);shadowElapsed+=dt;if(shadowElapsed>=renderBudget.settings.shadowInterval){renderer.shadowMap.needsUpdate=true;shadowElapsed=0;}renderer.info.reset?.();
+ localLights.update(dt,camera,target);shadowElapsed+=dt;if(shadowElapsed>=renderBudget.settings.shadowInterval){shadowCasters.update(camera,time,scene.fog.far);renderer.shadowMap.needsUpdate=true;shadowElapsed=0;}renderer.info.reset?.();
  if(glowPass)glowPass.render(scene,camera);else renderer.render(scene,camera);backgroundDirty=false;window.labLoading?.complete('frame',canvas);frameMetrics.end(wasPaused?0:raw,now);if(!wasPaused&&frame>10&&renderBudget.sample(raw,now))applyRenderBudget();wasPaused=false;
  }
  if(window.labPreviewVisible)ensurePortrait();
