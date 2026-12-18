@@ -1,5 +1,6 @@
 // One catalog is used by the picker, session validation and all character renderers.
 import {winterList,kerchiefStyles} from './knit.js';
+import {wardrobeItems as legacyItems,normalizeWardrobe as legacyNormalize} from './legacy-wardrobe.js';
 export const wardrobeSlots={
  neck:winterList('neck'),
  ears:[['cat-ears','고양이 귀'],['bunny-ears','토끼 귀'],['bear-ears','곰 귀']],
@@ -33,12 +34,37 @@ export function normalizeWardrobe(value){
  const conflict=chosen.filter(id=>head.includes(id)||overEar.includes(id));
  return chosen.filter(id=>!conflict.includes(id)||id===conflict.at(-1)).join(',')||'none';
 }
-// Garments newer than the API release that validates saved looks travel in a form every release
-// accepts: the garment is left out of the accessory list and marked in the decimals of the fur
-// length, which the API stores and relays untouched. Every renderer reads the mark back.
-const coutureWire=[['dino-hood',.37]];
-export function wireAppearance(look){const items=selectedItems(look.accessory),mark=coutureWire.find(([id])=>items.includes(id));if(!mark)return look;return {...look,accessory:items.filter(id=>id!==mark[0]).join(',')||'none',fluff:Math.min(99,Math.round(Number.isFinite(+look.fluff)?+look.fluff:100))+mark[1]};}
-export function readAppearance(look){const fluff=Number(look?.fluff);if(!Number.isFinite(fluff))return look;const mark=coutureWire.find(([,m])=>Math.abs(fluff-Math.floor(fluff)-m)<.02);if(!mark)return look;return {...look,fluff:Math.floor(fluff),accessory:normalizeWardrobe([...selectedItems(look.accessory),mark[0]].join(','))};}
+// The deployed API validates saved looks with an older catalog (legacy-wardrobe.js): it rejects newer
+// garments and keeps only one of ears and headpiece. Every choice that catalog would reject or drop
+// travels instead as an index in the decimals of fur length and roundness, which the API stores (REAL)
+// and relays untouched. Every renderer reads the marks back with readAppearance.
+// WIRE is append-only: never reorder or remove entries, or saved looks will decode to other garments.
+const WIRE=['wrap-berry','wrap-ice','wrap-cream','velvet-wine','velvet-pine','cat-ears','bunny-ears','bear-ears','little-horns','crown','winter-flower','santa','earmuffs','helmet','tree-star','pine-cap','witch-hat','pumpkin-cap','ghost-cap','antlers','moon-cap','dino-hood','hood-cherry','hood-bloom','hood-starry','hood-snow','hood-kitty','hood-bandit','hood-milk','hood-rose','hood-mist','felt-cherry','felt-navy','pom-berry','pom-ice','pom-pine','felt-cocoa','felt-lilac','glow-nose','earbuds','headphones','cat-headphones','googly-glasses','silver-glasses','sunglasses','oval-sunglasses','cat-eye-sunglasses','heart-glasses','star-glasses','goggles','eyes-oval','eyes-round','eyes-sparkle','eyes-star','eyes-heart','eyes-happy','eyes-gentle','eyes-droopy','eyes-goofy','eyes-serious','eyes-flat','tail-cat','tail-round','ski','board','ear-tone-cream','ear-tone-lilac'];
+const WIRE_BASE=128,WIRE_PER=3,WIRE_OFFSET=.7,WIRE_SCALE=1e7;
+const legacyKnown=new Set(legacyItems);
+function packWire(ids){let code=0;for(let i=0;i<WIRE_PER;i++)code=code*WIRE_BASE+(ids[i]?WIRE.indexOf(ids[i])+1:0);return code?WIRE_OFFSET+code/WIRE_SCALE:0;}
+function unpackWire(value){const n=Number(value);if(!Number.isFinite(n))return [];const frac=n-Math.floor(n);if(frac<WIRE_OFFSET-1e-4||frac>WIRE_OFFSET+.25)return [];let code=Math.round((frac-WIRE_OFFSET)*WIRE_SCALE);const out=[];for(let i=0;i<WIRE_PER;i++){const k=code%WIRE_BASE;code=Math.floor(code/WIRE_BASE);if(k&&WIRE[k-1])out.unshift(WIRE[k-1]);}return out;}
+export function wireAppearance(look){
+ const items=selectedItems(look.accessory),kept=String(legacyNormalize(items.filter(id=>legacyKnown.has(id)).join(','))).split(',').filter(id=>id&&id!=='none');
+ const wired=items.filter(id=>!kept.includes(id)&&WIRE.includes(id));
+ if(!wired.length&&(kept.join(',')||'none')===String(look.accessory)&&!(+look.fluff%1)&&!(+look.roundness%1))return look;
+ if(!wired.length)return {...look,accessory:kept.join(',')||'none',fluff:Number.isFinite(+look.fluff)?Math.floor(+look.fluff):look.fluff,roundness:Number.isFinite(+look.roundness)?Math.floor(+look.roundness):look.roundness};
+ // Roundness carries first so a full-length coat (100) stays exactly 100; a value of 100 cannot carry
+ // decimals and becomes 99 only when both carriers are needed.
+ const r=Number.isFinite(+look.roundness)?Math.round(+look.roundness):50,f=Number.isFinite(+look.fluff)?Math.round(+look.fluff):100;
+ const first=wired.slice(0,WIRE_PER),second=wired.slice(WIRE_PER,WIRE_PER*2);
+ if(r<100&&!second.length)return {...look,accessory:kept.join(',')||'none',fluff:f,roundness:r+packWire(first)};
+ if(f<100&&!second.length)return {...look,accessory:kept.join(',')||'none',fluff:f+packWire(first),roundness:r};
+ return {...look,accessory:kept.join(',')||'none',fluff:Math.max(50,Math.min(99,f))+packWire(first),roundness:Math.min(99,r)+packWire(second)};
+}
+export function readAppearance(look){
+ if(!look)return look;const fluff=Number(look.fluff),roundness=Number(look.roundness);
+ const extra=[...unpackWire(fluff),...unpackWire(roundness)];
+ // Looks saved by the first workaround carried only the dino hood, as .37 in the fur length.
+ if(Number.isFinite(fluff)&&Math.abs(fluff-Math.floor(fluff)-.37)<.02)extra.push('dino-hood');
+ if(!extra.length&&(!Number.isFinite(fluff)||fluff===Math.floor(fluff))&&(!Number.isFinite(roundness)||roundness===Math.floor(roundness)))return look;
+ return {...look,fluff:Number.isFinite(fluff)?Math.floor(fluff):look.fluff,roundness:Number.isFinite(roundness)?Math.floor(roundness):look.roundness,accessory:normalizeWardrobe([...selectedItems(look.accessory),...extra].join(','))};
+}
 export function clearSlot(value,slot){const ids=wardrobeSlots[slot]?.map(([id])=>id)||[];return normalizeWardrobe(selectedItems(value).filter(id=>!ids.includes(id)).join(','));}
 export function toggleItem(value,item){if(item==='none')return 'none';if(!wardrobeItems.includes(item))return normalizeWardrobe(value);let items=selectedItems(value);if(items.includes(item))items=items.filter(v=>v!==item);else{const slot=slots.find(group=>group.includes(item));items=items.filter(v=>!slot?.includes(v));items.push(item);}return normalizeWardrobe(items.join(','));}
 export function characterAppearance(value){return {fur:value.fur,furTop:/^#[0-9a-f]{6}$/i.test(value.furTop)?value.furTop:null,accessory:normalizeWardrobe(value.accessory),fluff:value.fluff,roundness:value.roundness};}
