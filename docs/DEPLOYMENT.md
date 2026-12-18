@@ -1,3 +1,16 @@
+# 검수본(snowfilm) + Graphics 1단계 운영 배포 — 2026-12-18
+
+공식 주소: **https://moru-winter-park.vercel.app/** · 기존 화면 갱신: `/refresh.html`
+
+- 운영 소스: `7d36cc596c1e42e4d26375ce278d1309722dc969` (`main`, `5e21389`에서 fast-forward). 프런트엔드(`dist`)만 운영 반영. Sites API·Cloudflare realtime·DB·환경변수는 손대지 않았다.
+- Vercel Git 연동 배포 성공. 공식 도메인의 `release.json`이 위 SHA를 반환하고, 검수본에만 있던 `fibre-bundle.js`가 200으로 제공됨을 확인.
+- 배포 전: `npm run check` 376개 모듈 통과, `build:vercel` 통과, 로컬 브라우저 월드 진입 시 예외 없음. `npm test`는 **577/598**이다. 실패 21개는 검수본이 기존 기대와 달라진 지점이며 CHANGELOG에 목록이 있다.
+- 알려진 위험: 운영 API가 예전 버전이라 새 모자·두건 저장 검증과 별자리 공동 진행이 어긋날 수 있다. 사용자가 이를 알고 즉시 배포를 선택했다.
+- 운영 화면을 실제 기기로 플레이해 보지는 않았다. 실기기 FPS는 UNKNOWN.
+- 복구: Vercel에서 이전 production(`5e21389`)을 승격하거나 `git revert 7d36cc5`.
+
+---
+
 # v63 운영 배포 — 2026-11-25
 
 공식 주소: **https://moru-winter-park.vercel.app/**
