@@ -34,8 +34,8 @@ export function sampleCableRide(route,elapsed){
 }
 export const skiPhysics={ski:{drag:.0030,friction:.035,turn:1.32,edgeResponse:10,brake:17,maxSpeed:56},board:{drag:.0031,friction:.032,turn:1.1,edgeResponse:3.8,brake:16,maxSpeed:56}};
 export function createRideController(routes){
- let mode='',elapsed=0,last=null,speed=0,x=0,z=0,heading=0,launched=false,steer=0,recovery=0,runId='main',activeRoute='',crossed=false,equipment='ski',air=0,vertical=0,jumpHeld=false,checkpoint=null,checkpointTime=0,landing=0;
- function reset(){speed=steer=recovery=air=vertical=landing=0;launched=crossed=jumpHeld=false;}
+ let lane=0,mode='',elapsed=0,last=null,speed=0,x=0,z=0,heading=0,launched=false,steer=0,recovery=0,runId='main',activeRoute='',crossed=false,equipment='ski',air=0,vertical=0,jumpHeld=false,checkpoint=null,checkpointTime=0,landing=0;
+ function reset(){lane=speed=steer=recovery=air=vertical=landing=0;launched=crossed=jumpHeld=false;}
  function summitPose(){const route=routes[activeRoute],[x,y,z]=last?.station==='base'&&route.baseExit?route.baseExit:route.exit;mode='summit';last={x,y:y+.86,z,yaw:0,arrivalYaw:route.arrivalYaw??.6};return {...last,mode};}
  return{get mode(){return mode;},get equipment(){return equipment;},get routeKind(){return activeRoute;},get arrived(){return mode==='lift'&&last?.arrived;},syncElapsed(seconds){if(mode==='lift')elapsed=Math.max(0,seconds);},
   disembark(pose){if(mode!=='lift'||!last?.arrived&&!pose)return null;if(pose){mode='summit';last={...pose,mode,arrivalYaw:pose.yaw};return last;}return summitPose();},
@@ -54,13 +54,25 @@ export function createRideController(routes){
    const model=skiPhysics[equipment],finish=skiArrival.finishZ;let remaining=dt;
    if(input.jump&&!jumpHeld&&air===0&&launched){const slope=alpineHeight(x,z)-alpineHeight(x+Math.sin(heading),z+Math.cos(heading));vertical=4.3-speed*slope/Math.sqrt(1+slope*slope);air=.001;}jumpHeld=!!input.jump;
    while(remaining>0){const step=Math.min(.025,remaining);remaining-=step;if(launched&&!crossed)elapsed+=step;recovery=Math.max(0,recovery-step);landing=Math.max(0,landing-step*4);
-    if(input.push)launched=true;
-    const oldX=x,oldZ=z,oldGround=alpineHeight(x,z),slope=air>0?0:oldGround-alpineHeight(x+Math.sin(heading),z+Math.cos(heading)),braking=!!input.brake||crossed,turn=clamp(input.steer||0,-1,1);
+    const guided=input.guide==='easy';
+    if(input.push||guided&&!input.brake)launched=true;
+    const oldX=x,oldZ=z,oldGround=alpineHeight(x,z),slope=air>0?0:oldGround-alpineHeight(x+Math.sin(heading),z+Math.cos(heading)),braking=!!input.brake||crossed,manual=clamp(input.steer||0,-1,1);
+    let turn=manual;
+    if(guided&&!crossed){
+     // Hold a lateral line through bends. Never queue a turn while stopped or airborne.
+     const look=6+.55*speed,limit=Math.min(3.1,.42*skiRunHalfWidth(z+look,'easy'));
+     const axis=Math.sign(manual)*Math.max(0,Math.abs(manual)-.08)/.92;
+     if(!braking&&air===0)lane-=axis*step*Math.min(speed*.52, equipment==='board'?3.6:4.6);
+     lane=clamp(lane,-limit,limit);
+     const aim=Math.atan2(skiRunCenter(z+look,'easy')+lane-x,look);
+     const correction=clamp(angle(heading-aim)*4,-1,1);
+     turn=correction;
+    }
     steer+=((Math.abs(turn)<.04?0:turn)-steer)*(1-Math.exp(-step*model.edgeResponse));
     // Arcade gravity and stronger launch help keep the compact course near one minute.
     // Gravity still follows the terrain; braking and optional ramp bypasses remain under player control.
     const gravity=15.2*slope/Math.sqrt(1+slope*slope),push=input.push&&!crossed?6*Math.max(0,1-speed/12):0;
-    speed=launched?clamp(speed+(gravity+push-model.friction-model.drag*speed*speed-(braking?(crossed?Math.max(model.brake,speed*speed/(2*Math.max(.5,finish-z))):model.brake):0))*step,0,model.maxSpeed):0;
+    speed=launched?clamp(speed+(gravity+push-model.friction-model.drag*speed*speed-(braking?(crossed?Math.max(model.brake,speed*speed/(2*Math.max(.5,finish-z))):model.brake):0))*step,0,guided?Math.min(15,model.maxSpeed):model.maxSpeed):0;
     heading=angle(heading-steer*step*model.turn/(1+speed*.045)*(air>0?.25:1));
     const travel=speed*step/Math.sqrt(1+slope*slope),slide=equipment==='board'?steer*speed*.012:0,nx=x+Math.sin(heading)*travel+Math.cos(heading)*slide*step,nz=z+Math.cos(heading)*travel-Math.sin(heading)*slide*step;
     if(launched){if(onPiste(nx,nz)&&summitPositionValid(nx,nz)){x=nx;z=nz;runId=skiRunAt(x,z).id;}
@@ -78,7 +90,7 @@ export function createRideController(routes){
     if(launched&&z>=skiArrival.startZ)crossed=true;if(crossed&&(speed<.3||z>=finish))break;
    }
    const ux=Math.sin(heading)*.4,uz=Math.cos(heading)*.4,tilt=clamp(Math.atan((alpineHeight(x-ux,z-uz)-alpineHeight(x+ux,z+uz))/.8),-.55,.55);
-   last={x,y:alpineHeight(x,z)+.88/Math.cos(tilt)+air,z,yaw:heading,tilt,speed,lean:steer,raceTime:elapsed,recovery,heading,launched,brake:!!input.brake,runId,equipment,air,landing};
+   last={x,y:alpineHeight(x,z)+.88/Math.cos(tilt)+air,z,yaw:heading,tilt,speed,lean:steer,guided:input.guide==="easy",raceTime:elapsed,recovery,heading,launched,brake:!!input.brake,runId,equipment,air,landing};
    if(crossed&&(speed<.3||z>=finish)){mode='';return {...last,mode:'',finished:true};}return {...last,mode};
   }};
 }

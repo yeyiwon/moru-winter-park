@@ -1,0 +1,22 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=icon href="data:,"><title>WINTERLIGHT · 우리들의 겨울</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#dce4ed;color:#182f51;font:14px system-ui;text-align:center}canvas{display:block;width:100%;height:auto;touch-action:pan-y}main{max-width:1400px;margin:auto}nav{padding:12px;display:flex;flex-wrap:wrap;gap:7px;justify-content:center}button,a{font:inherit;background:none;color:inherit;border:1px solid #182f5160;border-radius:40px;padding:9px 16px;text-decoration:none;min-height:44px}button[aria-pressed=true]{background:#14294b;color:white}p{margin:7px 15px 18px}button{cursor:pointer}select{font:inherit;min-height:44px;background:transparent;color:inherit;border:0;border-bottom:1px solid currentColor;padding:4px}#stage{position:relative;overflow:hidden}#stage canvas{margin:-9% 0 -10%}#seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 6%;gap:0}#seats button{padding:0;border:0;font-weight:600}#seats button:disabled{opacity:.4}#seats[hidden]{display:none}button:focus-visible,select:focus-visible{outline:3px solid #3878b6}nav{position:relative;z-index:1}#stage.compare canvas{margin:0}#stage canvas{max-width:100%}#info{margin:14px 0}h1{font:500 clamp(15px,2vw,22px) Georgia;letter-spacing:.32em;margin:25px 0 8px} @media(max-width:700px){button,a{font-size:12px;padding:8px 10px}nav{padding:5px;gap:3px}#info{font-size:12px}#stage canvas{margin:-5% 0}select{font-size:13px}} #stage canvas{margin:-6% 0 -10%}
+@media(orientation:landscape) and (max-height:540px){
+ h1{display:none}nav{padding:3px;gap:4px}button,a{font-size:12px;padding:10px 12px}
+ #stage{width:min(100%,132vh);margin:auto}
+ #seats{width:min(100%,132vh);margin:auto;padding:0 4%}
+ #stage canvas{margin:-5% 0 -11%}
+ #stage.compare canvas{margin:0}
+ #info{margin:3px 0}
+}
+.actions+.actions{margin-top:10px}#editor{padding:8px 14px 30px}#editor[hidden],#dresser[hidden]{display:none}
+.actions,#dresser,#swatches{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+#dresser{max-width:900px;margin:18px auto 0;border-top:1px solid #182f5133;padding-top:16px}
+#dresser label{font-size:12px;margin:0 6px}#nickname{font:inherit;border:0;border-bottom:1px solid #182f5166;background:transparent;width:92px;padding:12px 4px}
+#swatches{width:100%;gap:1px}#swatches button{padding:0;width:42px;min-height:44px;border:0;background:transparent}
+#swatches button:before{content:'';display:block;margin:auto;width:27px;height:27px;border:1px solid #182f5122;border-radius:50%;background:var(--color)}
+#swatches button[aria-pressed=true]:before{outline:2px solid #182f51;outline-offset:3px}
+#edit,#photo{color:white;background:#182f51}#message{font-size:12px;margin-top:14px}#seats button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:520px){.actions{gap:3px}.actions button{font-size:11px;padding:6px 8px}#editor{padding:4px}#swatches button{width:35px}#dresser label{margin:0 2px}}
+#stage.closeup canvas{margin:0}#together{display:flex;justify-content:center;gap:12px}#together[hidden]{display:none}#stage.closeup + #seats{display:none}#stage.closeup canvas{margin:-2% 0 -6%}</style>
+<main><h1>WINTERLIGHT</h1><nav><button id=family>우리들</button><button id=story>비눗방울 놀이</button><button id=pair>털 비교</button><button id=turn>45° 회전</button><button id=look>스타일 변경</button><button id=play>걷기</button><a href="/">광장 입장</a></nav><div id=stage></div><nav id=seats aria-label="친구에게 인사하기"></nav><div id=together><select aria-label="포옹할 친구" id=partner><option value="3">산타</option><option value="1">고양이</option><option selected value="2">토끼</option><option value="4">곰</option></select> <button id=hug>꼭 안아주기</button></div><p id=info></p></main>
+<script type=module src="./friends.js?v=5"></script></html>

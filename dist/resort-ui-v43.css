@@ -271,3 +271,102 @@ body.world-owner:not(.invite-gate) #pane-social>:not(#admin-panel){display:none}
 #admin-panel .admin-clear-confirm[hidden]{display:none}
 #admin-panel .admin-clear-confirm p{margin:0 0 10px;font-size:13px;line-height:1.5}
 #admin-panel .admin-clear-confirm button{margin:0 8px 0 0}
+
+/* Share the place action surface across the meadow, cabin and baths. */
+#hearth-controls,#bath-entry,#ryokan-bells,#meadow-stars{
+ position:fixed;z-index:29;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;
+ top:calc(68px + env(safe-area-inset-top))
+}
+#hearth-controls{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
+#hearth-controls:not([hidden]){display:flex;gap:8px}
+#bath-entry{top:calc(128px + env(safe-area-inset-top))}
+body[data-controls=ski] #ride-hud:not([hidden]){
+ display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+ width:max-content;max-width:calc(100vw - 24px);bottom:calc(24px + env(safe-area-inset-bottom));padding:0
+}
+body[data-controls=ski] #ride-label{display:none}
+#ride-hud button.stay-entry,#ride-hud[data-activity=ski] #stop-ride,
+body[data-controls=ski] #ride-hud #stop-ride,#bath-entry,#hearth-controls button,#ryokan-bells,#meadow-stars{
+ background:var(--ui-hud);color:var(--ui-ink);border:1px solid var(--ui-rim);
+ box-shadow:var(--ui-shadow);text-shadow:var(--ui-text-shadow);border-radius:10px;
+ font:600 13px/1.4 var(--ui-font);letter-spacing:normal;min-width:0;min-height:44px;
+ padding:10px 15px;box-sizing:border-box;white-space:nowrap
+}
+#meadow-stars{min-height:0;padding:6px 12px;letter-spacing:3px;pointer-events:none}
+#ryokan-bells{padding:0 4px}
+#ryokan-bells button{color:inherit;background:transparent;border:0;border-radius:8px;min-height:44px;padding:0 10px;font:inherit}
+#ryokan-bells [role=status]:not(:empty){padding:8px 0 0}
+#ryokan-bells button.ringing{background:var(--ui-ink);color:var(--ui-solid)}
+#hearth-controls button:disabled{opacity:.65}
+:is(#hearth-controls,#ryokan-bells,#ride-hud) button:focus-visible,#bath-entry:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+@media(max-width:600px) and (min-height:501px){
+ body[data-controls=ski] #ride-hud:not([hidden]){bottom:calc(152px + env(safe-area-inset-bottom))}
+}
+@media(max-height:500px){
+ #meadow-stars{top:calc(54px + env(safe-area-inset-top))}
+ #hearth-controls{bottom:calc(10px + env(safe-area-inset-bottom))}
+ #ryokan-bells{left:64%}
+ #bath-entry{left:24%;top:calc(68px + env(safe-area-inset-top))}
+}
+#ride-hud button.stay-entry{pointer-events:auto;touch-action:manipulation;cursor:pointer;order:-1}
+body[data-controls=ski] #ride-hud #stop-ride{
+ background:var(--ui-hud)!important;border:1px solid var(--ui-rim)!important;box-shadow:var(--ui-shadow)!important
+}
+body[data-controls=ski] #ride-hud #stop-ride{text-decoration:none}
+@media(max-width:600px) and (min-height:501px){
+ #meadow-stars,#ryokan-bells{top:calc(82px + env(safe-area-inset-top))}
+ #bath-entry{top:calc(138px + env(safe-area-inset-top))}
+}
+@media(min-height:501px){
+ body:has(#ryokan-bells [role=status]:not(:empty)) #bath-entry{top:calc(164px + env(safe-area-inset-top))}
+}
+
+#sky-round,#star-records{
+ color:var(--ui-ink);background:var(--ui-hud);border:1px solid var(--ui-rim);
+ box-shadow:var(--ui-shadow);border-radius:14px;font:600 13px/1.5 var(--ui-font);
+}
+#star-tools{color:var(--hud-glass-ink);font:400 13px/1.45 var(--ui-font);background:var(--hud-glass);border-radius:var(--ui-control-radius)}
+#star-tools:not([hidden]){
+ position:fixed;z-index:30;top:calc(78px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));
+ display:flex;align-items:center;backdrop-filter:var(--ui-backdrop);-webkit-backdrop-filter:var(--ui-backdrop)
+}
+#star-tools button,#star-records button{
+ display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 12px;
+ border:0;border-radius:var(--ui-control-radius);background:transparent;color:inherit;font:inherit;cursor:pointer
+}
+#star-tools svg{stroke-width:1.4}
+#star-search{order:2}
+#star-tools button:hover,#star-records button:hover{background:var(--ui-hover)}
+#star-tools button:focus-visible,#star-records button:focus-visible{outline:2px solid var(--ui-accent);outline-offset:-3px}
+body.sky-guess #star-tools,#star-tools[hidden],#star-records [hidden]{display:none}
+#star-records{font-weight:400;border:0;box-shadow:none;box-sizing:border-box;width:min(386px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 40px);padding:0;background:var(--ui-popover);border-radius:var(--ui-radius);overflow:hidden}
+#star-records[open]{display:flex;flex-direction:column}
+#star-records :is(.star-title,footer,li){display:flex;align-items:center;justify-content:space-between;gap:10px}
+#star-records .star-title{padding:8px 10px 8px 20px;border-bottom:1px solid var(--ui-divider)}
+#star-records h2{font:500 17px/1.4 var(--ui-font);margin:0}
+#star-records .star-title button{width:44px}
+#star-records ul{margin:0;padding:4px 20px;overflow:auto;overscroll-behavior:contain}
+#star-records li{padding:14px 0;font-size:14px}
+#star-records li+li{border-top:1px solid var(--ui-divider)}
+#star-records time,#star-records small{color:var(--ui-muted);font:500 12px/1.5 var(--ui-font);font-variant-numeric:tabular-nums}
+#star-records time{white-space:nowrap}
+#star-records .star-empty{margin:0;padding:28px 12px;text-align:center;line-height:1.75;overflow:auto}
+#star-records footer{border-top:1px solid var(--ui-divider);padding:12px 16px 12px 20px;min-height:24px;word-break:keep-all}
+#star-records footer button{flex:none;color:var(--ui-danger)}
+@media(max-height:480px){#star-tools:not([hidden]){top:calc(56px + env(safe-area-inset-top))}}
+#sky-round:not([hidden]){
+ position:fixed;z-index:32;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;width:460px;max-width:calc(100vw - 36px);
+ padding:10px;text-align:center;word-break:keep-all;box-sizing:border-box
+}
+#sky-round :is(div,small){flex-basis:100%}
+#sky-round small{color:var(--ui-muted);font:500 12px/1.4 var(--ui-font);font-variant-numeric:tabular-nums}
+#sky-round button{min-height:44px;padding:8px 12px;border:1px solid var(--ui-edge);border-radius:10px;background:var(--ui-field);color:inherit;font:inherit;cursor:pointer}
+#sky-round button:disabled{opacity:.52;text-decoration:line-through}
+#sky-round button:not(:disabled):hover{background:var(--ui-hover)}
+body.sky-guess :is(#joystick,#star-book,#star-search,#hud-map,#chat-toggle,#emote-toggle,#jump-button,#sprint-button){visibility:hidden}
+@media(max-width:600px){
+ #sky-round button{flex:1 0 42%}
+ #sky-round:not([hidden]){bottom:calc(12px + env(safe-area-inset-bottom))}
+}
+body:has(#star-tools:not([hidden])) #rotate-hint{top:calc(134px + env(safe-area-inset-top))}

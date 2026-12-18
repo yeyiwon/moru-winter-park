@@ -341,7 +341,7 @@ function playfulAccessory(id){
   const path=[];for(let i=0;i<=24;i++){const a=i/24*Math.PI;path.push([Math.cos(a)*.77,.13+Math.sin(a)*.75,-.02]);}add(tube(path,.036,28,8),5);
   for(const side of [-1,1]){ball([side*.77,.15,-.02],[.095,.18,.15],6);ball([side*.823,.15,-.02],[.055,.155,.13],5);add(tube([[side*.875,.11,.015],[side*.875,.2,.015]],.009,5,5),0);}
  }
- return{geometry:merge(parts).translate(0,['witch-hat','moon-cap'].includes(id)?.105:0,0),materials:playfulMaterials,name:id,glow:wearableGlow(id)};
+ return{geometry:merge(parts).translate(0,['witch-hat','moon-cap'].includes(id)?.15:id==='pumpkin-cap'?.142:0,0),materials:playfulMaterials,name:id,glow:wearableGlow(id)};
 }
 const noseColors=['#ff2447','#ef4bba','#985bff','#328aff','#36d4b8','#ffbc42'].map(c=>new THREE.Color(c));
 export function updateNoseLight(time,still=false){
@@ -354,4 +354,155 @@ export function createStyleAccessories({detail='full'}={}){
  const level=detail==='remote'?'remote':'full';
  if(!cache.has(level))cache.set(level,{glasses:sunglasses(),ovalGlasses:sunglasses('oval'),catEyeGlasses:sunglasses('cat-eye'),silverGlasses:silverGlasses(),crown:crown(),brooch:brooch(),ribbon:ribbon(),scarf:scarf(level==='remote'),beret:beret(),...Object.fromEntries(extraAccessoryIDs.map(id=>[id,playfulIDs.includes(id)?playfulAccessory(id):id.includes('glasses')?charmGlasses(id):['beanie','fur-hat','winter-cap'].includes(id)?winterHat(id):id==='little-horns'?horns():id==='winter-flower'?snowFlower():neckPiece(id)]))});
  return Object.fromEntries(Object.entries(cache.get(level)).map(([key,spec])=>{spec.geometry.userData.shared=true;spec.materials.forEach(m=>m.userData.shared=true);const mesh=new THREE.Mesh(spec.geometry,spec.materials);mesh.name=spec.name;if(key==='glow-nose')mesh.onBeforeRender=noseBeforeRender;mesh.visible=false;mesh.castShadow=true;if(spec.glow){const glow=new THREE.Points(spec.glow.geometry,spec.glow.material);glow.name=spec.name+'-glow';mesh.add(glow);}if(spec.position)mesh.position.set(...spec.position);if(spec.rotation)mesh.rotation.set(...spec.rotation);return[key,mesh];}));
+}
+
+import {collection,kerchiefStyles} from './knit.js';
+const knitCache=new Map(),knitPaint=new Map();
+function snowCap(remote){
+ const parts=[],add=(geometry,material=0)=>parts.push({geometry,material});
+ const profile=[[.47,.646],[.489,.71],[.471,.85],[.424,.955],[.342,1.04],[.228,1.09],[.11,1.115],[0,1.12]];
+ add(new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),40));
+ add(new THREE.TorusGeometry(.465,.064,10,48).rotateX(Math.PI/2).translate(0,.703,0));
+ const n=remote?24:48;
+ for(let i=0;i<n;i++){
+  const a=2*Math.PI*i/n,stitch=(dx,y,r)=>[Math.sin(a+dx)*r,y,Math.cos(a+dx)*r];
+  add(tube([stitch(-.04,.783,.487),stitch(0,.857,.475),stitch(.04,.783,.487)],.012,6,4),1);
+  add(tube([stitch(0,.659,.511),stitch(0,.705,.528),stitch(0,.746,.508)],.009,4,4));
+ }
+ add(sphere([0,1.184,0],[.15,.133,.15]),1);
+ for(let i=0;i<16;i++)add(new THREE.SphereGeometry(.046,7,5).translate(.115*Math.cos(i*2.4),1.184+.054*Math.sin(i),.115*Math.sin(i*2.4)),1);
+ return merge(parts).rotateZ(-.106);
+}
+function bow(){
+ const parts=[];
+ for(const side of [-1,1]){
+  parts.push({geometry:sphere([0,0,0],[.124,.087,.061]).rotateZ(.2*side).translate(.112*side,-.272,.795),material:0});
+  parts.push({geometry:sphere([0,0,0],[.047,.127,.023]).rotateZ(.48*side).translate(.081*side,-.369,.781),material:0});
+ }
+ parts.push({geometry:sphere([0,-.274,.846],[.053,.052,.035]),material:1});
+ return merge(parts);
+}
+// Polar axis faces forward. Leave the face open and bind the edge with ribbing.
+// Embroidery follows the curved hood, with a staggered repeat around the crown.
+function embroider(style,point,add,remote){
+ const tau=2*Math.PI;
+ for(const [row,count] of ([13,12,10,7]).entries()){
+  for(let i=0;i<count;i++){
+   const a=Math.PI/2+(i+.5*(row%2))*tau/count,t=1.089+row*.515;
+   const at=(u,v)=>point(a+u/Math.sin(t),t+v,.015);
+   const thread=(path,r=.012,closed=false)=>add(tube(path.map(([u,v])=>at(u,v)),r,Math.max(3,remote?Math.ceil(path.length*.75):path.length),remote?3:4,closed),1);
+   const dot=(u,v,r)=>add(new THREE.IcosahedronGeometry(r,remote||r<.03?0:1).translate(...at(u,v)),1);
+   const circle=(n,fn)=>Array.from({length:n},(_,k)=>fn(k*tau/n,k));
+   if(style==='cherry'){
+    for(const side of [-1,1]){
+     dot(.067*side,-.055,.047);
+     thread([[.067*side,-.05],[.045*side,.013],[0,.109]],.01);
+    }
+    thread([[0,.104],[.047,.122],[.096,.104],[.04,.082]],.011,true);
+   }else if(style==='bloom'){
+    thread(circle(30,b=>{
+     const r=.083+.032*Math.cos(b*5);return [Math.cos(b)*r,Math.sin(b)*r];
+    }),.017,true);dot(0,0,.017);
+   }else if(style==='starry'){
+    if(i%3===0){
+     thread([[-.04,.111],[.064,.04],[.061,-.059],[-.045,-.10],[-.104,-.05],[-.021,-.047],[.018,.022]],.014,true);
+    }else{
+     thread(circle(8,(b,k)=>{const r=k%2?.036:.108;return [r*Math.cos(b),r*Math.sin(b)]}),.012,true);
+    }
+    dot(.144,.065,.014);
+   }else{
+    for(let j=0;j<3;j++){
+     const b=j*Math.PI/3,x=.118*Math.cos(b),y=.118*Math.sin(b);
+     thread([[-x,-y],[0,0],[x,y]],.012);dot(x,y,.018);dot(-x,-y,.018);
+    }
+   }
+  }
+ }
+}
+function balaclava(remote,style){
+ const parts=[],n=remote?40:80,angle=.775;
+ const add=(geometry,material=0)=>parts.push({geometry,material});
+ const shell=new THREE.SphereGeometry(1,n,remote?16:32,0,Math.PI*2,angle,Math.PI-angle);
+ // Broader cheeks and a lower forehead seam, with a soft crown above the opening.
+ const point=(a,t,lift=0)=>{
+  const u=Math.cos(a),v=Math.sin(a),weight=Math.max(0,1-(t-angle)/1.2);
+  const polar=t+weight*(.045*u*u-.14*Math.max(v,0)**2-.018*Math.sin(3*a));
+  return [(.89+lift)*u*Math.sin(polar),.07+(.86+lift)*v*Math.sin(polar)+.055*Math.max(v,0)**3*Math.sin(polar)**3,(.85+lift)*Math.cos(polar)];
+ };
+ const pos=shell.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const a=Math.atan2(-pos.getZ(i),pos.getX(i));
+  pos.setXYZ(i,...point(a,Math.acos(Math.max(-1,Math.min(1,pos.getY(i))))));
+ }
+ shell.computeVertexNormals();add(shell);
+ const loop=(t,r,slot)=>add(tube(Array.from({length:n},(_,i)=>point(i*2*Math.PI/n,t)),r,n,8,true),slot);
+ loop(angle,.047,0);if(style!=='kitty')loop(angle+.123,.006,1);
+ for(let i=0;i<n;i++){
+  const a=i*2*Math.PI/n;
+  const row=Array.from({length:9},(_,j)=>point(a+.05*Math.sin(j*.32),angle+.13+j*.13,.002));
+  add(tube(row,.004,10,4));
+  add(tube([point(a,angle-.045,.034),point(a,angle,.047),point(a,angle+.046,.034)],.009,4,4));
+ }
+ if(style==='bandit'||kerchiefStyles.includes(style)){
+  if(style!=='bandit')embroider(style,point,add,remote);
+  else{
+  // Embroidered scrolling vines follow the curved fabric, including the back.
+  for(let row=0;row<4;row++){
+   const count=[19,18,14,8][row];
+   for(let i=0;i<count;i++){
+    const t=1.07+row*.53,phi=(i+row*.45)*Math.PI*2/count;
+    const vine=Array.from({length:18},(_,j)=>{
+     const f=j/17,r=.012+.124*f,theta=f*8.7;
+     return point(phi+r*Math.cos(theta)/Math.sin(t),t+r*Math.sin(theta),.012);
+    });
+    add(tube(vine,.012,remote?12:21,4),1);
+   }
+  }
+  }
+  for(const side of [-1,1]){
+   add(sphere([0,0,0],[.126,.062,.055]).rotateZ(side*.43).translate(side*.113,-.57,.625));
+   add(tube([[side*.05,-.59,.66],[side*.1,-.65,.65],[side*.154,-.675,.624]],.035,8,6));
+  }
+  add(sphere([0,-.59,.675],[.072,.065,.053]));
+ }else if(style==='kitty'){
+  // Embroidered sleeping kitten on the forehead. The wearer's own ears stay independent.
+  const stitch=points=>add(tube(points.map(([x,y])=>point(Math.PI/2-x,.932+y,.018)),.014,10,5),1);
+  for(const side of [-1,1]){
+   stitch([[side*.18,.056],[side*.2,.157],[side*.095,.103],[0,.108]]);
+   stitch([[side*.118,.015],[side*.089,.002],[side*.057,.015]]);
+   for(const y of [0,.048])stitch([[side*.156,y],[side*.259,y*1.35-.013]]);
+  }
+  stitch([[-.038,-.014],[0,-.038],[.038,-.014]]);
+ }else for(const side of [-1,1]){
+  const x=.123*side;
+  add(tube([[x,-.50,.625],[x*1.03,-.61,.60],[x*1.08,-.677+.032*side,.548]],.018,9,6),1);
+  add(sphere([x*1.08,-.677+.032*side,.548],[.045,.048,.045]),1);
+ }
+ return merge(parts);
+}
+export function winterWear(shape,remote){
+ const nodes=new Map();
+ function select(items){
+  // Only mount worn pieces. Geometry and paints remain shared across visitors.
+  for(const [id,m] of nodes)if(!items.includes(id)){
+   shape.remove(m);nodes.delete(id);
+  }
+  for(const id of items)if(Object.hasOwn(collection,id)&&!nodes.has(id))mount(id);
+  for(const m of nodes.values())m.visible=true;
+ }
+ function mount(id){
+   const [,type,main,trim]=collection[id],key=type+remote;
+   if(type==='wrap')return;
+   if(!knitCache.has(key)){
+    const g=type==='pom'?snowCap(remote):type==='felt'?beret().geometry.scale(1.05,1.08,1.08).rotateZ(.055).translate(0,-.074,0):['hood','kitty','bandit',...kerchiefStyles].includes(type)?balaclava(remote,type):bow();
+    g.userData.shared=true;knitCache.set(key,g);
+   }
+   if(!knitPaint.has(id))knitPaint.set(id,[main,trim].map((color,i)=>{
+    const mat=new THREE.MeshStandardMaterial({color,roughness:.91,metalness:type==='velvet'&&i===1?.48:0});
+    mat.userData.shared=true;return mat;
+   }));
+   const paints=knitPaint.get(id);
+   const mesh=new THREE.Mesh(knitCache.get(key),paints);mesh.name=id;mesh.visible=false;nodes.set(id,mesh);shape.add(mesh);
+ }
+ return {select,pose(items,hide){for(const [id,m] of nodes)m.visible=!hide&&items.includes(id)},top(){let h=0;for(const [id,m] of nodes)if(m.visible)h=Math.max(h,id.startsWith('pom-')?1.33:id.startsWith('felt-')?1.05:id.startsWith('hood-')?.94:0);return h}};
 }

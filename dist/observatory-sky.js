@@ -1,3 +1,5 @@
+import {starRiddle} from './star-riddle.js';
+import {starJournal} from './star-journal.js';
 import * as T from './vendor/three.module.js';
 import {starCatalog,constellationCatalog} from './observatory-catalog.js';
 import {serverNow} from './server-clock.js';
@@ -34,9 +36,37 @@ export function buildObservatorySky(parent,{now=serverNow,site=observatoryLayout
  #include <colorspace_fragment>
  }`});
  const clouds=new T.Mesh(new T.SphereGeometry(RADIUS+5,48,24),cloudMaterial);clouds.name='observatory-milky-way';clouds.renderOrder=-20;clouds.frustumCulled=false;root.add(clouds);
- const lines=constellationCatalog.map(spec=>{const p=[],center=new T.Vector3();for(const id of spec.stars)center.add(byId.get(id));center.normalize();for(const edge of spec.edges)for(const id of edge)p.push(...byId.get(id));const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));const m=new T.LineBasicMaterial({color:'#abc6df',transparent:true,opacity:0,depthWrite:false});const object=new T.LineSegments(g,m);object.name='observatory-constellation-'+spec.id;root.add(object);return{object,center,entered:null,seen:false};});
+ function caption(name,center){
+   if(typeof document==='undefined')return null;
+   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;
+   const ctx=canvas.getContext('2d');ctx.font='500 46px sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffe6bc';ctx.shadowColor='#061129';ctx.shadowBlur=9;ctx.fillText(name,256,64);
+   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+   const label=new T.Sprite(new T.SpriteMaterial({map,fog:false,toneMapped:false,transparent:true,depthWrite:false}));
+   label.position.copy(center).multiplyScalar(930);label.position.y-=55;label.scale.set(244,46,1);label.visible=false;root.add(label);return label;
+ }
+ const journal=starJournal(constellationCatalog);let focus=null;
+ const lines=constellationCatalog.map(spec=>{const p=[],center=new T.Vector3();for(const id of spec.stars)center.add(byId.get(id));center.normalize();for(const edge of spec.edges)for(const id of edge)p.push(...byId.get(id));const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));const m=new T.LineBasicMaterial({color:'#abc6df',fog:false,toneMapped:false,transparent:true,opacity:0,depthWrite:false});const object=new T.LineSegments(g,m);object.name='observatory-constellation-'+spec.id;root.add(object);return{id:spec.id,object,center,label:caption(spec.name,center),entered:null,seen:false};});
  const meteorGeometry=new T.BufferGeometry();meteorGeometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(18),3));meteorGeometry.setAttribute('color',new T.Float32BufferAttribute([0,0,0,.12,.18,.23,.12,.18,.23,.5,.65,.8,.5,.65,.8,1,1,1],3));
  const meteor=new T.LineSegments(meteorGeometry,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));meteor.name='observatory-meteor';meteor.frustumCulled=false;parent.add(meteor);
+ const riddle=starRiddle(constellationCatalog,now);let cursor=0;
+ function aimStar(event){
+  if(window.labInterior!=='museum')return;
+  const shared=event.detail==='together',round=Math.floor(now()/60000);
+  // Freeze eligibility at the minute boundary while pointing at the live position.
+  const lst=siderealDegrees(round*60000,site.longitude)*RAD,lat=site.latitude*RAD;
+  const available=shared?lines.filter(({center:p})=>{
+   const height=Math.cos(lat)*(Math.cos(lst)*p.x+Math.sin(lst)*p.z)+Math.sin(lat)*p.y;
+   return height>.36&&height<.96;
+  }):lines;
+  for(let i=0;i<available.length;i++){
+   const line=available[(shared?round+i:cursor++)%available.length],v=line.center.clone().transformDirection(root.matrix);
+   if(v.y<.35||v.y>.97)continue;
+   if(shared||event.detail===true){focus=null;line.entered=null;line.seen=false;riddle?.ask(line.id,shared?round:null)}else riddle?.close();
+   window.dispatchEvent(new CustomEvent('frost:aim',{detail:{yaw:Math.atan2(-v.x,-v.z),pitch:-Math.asin(v.y),distance:12}}));return
+  }
+  riddle?.close();window.labToast?.('지금은 관측할 별자리가 없어요.')
+ }
+ if(typeof window!=='undefined')window.addEventListener?.('frost:find-star',aimStar);
  const view=new T.Vector3(0,0,-1),localView=new T.Vector3(),rotation=new T.Matrix4(),inverse=new T.Matrix4();let disposed=false,lastUpdate=-Infinity;
  function setCamera(camera,pixelRatio=1){if(camera){camera.getWorldDirection(view);uniforms.pixelRatio.value=Math.min(2,pixelRatio);}}
  function update(_time,still=false){
@@ -46,10 +76,26 @@ export function buildObservatorySky(parent,{now=serverNow,site=observatoryLayout
   rotation.set(-s,0,c,0,cp*c,sp,cp*s,0,sp*c,-cp,sp*s,0,0,0,0,1);root.matrix.copy(rotation);root.matrixWorldNeedsUpdate=true;
   uniforms.time.value=(ms%86400000)/1000;uniforms.motion.value=still?0:1;
   inverse.copy(rotation).invert();localView.copy(view).transformDirection(inverse);
-  for(const line of lines){const looking=view.y>.05&&localView.dot(line.center)>.96;if(!looking){line.entered=null;line.seen=false;line.object.material.opacity=0;}else if(!line.seen){line.entered??=ms;const age=(ms-line.entered)/1000;line.object.material.opacity=age<.8?0:Math.min(1,(age-.8)/1.2)*Math.max(0,Math.min(1,(7-age)/2))*.24;if(age>7)line.seen=true;}line.object.visible=line.object.material.opacity>.001;}
+  let closest=null,best=.96;
+  if(view.y>.05)for(const line of lines){const d=localView.dot(line.center);if(d>best){closest=line;best=d}}
+  // Retain the selected constellation through small gaze fluctuations.
+  if(focus&&view.y>.05){
+    const align=localView.dot(focus.center);
+    if(align>.951&&(!closest||best-align<.009))closest=focus;
+  }
+  if(riddle?.target)closest=lines.find(l=>l.id===riddle.target&&localView.dot(l.center)>.94)||null;
+  focus=closest;
+  for(const line of lines){
+   const looking=line===closest;
+   const elapsed=looking&&line.entered!=null?(ms-line.entered)/1000:0;
+   if(elapsed>=2&&!riddle?.target)journal?.note(line.id,ms);
+   const g=line.object.geometry;
+   g.setDrawRange(0,2*Math.ceil(g.attributes.position.count*.5*(still?1:Math.min(1,Math.max(0,elapsed-.8)/1.5))));
+   if(line.label){line.label.visible=elapsed>1&&!riddle?.target;line.label.material.opacity=still?.88:Math.min(.88,elapsed-1)}
+   if(!looking){line.entered=null;line.seen=false;line.object.material.opacity=0;}else if(!line.seen){line.entered??=ms;const age=(ms-line.entered)/1000;line.object.material.opacity=age<.8?0:Math.min(1,(age-.8)/1.2)*Math.max(0,Math.min(1,(7-age)/2))*.48;if(riddle?.target===line.id&&age>2)line.object.material.opacity=.68;else if(age>7)line.seen=true;}line.object.visible=line.object.material.opacity>.001;}
   const m=observatoryMeteor(ms);meteor.visible=m.active&&!still;if(meteor.visible){const array=meteorGeometry.attributes.position.array;for(let i=0;i<6;i++){const t=[0,1/3,1/3,2/3,2/3,1][i],a=m.azimuth+(m.age/.9)*.32-(1-t)*.07,alt=m.altitude-(m.age/.9)*.12;array[i*3]=Math.sin(a)*Math.cos(alt)*990;array[i*3+1]=Math.sin(alt)*990;array[i*3+2]=-Math.cos(a)*Math.cos(alt)*990;}meteorGeometry.attributes.position.needsUpdate=true;meteor.material.opacity=m.brightness*Math.min(1,m.age/.12)*Math.min(1,(.9-m.age)/.25);}
   return true;
  }
  function setQuality(q){geometry.setDrawRange(0,q==='low'?1800:q==='medium'?3200:starCatalog.length);hazeGeometry.setDrawRange(0,q==='low'?5000:q==='medium'?10000:18000);}
- return {root,update,setCamera,setQuality,dispose(){disposed=true;},snapshot(){return {epoch,site:{...site},time:lastUpdate,stars:geometry.drawRange.count,meteor:observatoryMeteor(lastUpdate)};}};
+ return {root,update,setCamera,setQuality,dispose(){disposed=true;globalThis.window?.removeEventListener?.("frost:find-star",aimStar);journal?.dispose();riddle?.dispose();for(const {label} of lines)if(label){label.material.map.dispose();label.material.dispose();label.removeFromParent()}},snapshot(){return {epoch,site:{...site},time:lastUpdate,stars:geometry.drawRange.count,meteor:observatoryMeteor(lastUpdate)};}};
 }

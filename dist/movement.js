@@ -35,9 +35,37 @@ export function moveVector(x,z,yaw){
   return {x:(x*Math.cos(yaw)+z*Math.sin(yaw))*s,z:(z*Math.cos(yaw)-x*Math.sin(yaw))*s};
 }
 export function canMoveBetween(from,to){return interiorAt(from.x,from.z)?interiorCanMoveFrom(from,to):!interiorAt(to.x,to.z);}
+// Starting eases in a little; stopping and slowing settle faster, so releasing
+// a key feels immediate without snapping. Exponential, so frame-rate independent.
+export function approachVelocity(current,wanted,dt){
+  if(!(dt>0))return {x:current.x,z:current.z};
+  const blend=1-Math.exp(-dt*(Math.hypot(wanted.x,wanted.z)>=Math.hypot(current.x,current.z)?11:16));
+  return {x:current.x+(wanted.x-current.x)*blend,z:current.z+(wanted.z-current.z)*blend};
+}
+const slideTurns=[35,70].map(degrees=>{const angle=degrees*Math.PI/180;return {cos:Math.cos(angle),sin:Math.sin(angle)};});
+const canStep=(x,z,nx,nz)=>canStandAt(nx,nz)&&canMoveBetween({x,z},{x:nx,z:nz});
+// Per-axis steps already slide along axis-aligned walls. When both axes are
+// blocked (a round trunk or a rotated wall met at an angle) try the same step
+// turned to either side, shortened to its share of the wanted direction. Only a
+// one-sided opening is a surface to slide along; if both sides are open the hit
+// was head-on, and standing still is better than choosing a side for the visitor.
+function slideStep(x,z,dx,dz){
+  for(const {cos,sin} of slideTurns){
+    const lx=x+(dx*cos-dz*sin)*cos,lz=z+(dx*sin+dz*cos)*cos,rx=x+(dx*cos+dz*sin)*cos,rz=z+(dz*cos-dx*sin)*cos;
+    const left=canStep(x,z,lx,lz),right=canStep(x,z,rx,rz);
+    if(left&&right)return null;
+    if(left)return {x:lx,z:lz};
+    if(right)return {x:rx,z:rz};
+  }
+  return null;
+}
 export function moveOnGround(position,velocity,dt){
   const time=Math.max(0,Math.min(dt,.08)),steps=Math.max(1,Math.ceil(Math.hypot(velocity.x,velocity.z)*time/.15));
   let {x,z}=position;const dx=velocity.x*time/steps,dz=velocity.z*time/steps;
-  for(let i=0;i<steps;i++){if(canStandAt(x+dx,z)&&canMoveBetween({x,z},{x:x+dx,z}))x+=dx;if(canStandAt(x,z+dz)&&canMoveBetween({x,z},{x,z:z+dz}))z+=dz;}
+  for(let i=0;i<steps;i++){
+    const fromX=x,fromZ=z;
+    if(canStandAt(x+dx,z)&&canMoveBetween({x,z},{x:x+dx,z}))x+=dx;if(canStandAt(x,z+dz)&&canMoveBetween({x,z},{x,z:z+dz}))z+=dz;
+    if(x===fromX&&z===fromZ&&(dx||dz)){const slid=slideStep(x,z,dx,dz);if(slid){x=slid.x;z=slid.z;}}
+  }
   return {x,z};
 }

@@ -42,6 +42,13 @@ export function createWorldMap(root,onTravel){
  root.replaceChildren();root.classList.add('coordinate-map');const canvas=document.createElement('canvas');canvas.setAttribute('aria-label','실제 월드 지도. 드래그로 이동, 휠 또는 두 손가락으로 확대합니다. 주요 구역을 누르면 이동합니다.');canvas.tabIndex=0;
  const controls=document.createElement('div');controls.className='map-controls';controls.innerHTML='<button data-zoom="1.35" aria-label="지도 확대">+</button><button data-zoom=".74" aria-label="지도 축소">−</button><button data-fit aria-label="지도 전체 보기">⌖</button>';
  const labelsLayer=document.createElement('div');labelsLayer.className='map-regions';const regionButtons=new Map();for(const p of mapFacilities){const button=document.createElement('button');button.className='map-region';button.dataset.region=p.id;button.setAttribute('aria-label',p.name+' 이동');button.innerHTML=mapIcon(p.icon||p.id);button.setAttribute('aria-pressed','false');const name=document.createElement('span');name.textContent=({'ski':'눈꽃 리프트','ski-right-base':'포레스트 리프트','ski-middle':'눈꽃 하차장','ski-peak':'구름정상','park':'놀이공원','onsen':'온천·료칸','quiz':'별빛 만물관','tree':'소원 트리'})[p.id]||p.name;button.append(name);button.onclick=e=>{e.stopPropagation();select(p.id);};button.onpointerdown=e=>e.stopPropagation();regionButtons.set(p.id,button);labelsLayer.append(button);}root.append(canvas,labelsLayer,controls);
+ const stops=document.createElement('nav');stops.className='snow-stops';stops.setAttribute('aria-label','겨울 명소');
+ for(const id of ['ski','onsen','tree','quiz']){
+  const stop=document.createElement('button');stop.innerHTML=regionButtons.get(id).innerHTML;
+  stop.onclick=()=>select(id);stops.append(stop);
+ }
+ root.append(stops);
+ let layoutKey='',markers=[];
  const ctx=canvas.getContext('2d'),view={...mapDefaultView},pointers=new Map();let width=0,height=0,start=null,moved=false,frame=0;const atlas=document.createElement('img');atlas.decoding='async';atlas.onload=()=>draw();atlas.src=worldAtlas.image;
  function select(id){onTravel(id);}
 
@@ -56,9 +63,17 @@ export function createWorldMap(root,onTravel){
   // Transport paths stay attached to the same station anchors as the real cables.
   ctx.setLineDash([3,4]);for(const id of ['lift','upperlift','ridgelift','gondola'])line(resortRides[id].points.filter((_,i)=>i%4===0).concat([resortRides[id].points.at(-1)]).map(p=>({x:p[0],y:p[1],z:p[2]})),id==='gondola'?'#7c614daa':'#3a617fa6',1.2);ctx.setLineDash([]);
   for(const button of regionButtons.values())button.hidden=true;
-  for(const p of mapLabelPositions(mapFacilities,view,width,height)){const button=regionButtons.get(p.id);button.hidden=false;button.style.left=p.x+'px';button.style.top=p.y+'px';button.dataset.labelAlign=p.x<width*.35?'left':p.x>width*.65?'right':'center';button.dataset.labelSide=p.y<80?'below':'above';button.style.setProperty('--map-label-width',Math.min(220,width-20)+'px');ctx.strokeStyle='#304860a6';ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(p.anchor.x,p.anchor.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.fillStyle='#304860';ctx.beginPath();ctx.arc(p.anchor.x,p.anchor.y,3,0,Math.PI*2);ctx.fill();}
+  const centered=view.zoom===1&&Math.abs(view.x-mapOverview.x)<.01&&Math.abs(view.z-mapOverview.z)<.01;
+  root.dataset.overview=String(centered&&(height-width>230||width-height>310));
+  const key=[width,height,view.x,view.z,view.zoom].join('/');
+  if(key!==layoutKey){markers=mapLabelPositions(mapFacilities,view,width,height);layoutKey=key;}
+  for(const p of markers){const button=regionButtons.get(p.id);button.hidden=false;button.style.left=p.x+'px';button.style.top=p.y+'px';button.dataset.labelAlign=p.x<width*.35?'left':p.x>width*.65?'right':'center';button.dataset.labelSide=p.y<80?'below':'above';button.style.setProperty('--map-label-width',Math.min(220,width-20)+'px');ctx.strokeStyle='#304860a6';ctx.lineWidth=1.25;ctx.beginPath();ctx.moveTo(p.anchor.x,p.anchor.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.fillStyle='#304860';ctx.beginPath();ctx.arc(p.anchor.x,p.anchor.y,3,0,Math.PI*2);ctx.fill();}
   const player=window.labInterior?window.labInteriorExit:window.labPlayerState;if(player){const p=projectMap(player,view,width,height);ctx.fillStyle='#9bf2da';ctx.beginPath();ctx.arc(p.x,p.y,4.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e4fff5b0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.stroke();}
   ctx.font='10px Winter Sans, sans-serif';ctx.textAlign='left';ctx.fillStyle='#d9eaf0a0';ctx.fillText('N ↑',15,24);
+  if(height>width+230&&centered){
+   ctx.textAlign='center';ctx.fillStyle='#f8deb1';ctx.font='italic 23px Georgia';ctx.fillText('Winter Isles',width/2,64);
+   ctx.font='11px system-ui';ctx.fillStyle='#c2d7e7';ctx.fillText('가고 싶은 곳을 선택하세요',width/2,89);
+  }
  }
  const resize=()=>{const r=canvas.getBoundingClientRect();width=r.width;height=r.height;root.dataset.compact=String(width<400&&height<340);const dpr=Math.min(globalThis.devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();};if(globalThis.ResizeObserver)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);
  controls.onclick=e=>{const b=e.target.closest('button');if(b?.dataset.zoom)zoom(Number(b.dataset.zoom));else if(b?.hasAttribute('data-fit')){Object.assign(view,mapOverview);draw();}};

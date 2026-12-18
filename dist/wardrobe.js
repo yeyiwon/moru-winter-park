@@ -1,6 +1,9 @@
 // One catalog is used by the picker, session validation and all character renderers.
+import {winterList,kerchiefStyles} from './knit.js';
 export const wardrobeSlots={
- head:[['cat-ears','고양이 귀'],['bunny-ears','토끼 귀'],['bear-ears','곰 귀'],['little-horns','뿔'],['crown','실버 왕관'],['winter-flower','눈꽃 장식'],['santa','산타 모자'],['earmuffs','귀마개'],['helmet','스키 헬멧'],['tree-star','트리 요정 별'],['pine-cap','작은 크리스마스 트리'],['witch-hat','꼬마 마녀 모자'],['pumpkin-cap','호박 베레모'],['ghost-cap','꼬마 유령'],['antlers','루돌프 뿔'],['moon-cap','별밤 마법사'],['dino-hood','공룡 후드']],
+ neck:winterList('neck'),
+ ears:[['cat-ears','고양이 귀'],['bunny-ears','토끼 귀'],['bear-ears','곰 귀']],
+ head:[['little-horns','뿔'],['crown','실버 왕관'],['winter-flower','눈꽃 장식'],['santa','산타 모자'],['earmuffs','귀마개'],['helmet','스키 헬멧'],['tree-star','트리 요정 별'],['pine-cap','작은 크리스마스 트리'],['witch-hat','꼬마 마녀 모자'],['pumpkin-cap','호박 베레모'],['ghost-cap','꼬마 유령'],['antlers','루돌프 뿔'],['moon-cap','별밤 마법사'],['dino-hood','공룡 후드'],...winterList('head')],
  nose:[['glow-nose','반짝 루돌프 코']],
  audio:[['earbuds','무선 이어폰'],['headphones','실버 헤드셋'],['cat-headphones','고양이 헤드셋']],
  glasses:[['googly-glasses','눈알 안경'],['silver-glasses','동그란 실버 안경'],['sunglasses','클래식 선글라스'],['oval-sunglasses','작은 오벌 선글라스'],['cat-eye-sunglasses','캣아이 선글라스'],['heart-glasses','하트 안경'],['star-glasses','별 장식 안경'],['goggles','겨울 고글']],
@@ -10,7 +13,7 @@ export const wardrobeSlots={
  earTone:[['ear-tone-cream','크림'],['ear-tone-lilac','라일락']],
 };
 export const wardrobeItems=Object.values(wardrobeSlots).flat().map(([id])=>id);
-export const wardrobeCategories=[['color','색상'],['eyes','눈'],['head','머리 장식'],['audio','이어폰 · 헤드셋'],['glasses','안경'],['nose','코 장식'],['tail','꼬리'],['gear','장비']];
+export const wardrobeCategories=[['color','색상'],['eyes','눈'],['ears','귀'],['head','머리 장식'],['neck','목 장식'],['audio','이어폰 · 헤드셋'],['glasses','안경'],['nose','코 장식'],['tail','꼬리'],['gear','장비']];
 export const furPalettes=[
  ['기본',[['#f4eee5','우유'],['#dfc79f','크림'],['#b89c82','코코아'],['#8996a6','실버']]],
  ['파스텔',[['#c7b4e7','라벤더'],['#eeb7cb','로즈'],['#acdacb','민트'],['#93a9ce','하늘']]],
@@ -43,7 +46,7 @@ export function characterAppearance(value){return {fur:value.fur,furTop:/^#[0-9a
 export function randomAppearance(random=Math.random){
  const pick=items=>items[Math.min(items.length-1,Math.floor(random()*items.length))];
  const colors=furPalettes.flatMap(([,items])=>items.map(([color])=>color));
- const head=pick(['none',...wardrobeSlots.head.map(([id])=>id).filter(id=>id!=='helmet'&&id!=='dino-hood'),'headphones','cat-headphones']);
+ const head=pick(['none',...wardrobeSlots.ears.map(([id])=>id),...wardrobeSlots.head.map(([id])=>id).filter(id=>!id.startsWith('pom-')&&!id.startsWith('felt-')&&id!=='helmet'&&id!=='dino-hood'&&id!=='hood-kitty'&&id!=='hood-bandit'&&!kerchiefStyles.includes(id.slice(5))),'headphones','cat-headphones']);
  return {fur:pick(colors),furTop:null,accessory:normalizeWardrobe([head,pick(wardrobeSlots.eyes)[0],pick(['none','tail-cat','tail-round'])].join(',')),fluff:85+Math.round(random()*15),roundness:35+Math.round(random()*45)};
 }
 export function validateAppearance(value){
@@ -52,4 +55,9 @@ export function validateAppearance(value){
  if(value.furTop!=null&&!/^#[0-9a-f]{6}$/i.test(value.furTop))throw Error('머리 색상을 확인해 주세요.');
  if(!Number.isFinite(value.fluff)||value.fluff<50||value.fluff>100||!Number.isFinite(value.roundness)||value.roundness<0||value.roundness>100)throw Error('외형 값을 확인해 주세요.');
  return characterAppearance(value);
+}
+
+// Keep saved ear choices intact when the selected headpiece covers them.
+export function earsCovered(items){
+ return wardrobeSlots.head.some(([id])=>!id.startsWith('hood-')&&items.includes(id));
 }

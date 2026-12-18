@@ -1,3 +1,11 @@
+## 2026-12-18 — WINTERLIGHT-Claude 검수본(snowfilm) + Graphics 1단계 운영 반영
+
+- 사용자 요청으로 검수본 `snowfilm` 전체(Graphics 1단계 포함: 그림자 캐스터 판정, 스키 산 숲 거리별 LOD)를 `dist`에 반영. 변경 63개 파일. 검수용 문서 `README-review.md`, `WORLD-REVIEW.md`는 공개 정적 파일에서 제외했고, 음원은 기존과 동일하다.
+- `server/api.js`, `server/sky-progress.js`를 검수본과 맞췄다. **운영 API(Sites)는 이번에 배포하지 않았다.** 따라서 새 모자·두건의 서버 저장과 별자리 공동 진행은 API가 갱신될 때까지 예전 규칙으로 동작할 수 있다(사용자가 이 위험을 알고 즉시 배포를 선택함).
+- 검증: `npm run check` 376개 모듈 통과, `build:vercel` 통과, 로컬 브라우저에서 월드 진입 시 예외 없음, 그림자 판정 켬/끔 픽셀 차이 0.
+- **`npm test` 577/598.** 실패한 21개는 검수본이 기존 저장소의 기대와 달라진 지점이다. 해당 영역: 머리 장식 슬롯, 실내 카메라 프리셋, 궤도 시야, 리프트·스키 탑승 반환, jsdom의 `performance.getEntriesByType` 미지원 등. 각 실패가 실제 회귀인지는 아직 확인하지 않았다.
+- 원복: Vercel에서 이전 production(`5e21389`)을 승격하거나 이 커밋을 `git revert`한다.
+
 ## 운영 반영 (2026-12-15) — WINTERLIGHT 2.0 Graphics 1단계: 그림자 캐스터 가시성 판정
 
 - 그림자 갱신 프레임에서, 그림자가 화면에 닿을 수 없는 캐스터를 제외한다(`dist/shadow-casters.js` 신규, `dist/park.js`, `dist/sw.js`).

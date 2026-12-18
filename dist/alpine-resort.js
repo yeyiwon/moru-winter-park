@@ -61,6 +61,24 @@ export function* buildAlpineResortSteps(api){
   // Paired blue poles mark the take-off edges without blocking the bypass.
   for(const side of [-1,1]){const x=jump.x+Math.cos(jump.yaw)*side*(jump.width/2+.4),z=jump.z-Math.sin(jump.yaw)*side*(jump.width/2+.4),y=alpineHeight(x,z);rod([x,y,z],[x,y+1.6,z],.055,blue,root);}
  }
+ // Soft practice flags frame the guided corridor without adding collision or lights.
+ const meadow=skiStarts.find(g=>g.id==='easy');
+ const flag=new THREE.MeshBasicMaterial({color:'#347ca5'});
+ const frost=new THREE.MeshBasicMaterial({color:'#d5f6ff'});
+ for(let z=meadow.z+11;z<skiRuns.find(r=>r.id==='easy').finish-30;z+=27){
+  const cx=skiRunCenter(z,'easy');
+  for(const side of [-1,1]){
+   const x=cx+side*7.8,y=alpineHeight(x,z);
+   if(skiJumps.some(j=>Math.hypot(x-j.x,z-j.z)<j.width))continue;
+   rod([x,y-.25,z],[x,y+2.55,z],.046,flag,root);
+   ball(frost,x,y+2.55,z,.09,root);
+   const mid=x+side*.69;
+   box(1.38,.84,.035,flag,mid,y+1.97,z,root);
+   for(const dy of [-.35,.35])box(1.38,.055,.05,frost,mid,y+1.97+dy,z,root);
+   for(const sign of [-1,1])box(.42,.095,.055,frost,mid,y+1.97+sign*.115,z,root).rotation.z=side*sign*.61;
+  }
+ }
+
  // The piste is part of the terrain itself; no lifted strip can cover a skier.
 
  const safetyNet=new THREE.MeshStandardMaterial({color:'#b87c64',roughness:1,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
@@ -74,10 +92,14 @@ export function* buildAlpineResortSteps(api){
   const exposed=(x,z)=>!transferOpening(x,z)&&!skiRuns.some(other=>other.id!==run.id&&z>=other.startZ-2&&z<=other.finish&&Math.abs(x-skiRunCenter(z,other.id))<skiRunHalfWidth(z,other.id)+.7)&&!(z>=-340&&z<=-286&&Math.abs(x-24)<6.8);
   for(const side of [-1,1]){const pos=[],idx=[];
    for(let i=0;i<points.length;i++){const [cx,z]=points[i],x=cx+side*(skiRunHalfWidth(z,run.id)+.5),y=alpineHeight(x,z),show=exposed(x,z);
-    if(show){fenceBulbs.push(x,y+1.32,z);const c=new THREE.Color(i%8===0?'#a8dfff':'#55b8ff');fenceColors.push(c.r,c.g,c.b);}
+    // Compare headings ahead, so the inside edge warms before the bend.
+    const near=points[i+1],far=points[i+5];
+    const bend=far?(far[0]-near[0])/32-(near[0]-cx)/8:0;
+    const guide=side*bend>.055;
+    if(show){fenceBulbs.push(x,y+1.32,z);const c=new THREE.Color(guide?'#ff9e42':i%8===0?'#a8dfff':'#55b8ff');fenceColors.push(c.r,c.g,c.b);}
     if(show&&i%2===0){rod([x,y,z],[x,y+1.3,z],.035,metal,root);box(.36,.28,.035,runColors[run.id],x,y+1.12,z,root);}
     if(i===points.length-1||!show)continue;const [nx,nz]=points[i+1],ex=nx+side*(skiRunHalfWidth(nz,run.id)+.5);if(!exposed(ex,nz))continue;
-    const ey=alpineHeight(ex,nz),k=pos.length/3;fenceWires.push(x,y+1.3,z,ex,ey+1.3,nz);for(const f of [.25,.5,.75]){fenceBulbs.push(x+(ex-x)*f,y+(ey-y)*f+1.3,z+(nz-z)*f);const c=new THREE.Color('#6dc7ff');fenceColors.push(c.r,c.g,c.b);}pos.push(x,y+.2,z,x,y+1.05,z,ex,ey+.2,nz,ex,ey+1.05,nz);idx.push(k,k+1,k+2,k+1,k+3,k+2);
+    const ey=alpineHeight(ex,nz),k=pos.length/3;fenceWires.push(x,y+1.3,z,ex,ey+1.3,nz);for(const f of [.25,.5,.75]){fenceBulbs.push(x+(ex-x)*f,y+(ey-y)*f+1.3,z+(nz-z)*f);const c=new THREE.Color(guide?'#ff8729':'#6dc7ff');fenceColors.push(c.r,c.g,c.b);}pos.push(x,y+.2,z,x,y+1.05,z,ex,ey+.2,nz,ex,ey+1.05,nz);idx.push(k,k+1,k+2,k+1,k+3,k+2);
    }
    if(pos.length){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();mesh(geo,safetyNet,0,0,0,root);}
   }
@@ -98,7 +120,7 @@ void main(){float r=length(gl_PointCoord-.5)*2.;float core=exp(-r*r*20.);float h
 #ifdef USE_FOG
 visibility*=1.-smoothstep(fogNear,fogFar,vFogDepth);
 #endif
-float alpha=min(1.,core+halo*.92)*visibility;if(alpha<.003)discard;gl_FragColor=vec4(tint*3.4,alpha);
+float alpha=min(1.,core+halo*.92)*visibility;if(alpha<.003)discard;gl_FragColor=vec4(tint*(tint.r>tint.b?1.45:2.6),alpha);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`}));fenceLights.name='alpine-fence-illuminations';fenceLights.userData.cameraIgnore=true;root.add(fenceLights);
@@ -114,12 +136,13 @@ float alpha=min(1.,core+halo*.92)*visibility;if(alpha<.003)discard;gl_FragColor=
  }
 
  // One reusable irregular fir profile: layered boughs, quiet snow shelves, varied height and lean.
- function firGeometry(snowCap=false){
-  const position=[],uv=[],index=[],sectors=28;
+ // distant: 같은 평면 윤곽(sectors)을 유지하고 세로 단면의 중간 고리만 뺀다. 90m 밖에서 차이는 1픽셀 미만이다.
+ function firGeometry(snowCap=false,sectors=28,distant=false){
+  const position=[],uv=[],index=[];
   for(let tier=0;tier<8;tier++){
-   const y=.10+tier*.115,radius=(1-y)*.4+.012,turn=tier*.47,rows=snowCap?[[.12,y+.18],[.46,y+.112],[.94,y+.024],[.93,y+.009]]:[[.07,y+.185],[.43,y+.105],[1,y],[.72,y-.035],[.08,y-.045]],base=position.length/3;
+   const y=.10+tier*.115,radius=(1-y)*.4+.012,turn=tier*.47,full=snowCap?[[.12,y+.18],[.46,y+.112],[.94,y+.024],[.93,y+.009]]:[[.07,y+.185],[.43,y+.105],[1,y],[.72,y-.035],[.08,y-.045]],rows=distant?(snowCap?[full[0],full[2]]:[full[0],full[2],full[4]]):full,base=position.length/3;
    for(let row=0;row<rows.length;row++)for(let j=0;j<=sectors;j++){
-    const a=j/sectors*Math.PI*2+turn,lobes=1+.13*Math.cos(a*7+turn)+.045*Math.sin(a*14-tier),r=radius*rows[row][0]*lobes,drop=(row>=2?.012*Math.sin(a*7+turn):0);
+    const a=j/sectors*Math.PI*2+turn,lobes=1+.13*Math.cos(a*7+turn)+.045*Math.sin(a*14-tier),r=radius*rows[row][0]*lobes,drop=(row>=(distant?1:2)?.012*Math.sin(a*7+turn):0);
     position.push(Math.cos(a)*r,rows[row][1]+drop,Math.sin(a)*r);uv.push(j/sectors,tier/8+row/rows.length/8);
    }
    for(let row=0;row<rows.length-1;row++)for(let j=0;j<sectors;j++){
@@ -130,6 +153,44 @@ float alpha=min(1.,core+halo*.92)*visibility;if(alpha<.003)discard;gl_FragColor=
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(index);geo.computeVertexNormals();return geo;
  }
  const firGeo=firGeometry(),capGeo=firGeometry(true),trunkGeo=new THREE.CylinderGeometry(.025,.045,1,7);
+ // Small groups outside the fence. Keep the transfer lanes and other pistes open.
+ const grove=[],dummy=new THREE.Object3D();
+ for(const run of skiRuns){
+  if(run.id==='explore')continue;
+  for(let z=run.startZ+12;z<run.finish-75;z+=run.id==='main'?17:21){
+   const seed=z*1.73;
+   for(const side of [-1,1]){
+    if(Math.sin(seed+side)<-.62)continue;
+    for(let n=0;n<3;n++){
+     const depth=4+n*3.8+Math.sin(seed+n),zz=z+Math.cos(seed*n+side)*6;
+     const x=skiRunCenter(zz,run.id)+side*(skiRunHalfWidth(zz,run.id)+depth);
+     if(transferOpening(x,zz)||skiRuns.some(r=>zz>=r.startZ&&zz<=r.finish&&Math.abs(x-skiRunCenter(zz,r.id))<skiRunHalfWidth(zz,r.id)+2.6))continue;
+     if(alpineTrees.some(t=>Math.hypot(t.x-x,t.z-alpineShift-zz)<3.4))continue;
+     const y=alpineHeight(x,zz),h=3.8+n*2.2+1.4*Math.sin(seed+n);
+     if(!Number.isFinite(y)||Math.abs(alpineHeight(x+1,zz)-y)>1.2)continue;
+     dummy.position.set(x,y-.6,zz);dummy.rotation.set(0,seed+n,0);dummy.scale.setScalar(h);dummy.updateMatrix();grove.push(dummy.matrix.clone());
+    }
+   }
+  }
+ }
+ // 숲 755그루를 거리로 나눈다. 가까운 쪽은 원래 형태, groveLodDistance 밖은 단면을 줄인 형태로 그린다.
+ const groveLodDistance=90,groveLod=[],grovePoint=new THREE.Vector3();let groveAt=null;
+ for(const [snowCap,mat] of [[false,pine[0]],[true,bankSnow]]){
+   const near=new THREE.InstancedMesh(firGeometry(snowCap,10),mat,grove.length),far=new THREE.InstancedMesh(firGeometry(snowCap,10,true),mat,grove.length);
+   near.name='snowline-grove';far.name='snowline-grove-distant';far.count=0;
+   grove.forEach((m,i)=>near.setMatrixAt(i,m));root.add(near,far);groveLod.push({near,far});
+ }
+ function sortGrove(x,z){
+  if(groveAt&&Math.hypot(x-groveAt.x,z-groveAt.z)<12)return;
+  groveAt={x,z};root.updateWorldMatrix(true,false);let n=0,f=0;
+  for(const m of grove){
+   grovePoint.setFromMatrixPosition(m).applyMatrix4(root.matrixWorld);
+   const distant=Math.hypot(grovePoint.x-x,grovePoint.z-z)>groveLodDistance;
+   for(const lod of groveLod)(distant?lod.far:lod.near).setMatrixAt(distant?f:n,m);
+   if(distant)f++;else n++;
+  }
+  for(const {near,far} of groveLod){near.count=n;far.count=f;near.instanceMatrix.needsUpdate=far.instanceMatrix.needsUpdate=true;near.boundingSphere=far.boundingSphere=null;}
+ }
  const treeLights=createTreeAtmosphere(root,{capacity:24*222,brightness:1.55});treeLights.root.name='alpine-tree-illumination';dynamic.add(treeLights.root);
  const ornamentGeo=new THREE.OctahedronGeometry(.09,0);
  for(const tree of alpineTrees.map(p=>({...p,z:p.z-alpineShift}))){yield;
@@ -354,5 +415,5 @@ float alpha=min(1.,core+halo*.92)*visibility;if(alpha<.003)discard;gl_FragColor=
  root.updateMatrixWorld(true);const batches=new Map();root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.userData.snowTrail||o.userData.skiTerrain||Array.isArray(o.material)||dynamic.has(o))return;for(let p=o.parent;p&&p!==root;p=p.parent)if(dynamic.has(p))return;if(!o.geometry.attributes.normal||!o.geometry.attributes.uv)return;const k=o.material.uuid+':'+!!o.userData.rideCameraFade+':'+!!o.userData.cameraCanopy+':'+!!o.userData.cameraIgnore+':'+spatialBatchKey(o,o.userData.rideCameraFade?256:o.position.z<-390?256:128);if(!batches.has(k))batches.set(k,{material:o.material,items:[]});batches.get(k).items.push(o);});
  for(const {material,items}of batches.values()){if(items.length<2)continue;const g=yield* mergeMeshGeometrySteps(items);for(const item of items)item.removeFromParent();const merged=mesh(g,material,0,0,0,root);if(items.every(o=>o.userData.cameraCanopy))merged.userData.cameraCanopy=true;if(items.every(o=>o.userData.cameraIgnore))merged.userData.cameraIgnore=true;if(items.every(o=>o.userData.rideCameraFade))Object.assign(merged.userData,{rideCameraFade:true,cameraFadeMode:'lift'});}
  root.position.z=alpineShift;scene.add(rideChair);
- return{root,interactive,rideChair,rideOccluders:gondolas.occluders,terrain:mountainTerrain,setQuality(value){treeLights.setQuality(value);mountainTerrain.setQuality(value);},update(t,still,frameNow){gondolas.update(frameNow);const p=globalThis.window?.labPlayerState;if(p)mountainTerrain.update(p.x,p.z-alpineShift,p.yaw);treeLights.update(t,still);mountainTerrain.updateLights(t,still);const dummy=steamDummy;for(const system of steamSystems){for(let i=0;i<8;i++){const phase=((still?0:t*.2)+i/8)%1;dummy.position.set(system.x+Math.sin(i*2+phase)*.3,system.y+phase*2,system.z+Math.cos(i*3)*.2);const scale=Math.sin(phase*Math.PI)*(.18+phase*.4);dummy.scale.set(scale,scale*.75,scale);dummy.updateMatrix();system.mesh.setMatrixAt(i,dummy.matrix);}system.mesh.instanceMatrix.needsUpdate=true;}scenery.update(t,still);if(still)return;for(const {g,offset}of chairs){const pose=loopPose((t/(resortRides.lift.duration*2+4)+offset)%1);g.position.copy(pose.position);g.rotation.set(0,pose.yaw,Math.sin(t*.6+offset)*.009);g.visible=!rideChair.visible||Math.hypot(g.position.x-rideChair.position.x,g.position.y-rideChair.position.y,g.position.z+alpineShift-rideChair.position.z)>14;}for(const service of sideLifts)for(const {g,offset}of service.chairs){const pose=service.pose((t/(resortRides[service.kind].duration*2+4)+offset)%1);g.position.copy(pose.position);g.rotation.set(0,pose.yaw,Math.sin(t*.6+offset)*.009);g.visible=!rideChair.visible||Math.hypot(g.position.x-rideChair.position.x,g.position.y-rideChair.position.y,g.position.z+alpineShift-rideChair.position.z)>14;}}};
+ return{root,interactive,rideChair,rideOccluders:gondolas.occluders,terrain:mountainTerrain,setQuality(value){treeLights.setQuality(value);mountainTerrain.setQuality(value);},update(t,still,frameNow){gondolas.update(frameNow);const p=globalThis.window?.labPlayerState;if(p){mountainTerrain.update(p.x,p.z-alpineShift,p.yaw);sortGrove(p.x,p.z);}treeLights.update(t,still);mountainTerrain.updateLights(t,still);const dummy=steamDummy;for(const system of steamSystems){for(let i=0;i<8;i++){const phase=((still?0:t*.2)+i/8)%1;dummy.position.set(system.x+Math.sin(i*2+phase)*.3,system.y+phase*2,system.z+Math.cos(i*3)*.2);const scale=Math.sin(phase*Math.PI)*(.18+phase*.4);dummy.scale.set(scale,scale*.75,scale);dummy.updateMatrix();system.mesh.setMatrixAt(i,dummy.matrix);}system.mesh.instanceMatrix.needsUpdate=true;}scenery.update(t,still);if(still)return;for(const {g,offset}of chairs){const pose=loopPose((t/(resortRides.lift.duration*2+4)+offset)%1);g.position.copy(pose.position);g.rotation.set(0,pose.yaw,Math.sin(t*.6+offset)*.009);g.visible=!rideChair.visible||Math.hypot(g.position.x-rideChair.position.x,g.position.y-rideChair.position.y,g.position.z+alpineShift-rideChair.position.z)>14;}for(const service of sideLifts)for(const {g,offset}of service.chairs){const pose=service.pose((t/(resortRides[service.kind].duration*2+4)+offset)%1);g.position.copy(pose.position);g.rotation.set(0,pose.yaw,Math.sin(t*.6+offset)*.009);g.visible=!rideChair.visible||Math.hypot(g.position.x-rideChair.position.x,g.position.y-rideChair.position.y,g.position.z+alpineShift-rideChair.position.z)>14;}}};
 }

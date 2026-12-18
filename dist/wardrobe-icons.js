@@ -43,3 +43,18 @@ icons.star='<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.1 6.
 icons.ribbon='<svg viewBox="0 0 24 24"><path d="M10 11C3 2 1 10 4 15q2 2 6-2m4-2c7-9 9-1 6 4q-2 2-6-2M10 14l-3 7 4-2m3-5 3 7-4-2" fill="#d4a3b4"/><rect x="10" y="10" width="4" height="5" rx="1.5" fill="#eed2dc"/></svg>';
 icons['dino-hood']='<svg viewBox="0 0 24 24"><path d="M4 20V12a8 8 0 0 1 16 0v8Z" fill="#a9c1a6" stroke="#7f9c80"/><path d="M7 20v-6a5 5 0 0 1 10 0v6Z" fill="#f4eee5" stroke="none"/><path d="m7.5 12 1.2 2 1.2-2 1.1 2 1-2 1 2 1.1-2 1.2 2 1.2-2" fill="#fff" stroke="#fff" stroke-width=".6"/><path d="m9 4.6 1.4-2.4 1.2 2M12.4 4l1.5-2.2 1 2.6" fill="#f3e6bd" stroke="#e3d3a0" stroke-width=".7"/></svg>';
 export function wardrobeIcon(id){return icons[id]||`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${drawings[id]||'M5 12h14'}"/></svg>`;}
+
+import {collection} from './knit.js';
+const knitLines={
+ cherry:'M11 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM21 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM7 12Q11 9 13 3Q14 9 17 12M13 4Q9 1 5 5Q9 8 13 4',
+ bloom:'M12 7C6-3 1 8 8 10C-3 9 2 21 9 15C3 24 17 24 15 15C23 21 26 8 16 10C23 3 13-2 12 7ZM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ starry:'M13 3A9 9 0 1 0 21 15Q10 18 13 3ZM18 3l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z',
+ snow:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-2-1-4M21 13l-4 2 1 4M3 13l4 2-1 4M21 11l-4-2 1-4',
+ kitty:'M4 12V4l5 3q3-1 6 0l5-3v8q2 9-8 9t-8-9M8 13v1m8-1v1m-6 2q1 1 2 0 1 1 2 0',
+ bandit:'M5 16Q1 2 12 2t7 14M6 12q0-5 6-5t6 5q0 5-6 5t-6-5M12 18q-9-2-6 3 3 1 6-3 9-2 6 3-3 1-6-3',
+ felt:'M3 15C0 11 6 6 13 6S23 11 21 14Q19 17 4 16ZM5 16l1 3h12l1-3M12 6l1-3',
+ hood:'M4 13C4 6 7 3 12 3S20 6 20 13Q20 21 12 21T4 13ZM6.5 13a5.5 5 0 1 0 11 0a5.5 5 0 1 0-11 0M10 18l-1 4m5-4 1 4',
+ pom:'M4 16Q4 7 12 7T20 16M4 16h16v5H4zM10 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 17v3m4-3v3m4-3v3',
+ velvet:'M10 11Q1 2 2 11t8 2m4-2q9-9 8 0t-8 2M10 10h4v4h-4ZM10 14l-3 7m7-7 3 7'
+};
+for(const [id,[,style]] of Object.entries(collection))if(knitLines[style])drawings[id]=knitLines[style];

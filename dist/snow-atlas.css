@@ -1,0 +1,26 @@
+body #joystick{--joystick-radius:46px;background:none;border:0;box-shadow:none}
+body #joystick:before{width:92px;height:92px;border:1px solid #ffffff65;border-radius:50%;background:rgba(18,24,34,.29);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body #joystick .joystick-stick{width:38px;height:38px;border:1px solid #ffffff85;border-radius:50%;background:rgba(243,246,249,.78);box-shadow:none}
+body #joystick:after,body #joystick .joystick-stick:before{content:none}
+body #joystick.active .joystick-stick{background:#f5f7fa}
+#studio:has(#tab-map[aria-selected=true]){background:linear-gradient(165deg,#162d46,#09182b 75%)!important;color:#eff8ff}
+#studio:has(#tab-map[aria-selected=true]) .studio-head>span{font-size:0}
+#studio:has(#tab-map[aria-selected=true]) .studio-head>span:after{content:'WINTERLIGHT   /   겨울 지도';font:600 14px system-ui;letter-spacing:.08em;color:#f4e1bf}
+#pane-map #island-map.coordinate-map{background:radial-gradient(ellipse at 40% 45%,#38607780,transparent 65%),linear-gradient(160deg,#102944,#102135)!important;border-radius:18px;overflow:hidden;isolation:isolate}
+#island-map canvas{filter:saturate(1.22) contrast(1.07)}
+#pane-map #island-map .map-region svg{width:33px;height:33px;filter:drop-shadow(0 2px 3px #07112699)}
+#pane-map #island-map .map-region:focus-visible{outline:2px solid #f2d492;border-radius:50%}
+#island-map .snow-stops{display:none}
+@media(orientation:portrait) and (min-height:740px) and (max-width:480px){
+#island-map .snow-stops{display:grid;grid-template-columns:1fr 1fr;position:absolute;inset:auto 12px 14px;gap:6px;z-index:7}
+#island-map .snow-stops button{display:flex;align-items:center;justify-content:flex-start;gap:7px;padding:0 9px;height:44px;border:1px solid #deedf62b;border-radius:12px;background:#d2e9ff0e;color:#eef7ff;font:500 13px system-ui}
+#island-map .snow-stops svg{width:23px;height:23px}
+#island-map .snow-stops button:active{background:#427081}
+}
+@media(min-width:760px){
+#island-map[data-overview=true] .snow-stops{position:absolute;display:grid;left:14px;top:50%;transform:translateY(-50%);gap:3px;z-index:5}
+#island-map .snow-stops button{display:flex;align-items:center;gap:8px;padding:0 10px;height:44px;background:#0c2135bc;border:1px solid #bde6fa24;border-radius:12px;color:#f5eddf;font:500 13px system-ui}
+#island-map .snow-stops button:hover{background:#31506b}
+#island-map .snow-stops svg{width:25px;height:25px}
+}
+#island-map[data-overview=false] .snow-stops{display:none}

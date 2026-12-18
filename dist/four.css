@@ -1,0 +1,60 @@
+/* The camera uses the same surface, typography and control tokens as the wardrobe. */
+#four-open{flex:none;width:44px;height:44px;padding:10px;border:0;background:transparent;color:var(--ui-world-label);display:grid;place-items:center}
+#four-open svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.5}
+.taking-four header,.taking-four #self-label{visibility:hidden}
+#four-guide{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 120vmax rgba(8,20,32,.22),inset 0 0 0 1px var(--ui-world-label);pointer-events:none}
+#four-bar,#four-result{
+ color:var(--ui-ink);background:var(--ui-glass);border:1px solid var(--ui-rim);
+ border-radius:var(--ui-radius);box-shadow:var(--ui-shadow);text-shadow:var(--ui-text-shadow);
+ font:500 12px/1.45 var(--ui-font);box-sizing:border-box;
+ backdrop-filter:var(--ui-backdrop);-webkit-backdrop-filter:var(--ui-backdrop)
+}
+#four-bar{position:fixed;z-index:95;top:calc(env(safe-area-inset-top) + 9px);left:50%;transform:translateX(-50%);padding:4px 12px 12px;width:min(410px,calc(100vw - 16px))}
+.four-row,#four-slots{display:flex;gap:var(--ui-space-2);align-items:center;justify-content:space-between}
+.four-row b{font-size:15px;letter-spacing:-.03em;margin-right:auto;white-space:nowrap}
+#four-count,#four-result small{color:var(--ui-muted);font-size:11px}
+.four-row button,#four-save{
+ display:grid;place-items:center;background:var(--ui-field);color:var(--ui-ink);
+ border:1px solid var(--ui-edge);border-radius:var(--ui-control-radius);min-height:var(--ui-control-height);
+ padding:0 10px;font:inherit;cursor:pointer;white-space:nowrap;text-decoration:none;box-sizing:border-box
+}
+#four-close,#four-done{font:300 22px var(--ui-font);background:transparent;border-color:transparent;width:44px;margin-right:-8px}
+#four-shoot,#four-save,.four-row button[aria-pressed=true]{background:var(--ui-selected);border-color:var(--ui-selected-edge);font-weight:650}
+#four-slots{flex:1;gap:4px}
+#four-slots button{padding:0;overflow:hidden;min-width:0;flex:1;border-radius:9px}
+#four-slots canvas{width:100%;height:42px;object-fit:cover}
+#four-slots button[aria-pressed=true]:has(canvas){outline:2px solid var(--ui-accent);outline-offset:-2px}
+#four-zoom{min-width:48px}
+.four-row :is(button,a):focus-visible{outline:2px solid var(--ui-accent);outline-offset:1px}
+.four-row button:disabled,#four-save:not([href]){pointer-events:none;opacity:.45}
+@media(hover:hover){.four-row button:hover,#four-save:hover{background:var(--ui-hover)}}
+#four-result{margin:auto;padding:10px 16px 14px;width:min(440px,96vw);max-height:94dvh;overflow:auto}
+#four-result[open]{position:fixed;inset:0;display:block}
+#four-result::backdrop{background:rgba(8,20,32,.04)}
+#four-result img{display:block;width:100%;height:clamp(120px,calc(87dvh - 202px),460px);object-fit:contain;margin:8px auto 14px}
+#four-result .four-row{margin-bottom:6px}
+#four-colors{padding-bottom:10px;border-bottom:1px solid var(--ui-edge)}
+#four-colors button{flex:1;padding:0 5px}
+#four-result small{display:block;text-align:center}
+#four-save{flex:1}
+#four-back,#four-reset{background:transparent;border-color:transparent}
+@media(pointer:coarse),(max-width:650px){
+ body header{grid-template-columns:minmax(0,1fr) 94px}
+ body header .header-actions{gap:6px;display:flex;justify-content:flex-end}
+}
+@media(max-width:365px){
+ .four-row{gap:4px}.four-row button{padding:0 6px}#four-bar{padding-inline:8px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #four-bar{left:max(8px,env(safe-area-inset-left));transform:none;width:236px}
+ #four-bar .four-row{flex-wrap:wrap;gap:4px}#four-slots{flex:0 0 100%}
+ #four-count{font-size:10px}#four-bar b{font-size:13px}
+ #four-result{width:min(720px,96vw)}
+ #four-result img{float:left;width:45%;height:66dvh;margin:0 3% 0 0}
+ #four-result .four-row{flex-wrap:wrap;gap:4px}
+}
+#four-pose{color:var(--ui-accent);border:none;background:transparent;font-weight:600;padding:0 4px;min-width:78px}
+@media(max-height:500px) and (orientation:landscape){
+ #four-bar .four-row:first-child b{display:none}
+ #four-count{font-size:11px}
+}

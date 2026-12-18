@@ -1,3 +1,12 @@
+import {fourFrames} from './four.js';
+import {winterStays} from './winter-stays.js';
+import {tide} from './moon-tide.js';
+import {windBells} from './wind-bells.js';
+import {fireworkConfig} from './firework-score.js';
+import {valleyBackdrop} from './winter-village.js';
+import {starlitRun} from './starlit-run.js';
+import {velvet} from './nap.js';
+import {dressPlaza} from './plaza-evening.js';
 import {serverNow} from './server-clock.js';
 import {createLuminousLoading} from './luminous-loading.js';
 import {createWinterFireworks} from './winter-fireworks.js';
@@ -15,14 +24,14 @@ import {createLocalLights} from './local-lights.js';
 import {createShadowCasterCulling} from './shadow-casters.js';
 import {createRenderBudget,projectedCharacterHeight} from './render-budget.js';
 import {treeLayout,treeOrnamentPoint} from './tree-layout.js';
-import {alpineShift} from './resort-layout.js';
+import {skiStarts as snowGates,alpineShift} from './resort-layout.js';
 import {createCameraClearance} from './camera-clearance.js';
 import {createGlowPass} from './glow-pass.js';
 import {createFantasyVFX} from './fantasy-vfx.js';
 import {buildInteriors} from './interior-world.js';
 import {interiorRooms,interiorAt,interiorInteractions} from './interior-layout.js';
 import {surfaceAt} from './audio-world.js';
-import {createTouchControls,worldInputBlocked,isTextInput} from './game-input.js';
+import {createTouchControls,createMouseLook,createLookSettings,createHudIdle,createRotateHint,lookScale,clampLookDelta,worldInputBlocked,isTextInput} from './game-input.js';
 import {createActivityReactions} from './activity-reactions.js';
 import {createParkGuides} from './park-guides.js';
 import {createMoveMarker} from './move-marker.js';
@@ -38,7 +47,7 @@ import {pickSharedSeat} from './ride-seats.js';
 import {nearestCameraSurface} from './camera-raycast.js';
 import {createVisitors} from './visitors.js';
 import * as T from './vendor/three.module.js';
-import {moveVector,moveOnGround,canStandAt} from './movement.js?v=winter27';
+import {moveVector,moveOnGround,approachVelocity,canStandAt} from './movement.js?v=winter27';
 import {findPath} from './navigation.js?v=winter27';
 import {rooms,islands,islandAt,surfaceHeight} from './world-layout.js';
 import {createCompanion} from './companion.js?v=winter27';
@@ -54,11 +63,11 @@ const scene=new T.Scene();scene.background=new T.Color('#34304b');scene.fog=new 
 const hemi=new T.HemisphereLight('#fff1e8','#697d74',1.5);scene.add(hemi);const moon=new T.DirectionalLight('#f4e7ff',2.1);moon.position.set(-13,25,12);moon.castShadow=true;moon.shadow.mapSize.set(compactRenderer()?1024:2048,compactRenderer()?1024:2048);Object.assign(moon.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:210});moon.shadow.normalBias=.04;moon.shadow.bias=-.0002;scene.add(moon,moon.target);const fill=new T.DirectionalLight('#ffe6c8',.8);fill.position.set(15,5,20);scene.add(fill);
 const world=await buildWorldAsync(scene),lightingTheme=createLightingThemeManager(scene);window.labLoading?.complete('world');world.winter.destinations.push(...[{id:'view-park',name:'놀이공원 전망',x:-34,z:26,kind:'photo',view:{distance:14,yaw:-1.0,pitch:.17}},{id:'view-mountain',name:'설산 전망',x:-15,z:-146+alpineShift,kind:'photo',view:{distance:14,yaw:.2,pitch:.1}},{id:'view-tree',name:'트리 전망',x:treeLayout.x-14,z:treeLayout.z+21,kind:'photo',view:{distance:16,yaw:-.55,pitch:.06}}]);
 
-world.experiment({kind:'bridge',key:true,lantern:false});const companion=createCompanion(),fluff=companion.group;fluff.position.set(0,.95,24);fluff.rotation.y=-.15;scene.add(fluff);
+world.experiment({kind:'bridge',key:true,lantern:false});const companion=createCompanion({world:true}),fluff=companion.group;fluff.position.set(0,.95,24);fluff.rotation.y=-.15;scene.add(fluff);const updatePile=velvet(companion);dressPlaza(scene);
 const winterSky=createWinterSky(scene,hemi,moon,fill,world),visitors=createVisitors(scene,{rideChair:world.winter.rideChair,occluders:()=>activeInterior?interiors.occluders:world.occluders});
 const exteriorVisibility=new Map();const exteriorNodes=scene.children.filter(o=>![hemi,moon,moon.target,fill,fluff].includes(o));const interiors=buildInteriors(scene,{lazy:true,onLoad:root=>localLights.register(root),onRelease:root=>{cameraClearance.reset();localLights.unregister(root);}});window.labLoading?.complete('interiors');let activeInterior=null,transitioning=false,returnPosition=null;const roomFade=document.createElement('div');roomFade.id='room-transition';roomFade.setAttribute('aria-hidden','true');roomFade.setAttribute('role','status');document.body.append(roomFade);const roomLoader=createLuminousLoading(roomFade);window.labInterior=null;
 const experience=createWinterExperience(world.winter,companion,(id,show=true)=>window.travelToPlace(id,show));window.labWinter=world.winter;window.dispatchEvent(new Event('lab:winter-ready'));
-const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;const gc=glowCanvas.getContext('2d'),gradient=gc.createRadialGradient(32,32,3,32,32,32);gradient.addColorStop(0,'#00000088');gradient.addColorStop(1,'#00000000');gc.fillStyle=gradient;gc.fillRect(0,0,64,64);
+const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;const gc=glowCanvas.getContext('2d'),gradient=gc.createRadialGradient(32,32,3,32,32,32);gradient.addColorStop(0,'#141627ad');gradient.addColorStop(.48,'#18233c46');gradient.addColorStop(1,'#00000000');gc.fillStyle=gradient;gc.fillRect(0,0,64,64);
 const shadow=new T.Mesh(new T.PlaneGeometry(2.2,1.8),new T.MeshBasicMaterial({map:new T.CanvasTexture(glowCanvas),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.105;scene.add(shadow);
 // The resolved app preference honors an explicit full-motion choice on every OS.
 let still=()=>document.body.classList.contains('still'),paused=()=>transitioning||worldInputBlocked();
@@ -83,10 +92,47 @@ function tapSeat(e){
  for(const object of activeInterior?interiors.occluders:world.occluders){let visible=true;for(let p=object;p;p=p.parent)if(!p.visible){visible=false;break;}if(!visible)continue;const materials=Array.isArray(object.material)?object.material:[object.material];if(materials.every(m=>m.isShaderMaterial||m.opacity<.1))continue;const hit=nearestCameraSurface(object,ray);if(hit&&hit.distance<chosen.distance-.9){blocked=true;break;}}
  ray.far=Infinity;if(blocked)return false;clear();void experience.selectSeat(chosen.placeId,chosen.seat);return true;
 }
-function tapWorld(e){if(tapSeat(e))return;if(activeInterior&&!paused()){const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const floor=new T.Plane(new T.Vector3(0,1,0),-surfaceHeight(fluff.position.x,fluff.position.z));if(ray.ray.intersectPlane(floor,point))moveTo(point.x,point.z);return;}if(!paused()){const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);if(sharedTree.readAt(ray)){pointer=null;return;}const fixtureHit=ray.intersectObjects(world.interactive.concat(world.winter.treeTargets),false)[0];if(fixtureHit){if(fixtureHit.object.userData.winter){if(fixtureHit.object.userData.action==='tree'&&window.treeDecorationActive?.()){window.placeTreeDecoration(fixtureHit.point);pointer=null;return;}const hit=fixtureHit.object.userData;const bath=hit.action==='onsen'?onsenEntrances[hit.activity||'bath']:null;const p=bath?{id:'onsen',...bath.access}:world.winter.destinations.find(p=>p.id===hit.action);if(p&&(p.id==='tree'?Math.hypot(fluff.position.x-treeLayout.x,fluff.position.z-treeLayout.z)<30:Math.hypot(p.x-fluff.position.x,p.z-fluff.position.z)<5))experience.show(p.id,hit.activity);else if(p)moveTo(p.x,p.z);}else if(fixtureHit.object.userData.action==='sound')window.openSoundExperiment?.();else window.openWorldExperiment?.();}else if(ray.intersectObject(fluff,true).length){if(!experience.useHeldItem())startJump();}else{const fixture=world.markers.find(m=>ray.intersectObject(m.root,true).length);if(fixture)moveTo(fixture.door.x,fixture.door.z);else if(ray.ray.intersectPlane(plane,point))moveTo(point.x,point.z);}}pointer=null;};
-const touchControls=createTouchControls({canvas,joystick,jumpButton:document.querySelector('#jump-button'),brakeButton:document.querySelector('#brake-button'),runButton:document.querySelector('#run-button'),locked:paused,onMove:(x,y)=>{joy.set(x,y);if(x||y){route=[];navigation.cancel();}},onOrbit:orbitCamera,onZoom:zoomCamera,onTap:tapWorld,onJump:startJump});
-function orbitCamera(dx,dy){interruptTreeCamera();cameraPolicy.orbit(dx,dy,yaw);}
+// Returns true when the tap was spent on a seat, ornament, fixture or route.
+// travel:false (mouse look) keeps nearby interactions and never walks anywhere.
+function tapWorld(e,{travel=true}={}){
+ pointer=null;if(tapSeat(e))return true;if(paused())return false;
+ const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);
+ const go=(x,z)=>{if(travel)moveTo(x,z);return travel;};
+ if(activeInterior){const floor=new T.Plane(new T.Vector3(0,1,0),-surfaceHeight(fluff.position.x,fluff.position.z));return ray.ray.intersectPlane(floor,point)?go(point.x,point.z):false;}
+ if(sharedTree.readAt(ray))return true;
+ const fixtureHit=ray.intersectObjects(world.interactive.concat(world.winter.treeTargets),false)[0];
+ if(fixtureHit){
+  const hit=fixtureHit.object.userData;
+  if(!hit.winter){if(hit.action==='sound')window.openSoundExperiment?.();else window.openWorldExperiment?.();return true;}
+  if(hit.action==='tree'&&window.treeDecorationActive?.()){window.placeTreeDecoration(fixtureHit.point);return true;}
+  const bath=hit.action==='onsen'?onsenEntrances[hit.activity||'bath']:null,p=bath?{id:'onsen',...bath.access}:world.winter.destinations.find(p=>p.id===hit.action);
+  if(!p)return false;
+  if(p.id==='tree'?Math.hypot(fluff.position.x-treeLayout.x,fluff.position.z-treeLayout.z)<30:Math.hypot(p.x-fluff.position.x,p.z-fluff.position.z)<5){experience.show(p.id,hit.activity);return true;}
+  return go(p.x,p.z);
+ }
+ if(ray.intersectObject(fluff,true).length){if(experience.useHeldItem())return true;if(travel)startJump();return travel;}
+ const fixture=world.markers.find(m=>ray.intersectObject(m.root,true).length);
+ if(fixture)return go(fixture.door.x,fixture.door.z);
+ return ray.ray.intersectPlane(plane,point)?go(point.x,point.z):false;
+}
+let lookStorage=null;try{lookStorage=localStorage;}catch{}
+const lookSettings=createLookSettings({storage:lookStorage,finePointer:matchMedia('(hover: hover) and (pointer: fine)').matches}),mouseLookOwnsClicks=()=>lookSettings.mode==='mouse'&&canvas.dataset.mouseDrag!=='true';
+const touchControls=createTouchControls({canvas,joystick,jumpButton:document.querySelector('#jump-button'),brakeButton:document.querySelector('#brake-button'),runButton:document.querySelector('#run-button'),locked:paused,onMove:(x,y)=>{joy.set(x,y);if(x||y){route=[];navigation.cancel();}},onOrbit:(dx,dy)=>orbitCamera(dx,dy),onZoom:zoomCamera,onTap:e=>{tapWorld(e);},onJump:startJump,mouseTap:()=>!mouseLookOwnsClicks()});
+// Manual turns reach the screen in the frame they arrive; only automatic
+// view changes (ski heading, rooms, tree framing) keep their eased follow.
+function orbitCamera(dx,dy,source='drag'){interruptTreeCamera();const scale=lookScale(source,lookSettings.sensitivity),turned=cameraPolicy.orbit(clampLookDelta(dx)*scale,clampLookDelta(dy)*scale,yaw);yaw+=turned.yaw;pitch+=turned.pitch;}
+// Mouse look turns the view without a held button. While the cursor is free a
+// click still uses a nearby seat, ornament or fixture; anything else captures
+// the cursor. Travel stays on WASD so a look click never walks the visitor away.
+const mouseLook=createMouseLook({canvas,status,locked:paused,enabled:()=>lookSettings.mode==='mouse',onOrbit:(dx,dy)=>orbitCamera(dx,dy,'mouse'),onTap:(point,{locked})=>!locked&&tapWorld(point,{travel:false})});
+let lookHintShown=false;document.addEventListener('pointerlockchange',()=>{if(lookHintShown||!mouseLook.active)return;lookHintShown=true;window.labToast?.('마우스로 둘러보기 · Esc로 커서 해제');});
+const lookModeControl=document.querySelector('#look-mode'),lookSensitivityControl=document.querySelector('#look-sensitivity'),lookSensitivityValue=document.querySelector('#look-sensitivity-value');
+function showLookSettings(){if(lookModeControl){lookModeControl.value=lookSettings.mode;lookModeControl.dispatchEvent(new Event('lab:select-sync'));}if(lookSensitivityControl)lookSensitivityControl.value=lookSettings.sensitivity;if(lookSensitivityValue)lookSensitivityValue.textContent=lookSettings.sensitivity+'%';}
+createHudIdle();
+lookModeControl?.addEventListener('change',e=>{lookSettings.setMode(e.target.value);showLookSettings();});lookSensitivityControl?.addEventListener('input',e=>{lookSettings.setSensitivity(e.target.value);showLookSettings();});showLookSettings();
 function zoomCamera(amount){interruptTreeCamera();cameraPolicy.zoom(amount,distance);}
+window.addEventListener('frost:bells',()=>{if(activeInterior==='ryokan')cameraPolicy.adopt({yaw:0,pitch:.19,distance:9})});
+window.addEventListener('frost:aim',e=>{if(activeInterior==='museum')cameraPolicy.adopt(e.detail)});
 window.resetWinterCamera=()=>{cameraPolicy.reset();endTreeFrame();backgroundDirty=true;};
 window.addEventListener('lab:camera-reset',()=>window.resetWinterCamera());
 window.addEventListener('keydown',event=>{
@@ -120,13 +166,38 @@ window.dismissParkDiscovery=()=>{gate.dismiss();shown=null;window.showParkDiscov
 window.addEventListener('lab:simulation',e=>world.experiment(e.detail));window.addEventListener('lab:content-ready',()=>{shown=null;gate.update(null,performance.now());});
 let lightColor=new T.Color('#ffd5a1'),brightness=1;function appearance(o){companion.customize(o);if(!window.labDraftAppearance)portrait?.customize(o);lightColor.set(o.light||'#ffd5a1');brightness=(o.brightness||100)/100;lightingTheme.set(lightColor,brightness);}window.addEventListener('lab:appearance',e=>appearance(e.detail));
 let portrait=null,portraitRenderer,portraitScene,portraitCamera,portraitOrbit,portraitWidth=0,portraitHeight=0;
-function ensurePortrait(){if(portraitRenderer)return;try{const pc=document.querySelector('#fluff-preview');portraitRenderer=new T.WebGLRenderer({canvas:pc,antialias:true,alpha:true});portraitRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));portraitRenderer.outputColorSpace=T.SRGBColorSpace;portraitRenderer.toneMapping=T.ACESFilmicToneMapping;portraitScene=new T.Scene();portraitScene.background=null;portraitCamera=new T.PerspectiveCamera(32,1,.1,10);portraitCamera.position.set(0,.05,3.8);portraitCamera.lookAt(0,0,0);portrait=createCompanion();portraitScene.add(portrait.group);portraitScene.add(new T.HemisphereLight('#fff5eb','#6b7285',2));const key=new T.DirectionalLight('#fff0dd',2.5);key.position.set(-3,4,4);portraitScene.add(key);portraitOrbit=createPreviewOrbit(pc);}catch{document.querySelector('#fluff-preview').hidden=true;}portrait?.customize(window.labDraftAppearance||window.labAppearance||{});}
+function ensurePortrait(){if(portraitRenderer)return;try{const pc=document.querySelector('#fluff-preview');portraitRenderer=new T.WebGLRenderer({canvas:pc,antialias:true,alpha:true});portraitRenderer.setPixelRatio(2);portraitRenderer.outputColorSpace=T.SRGBColorSpace;portraitRenderer.toneMapping=T.ACESFilmicToneMapping;portraitScene=new T.Scene();portraitScene.background=null;portraitCamera=new T.PerspectiveCamera(32,1,.1,10);portraitCamera.position.set(0,.05,3.8);portraitCamera.lookAt(0,0,0);portrait=createCompanion();portraitScene.add(portrait.group);portraitScene.add(new T.HemisphereLight('#fff5eb','#6b7285',2));const key=new T.DirectionalLight('#fff0dd',2.5);key.position.set(-3,4,4);portraitScene.add(key);portraitOrbit=createPreviewOrbit(pc);}catch{document.querySelector('#fluff-preview').hidden=true;}portrait?.customize(window.labDraftAppearance||window.labAppearance||{});}
 
 window.addEventListener('lab:preview-appearance',e=>portrait?.customize(e.detail));
 window.addEventListener('lab:preview-front',()=>portraitOrbit?.reset());
 appearance(window.labAppearance||{});
 let prev=performance.now();const frameMetrics=createFrameMetrics(renderer);window.labPerformance=frameMetrics;
+const trial=new URL(performance.getEntriesByType('navigation')[0]?.name||location.href).searchParams.get('run');
+let trialOpened=false;
+window.startSnowRun=gear=>{
+ if(activeInterior||!['ski','board'].includes(gear)||!window.labSocialJoined)return;
+ const gate=snowGates.find(g=>g.id==='easy');
+ experience.cancel();cameraPolicy.reset();placePlayer(gate,0);window.dismissParkDiscovery?.();
+ experience.proximity(gate.x,gate.z);experience.practice(gear);
+};
+const booth=fourFrames(canvas,fluff,camera,visitors);
+const stays=winterStays({scene,companion,updatePile,experience,renderer,clear,placePlayer,cameraPolicy,still});
+window.enterWinterLodge=stays.enter;
+const runStars=starlitRun(scene),updateValley=valleyBackdrop(scene);
+let tideStart=null;
+window.localPalaceLights=()=>tideStart!==null;
+window.togglePalaceLights=()=>{
+ if(tideStart!==null){tideStart=null;return false}
+ const live=window.labFireworks;
+ if(privateShow||live&&['scheduled','playing'].includes(live.state)&&serverNow()<(live.endsAt??live.startsAt+fireworkConfig.duration*1000)){
+  window.labToast?.('불꽃 공연이 끝난 뒤 일반 광장에서 시작해 주세요.');return false
+ }
+ tideStart=serverNow();return true
+};
+ const privateShow=new URL(performance.getEntriesByType('navigation')[0]?.name||location.href).searchParams.get('preview')==='fireworks';
+let rehearsal=null;
 const fireworks=createWinterFireworks(scene,{light:fill}),fantasy=createFantasyVFX(scene),glowPass=renderer.getDrawingBufferSize?createGlowPass(renderer):null;
+const updateBells=windBells(scene,fantasy);
 window.addEventListener('lab:vfx',e=>{if(document.body.classList.contains('reduce-flash')&&['correct','wrong'].includes(e.detail?.kind))return;const p=window.labPlayerState;if(p)fantasy.burst({...p,...e.detail});});
 const parkGuides=createParkGuides(scene);
 const qualityControl=document.querySelector('#vfx-quality');let renderMode='auto';try{renderMode=localStorage.getItem('winter-render-mode')||(localStorage.getItem('winter-vfx-quality')==='low'?'low':'auto');}catch{}
@@ -154,12 +225,12 @@ function positionCamera(mode='',dt=0){
  camera.up.set(0,1,0);camera.lookAt(orbitFocus);
 }
 function snapCameraToPlayer(){
- cameraSubjectFocus(fluff.position,{groundY:.86+surfaceHeight(fluff.position.x,fluff.position.z)},target);
+ cameraSubjectFocus(fluff.position,{groundY:.86+surfaceHeight(fluff.position.x,fluff.position.z),interior:!!activeInterior},target);
  const view=cameraPolicy.view({mode:'',renderedYaw:yaw});yaw=view.yaw;pitch=view.pitch;distance=view.distance;positionCamera('',0);
 }
 function simulatePlayer(dt){
  let ix=joy.x,iz=joy.y;for(const k of keys){ix+=directions[k]?.[0]||0;iz+=directions[k]?.[1]||0;}let input=moveVector(ix,iz,yaw),speed=(running||touchControls.sprinting)?8:4.3;if(!ix&&!iz&&route.length){let p=route[0],d=Math.hypot(p.x-fluff.position.x,p.z-fluff.position.z);if(d<.18){route.shift();p=route[0];}if(p){d=Math.hypot(p.x-fluff.position.x,p.z-fluff.position.z);input={x:(p.x-fluff.position.x)/d,z:(p.z-fluff.position.z)/d};speed=Math.min(4.3,d*7);}else{destination=null;velocity.set(0,0);}}
- velocity.x+=(input.x*speed-velocity.x)*(1-Math.exp(-dt*13));velocity.y+=(input.z*speed-velocity.y)*(1-Math.exp(-dt*13));const ride=experience.update(dt,{steer:ix,throttle:-iz,handbrake:touchControls.braking,push:iz<-.25,brake:iz>.25||touchControls.braking,x:input.x,z:input.z,running:running||touchControls.sprinting},frameServerTime),before={x:fluff.position.x,z:fluff.position.z},next=ride||moveOnGround(before,{x:velocity.x,z:velocity.y},dt),travel=Math.hypot(next.x-before.x,next.z-before.z),walking=travel>.001&&(!ride||ride.mode==='summit'||ride.walking);fluff.position.x=next.x;fluff.position.z=next.z;
+ const eased=approachVelocity({x:velocity.x,z:velocity.y},{x:input.x*speed,z:input.z*speed},dt);velocity.set(eased.x,eased.z);const ride=experience.update(dt,{steer:ix,throttle:-iz,handbrake:touchControls.braking,push:iz<-.25,brake:iz>.25||touchControls.braking,x:input.x,z:input.z,running:running||touchControls.sprinting},frameServerTime),before={x:fluff.position.x,z:fluff.position.z},next=ride||moveOnGround(before,{x:velocity.x,z:velocity.y},dt),travel=Math.hypot(next.x-before.x,next.z-before.z),walking=travel>.001&&(!ride||ride.mode==='summit'||ride.walking);fluff.position.x=next.x;fluff.position.z=next.z;
  if(walking){phase+=travel*5.4;const facing=Math.atan2(velocity.x,velocity.y),diff=Math.atan2(Math.sin(facing-fluff.rotation.y),Math.cos(facing-fluff.rotation.y));fluff.rotation.y+=diff*(1-Math.exp(-dt*10));document.body.classList.add('has-walked');if(!jump&&!jumpVelocity&&Math.floor(phase/Math.PI)!==Math.floor((phase-travel*5.4)/Math.PI))window.labSound?.('step',{surface:surfaceAt(next.x,next.z,ride?.mode),running:running||touchControls.sprinting});}
  if(!walking||jump||jumpVelocity)window.labAudio?.stopFootsteps?.();
  if(!ride&&experience.facing!==null){const angle=experience.facing-fluff.rotation.y;fluff.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*8));}
@@ -202,6 +273,7 @@ window.addEventListener('lab:session-ended',()=>{experience.cancel();clear();end
 let animationFrame;function animate(now){animationFrame=requestAnimationFrame(animate);const raw=now-prev;prev=now;if(document.hidden)return;frameServerTime=serverNow();
  // A callback queued before synchronous world construction can carry an older timestamp.
  const dt=Math.max(0,Math.min(.05,raw/1000)),isPaused=frame>0&&transitioning;time+=isPaused?0:dt;
+ if(stays.draw(dt,time)){booth.hide();if(renderBudget.sample(raw,now))applyRenderBudget();return;}
  // Only room transitions suspend the visible world; panels own input, not time.
  // Resizing clears the drawing buffer even during that transition.
  if(isPaused&&backgroundDirty){if(glowPass)glowPass.render(scene,camera);else renderer.render(scene,camera);backgroundDirty=false;}
@@ -217,9 +289,9 @@ let animationFrame;function animate(now){animationFrame=requestAnimationFrame(an
   else physics.advance(dt,step=>{simulationView=simulatePlayer(step);travelled+=simulationView.travel;});
   if(!simulationView)simulationView=simulatePlayer(0);const {ride,next,walking,gaze}=simulationView,travel=travelled;
   // Animate the final simulated pose once per display frame, even after catch-up steps.
-  companion.pose({phase,walking,time,room:activeInterior,mode:ride?.walking?'':ride?.mode,diningStartedAt:ride?.diningStartedAt,diningNow:serverNow(),lean:ride?.lean,tilt:ride?.tilt,speed:ride?.speed??window.labPlayerState.speed,brake:ride?.brake,gesture:experience.gesture,heldItem:experience.heldItem,balloonTone:experience.balloonTone,balloonStyle:experience.balloonStyle,roast:experience.roast,landing:ride?.landing??land,still:still(),look:still()?0:Math.max(-.02,Math.min(.02,gaze*.005))});shadow.visible=!['bath','sauna','lie','tea','dining'].includes(ride?.mode);shadow.position.set(next.x,surfaceHeight(next.x,next.z)+.015,next.z);shadow.scale.setScalar(1-jump*.12);shadow.material.opacity=1-jump*.3;
+  companion.pose({phase,walking,time,room:activeInterior,mode:ride?.walking?'':ride?.mode,diningStartedAt:ride?.diningStartedAt,diningNow:serverNow(),lean:ride?.lean,tilt:ride?.tilt,speed:ride?.speed??window.labPlayerState.speed,brake:ride?.brake,gesture:experience.gesture||(!ride&&!walking&&!experience.heldItem?booth.gesture:''),photoPose:!ride&&!walking&&!experience.heldItem&&!experience.gesture?booth.gesture:'',heldItem:experience.heldItem,balloonTone:experience.balloonTone,balloonStyle:experience.balloonStyle,roast:experience.roast,landing:ride?.landing??land,still:still(),look:still()?0:Math.max(-.02,Math.min(.02,gaze*.005))});updatePile();shadow.visible=!['bath','sauna','lie','tea','dining'].includes(ride?.mode);shadow.position.set(next.x,surfaceHeight(next.x,next.z)+.015,next.z);shadow.scale.setScalar(1-jump*.12);shadow.material.opacity=1-jump*.3;
  const skiing=ride?.mode==='ski',heading=ride?.heading??ride?.yaw??0;
- cameraSubjectFocus(fluff.position,{groundY:.86+surfaceHeight(next.x,next.z),mode:ride?.mode,view:ride?.view,heading},cameraAim);
+ cameraSubjectFocus(fluff.position,{groundY:.86+surfaceHeight(next.x,next.z),mode:ride?.mode,view:ride?.view,heading,interior:!!activeInterior},cameraAim);
  if(wishShot){if(walking||ride||still())endTreeFrame();else cameraAim.copy(wishShot.aim);}
  // Carry the camera with the vehicle before easing the user's view.
  // Chasing a moving seat with independent horizontal/vertical lag looked like sway.
@@ -239,24 +311,66 @@ let animationFrame;function animate(now){animationFrame=requestAnimationFrame(an
  camera.getWorldDirection(soundForward);window.labAudio?.updateWorld({...window.labPlayerState,speed:ride?.speed||0,lean:ride?.lean,brake:ride?.brake},{x:camera.position.x,y:camera.position.y,z:camera.position.z,fx:soundForward.x,fy:soundForward.y,fz:soundForward.z});
 
  frame++;
- moon.position.set(target.x-40,target.y+70,target.z+40);moon.target.position.set(target.x,target.y-1.2,target.z);winterSky.update(time,still(),target,brightness,false,camera.position);lightingTheme.update(dt);const mountainAtmosphere=T.MathUtils.smoothstep(-next.z,80,400);scene.fog.near=130+770*mountainAtmosphere;scene.fog.far=500+6700*mountainAtmosphere;if(activeInterior){scene.background.set(activeInterior==='ryokan'?'#292921':'#152b2b');scene.fog.color.copy(scene.background);scene.fog.near=50;scene.fog.far=110;hemi.intensity=activeInterior==='ryokan'?.36:1.2;moon.intensity=activeInterior==='ryokan'?.12:.55;fill.intensity=activeInterior==='ryokan'?.18:.45;
+ moon.position.set(target.x-40,target.y+70,target.z+40);moon.target.position.set(target.x,target.y-1.2,target.z);winterSky.update(time,still(),target,brightness,false,camera.position);lightingTheme.update(dt);updateValley(activeInterior?0:next.z);const mountainAtmosphere=T.MathUtils.smoothstep(-next.z,80,400);const plazaAir=1-T.MathUtils.smoothstep(Math.hypot(next.x,next.z-12),32,74);scene.fog.near=130+55*mountainAtmosphere-119*plazaAir;scene.fog.far=500+2650*mountainAtmosphere-342*plazaAir;if(activeInterior){scene.background.set(activeInterior==='ryokan'?'#292921':'#152b2b');scene.fog.color.copy(scene.background);scene.fog.near=50;scene.fog.far=110;hemi.intensity=activeInterior==='ryokan'?.36:1.2;moon.intensity=activeInterior==='ryokan'?.12:.55;fill.intensity=activeInterior==='ryokan'?.18:.45;
   // Visual revision: indoors the moon never reached the floor, so nothing was grounded. Reuse the one
   // shadow-casting light as a warm overhead key fixed to the room (no new light, no extra shadow pass).
   if(activeInterior==='ryokan'){const room=interiors.rooms.ryokan.root.position;moon.position.set(room.x-8,room.y+24,room.z-14);moon.target.position.copy(room);moon.color.set('#ffe2c4');moon.intensity=.85;hemi.intensity=.24;
    // The fill becomes cold daylight from the window wall, so warm lantern light has something to play against.
    fill.position.set(-20,7,5);fill.color.set('#a9c8ff');fill.intensity=.34;}}
- skiTrails.update({x:next.x,z:next.z,yaw:fluff.rotation.y,speed:ride?.speed||0,lean:ride?.lean||0,brake:ride?.brake,gear:companion.gear,air:ride?.air||0,active:skiing,time,dt,still:still()});sharedTree.update(next.x,next.z,time,still());reactions.update({gesture:experience.gesture,mode:ride?.mode,x:next.x,y:fluff.position.y,z:next.z,yaw:fluff.rotation.y,time,dt,still:still()});parkGuides.update(time,still(),next,{interior:!!activeInterior,blocked:paused()||fireworks.active||!!window.treeDecorationActive?.()});footprints.update(time);if(walking&&!jump&&!activeInterior)footprints.walk(next.x,next.z,fluff.rotation.y,travel,time);moveMarker.update(dt,still());
- camera.updateMatrixWorld();companion.setViewDetail(projectedCharacterHeight(camera,fluff.position,innerHeight));
+ stays.update(ride,activeInterior,time);updateBells(activeInterior,time,still());runStars(ride,time,still(),activeInterior,fantasy);
+ skiTrails.update({x:next.x,z:next.z,yaw:fluff.rotation.y,speed:ride?.speed||0,lean:ride?.lean||0,brake:ride?.brake,gear:companion.gear,air:ride?.air||0,active:skiing,time,dt,still:still()});sharedTree.update(next.x,next.z,time,still());reactions.update({gesture:experience.gesture,mode:ride?.mode,x:next.x,y:fluff.position.y,z:next.z,yaw:fluff.rotation.y,time,dt,still:still()});parkGuides.update(time,still(),next,{interior:!!activeInterior,blocked:paused()||fireworks.active||!!window.treeDecorationActive?.()});if(!activeInterior)parkGuides.clearSightline(camera.position,fluff.position);footprints.update(time,still()||!!activeInterior);if(walking&&!jump&&!activeInterior)footprints.walk(next.x,next.z,fluff.rotation.y,travel,time,still());moveMarker.update(dt,still());
+ camera.updateMatrixWorld();companion.setViewDetail(projectedCharacterHeight(camera,fluff.position,innerHeight)*(compactRenderer()?1.08:1.32));
  if(!bubble.hidden){const remaining=Number(bubble.dataset.until)-performance.now();bubble.style.opacity=String(Math.max(0,Math.min(1,remaining/700)));if(remaining<=0)bubble.hidden=true;}screen.copy(fluff.position).add(new T.Vector3(0,companion.nameHeight??1.05,0)).project(camera);selfLabel.hidden=screen.z>1||screen.z< -1||!document.querySelector('#self-name').textContent;const ownScreen=selfLayout.fit((screen.x*.5+.5)*innerWidth,(-screen.y*.5+.5)*innerHeight-6,innerWidth,innerHeight);selfLabel.style.transform=`translate(${ownScreen.x}px,${ownScreen.y}px) translate(-50%,-100%)`;const selfBounds=selfLabel.hidden?null:ownScreen.bounds;visitors.update(dt,time,camera,selfBounds,frameServerTime);
  if(now>=nextProximityCheck){experience.proximity(next.x,next.z);nextProximityCheck=now+100;}const hint=experience.anchor,prompt=document.querySelector('#place-card');if(hint&&!prompt.hidden)prompt.style.visibility='visible';
  const close=experience.active||!prompt.hidden||window.treeDecorationActive?.()?null:world.markers.reduce((best,r)=>{const d=Math.hypot(next.x-r.door.x,next.z-r.door.z);return d<2.8&&(!best||d<best.d)?{r,d}:best;},null);nearby=close?.r||null;const eligible=gate.update(nearby?.id||null,now);if(eligible!==shown){shown=eligible;window.showParkDiscovery?.(eligible?{...nearby,cat:nearby.id}:null);}
  if(nearby){screen.set(nearby.door.x,2.2,nearby.door.z).project(camera);const card=document.querySelector('#discovery-card');card.style.setProperty('--anchor-x',T.MathUtils.clamp((screen.x*.5+.5)*innerWidth,165,innerWidth-165)+'px');card.style.setProperty('--anchor-y',T.MathUtils.clamp((-screen.y*.5+.5)*innerHeight-45,135,innerHeight-150)+'px');}
  if(now>=nextRegionCheck){nextRegionCheck=now+1000;const door=world.winter.destinations.find(p=>p.id==='sauna'),near=door&&Math.hypot(next.x-door.x,next.z-door.z)<38;interiors.maintain(now,near);if(near&&!interiors.rooms.ryokan&&!interiorPrefetch){const prepare=()=>{interiorPrefetch=null;interiors.ensure('ryokan');};interiorPrefetch=window.requestIdleCallback?window.requestIdleCallback(prepare,{timeout:1500}):setTimeout(prepare,0);}}
  const currentIsland=islandAt(next.x,next.z)?.id;if(currentIsland&&region!==currentIsland){region=currentIsland;window.dispatchEvent(new CustomEvent('lab:region',{detail:region}));}
- fireworks.setShow(window.labFireworks);fireworks.update(serverNow(),{still:still(),reduceFlash:document.body.classList.contains('reduce-flash'),interior:!!activeInterior,listener:camera.position,pixelRatio:renderer.getPixelRatio()});
+ if(!trialOpened&&trial&&window.labSocialJoined&&!document.querySelector('#world-loading')?.getClientRects().length){
+  trialOpened=true;
+  if(trial==='cabin')queueMicrotask(stays.enter);else if(trial==='bath')queueMicrotask(stays.soak);else if(trial==='lights'){
+   if(window.togglePalaceLights())cameraPolicy.adopt({yaw:0,pitch:-.32,distance:14});
+  }else if(['ski','board'].includes(trial))window.startSnowRun(trial);
+  else if(['museum','ryokan','stars'].includes(trial)&&!activeInterior){
+    const destination=trial==='stars'?'museum':trial;
+    placePlayer(interiorDoors[destination],0);window.dismissParkDiscovery?.();
+    // Allow the ordinary presence update to publish the new door position.
+    setTimeout(async()=>{
+     if(activeInterior||transitioning)return;
+     await window.enterInterior(destination);
+     if(trial==='stars'&&activeInterior==='museum'){
+      const station=interiorInteractions.find(p=>p.id==='observatory-quiz');
+      placePlayer(station,0);experience.proximity(station.x,station.z);
+     }
+    },900);
+  }
+ }
+ const liveShow=window.labFireworks;
+ const booked=liveShow&&['scheduled','playing'].includes(liveShow.state)&&serverNow()<(liveShow.endsAt??liveShow.startsAt+fireworkConfig.duration*1000);
+ if(privateShow&&!rehearsal&&window.labSocialJoined&&!activeInterior&&!document.querySelector('#world-loading:not([hidden])')?.getClientRects().length&&!booked){
+   fireworks.setShow(null);
+   rehearsal={id:'rehearsal',seed:148,state:'playing',startsAt:serverNow()};
+   cameraPolicy.adopt({yaw:0,pitch:-.51,distance:17});
+ }
+ if(rehearsal&&booked){fireworks.setShow(null);rehearsal=null}
+ fireworks.setShow(rehearsal||liveShow,!!rehearsal);fireworks.update(serverNow(),{still:still(),reduceFlash:document.body.classList.contains('reduce-flash'),interior:!!activeInterior,listener:camera.position,pixelRatio:renderer.getPixelRatio()});
+ tide.tideAmount.value=0;
+ if(tideStart!==null&&!activeInterior&&!booked&&!rehearsal&&Math.hypot(next.x,next.z+14)<95){
+  const calm=still()||document.body.classList.contains('reduce-flash');
+  const age=(serverNow()-tideStart)/1000;
+  tide.tideAge.value=calm?21:age%48;
+  tide.tideAmount.value=Math.min(1,Math.max(0,age/2))*(calm?.42:renderBudget.settings.quality==='low'?.7:1);
+  tide.tideFeet.value.set(next.x,next.z);
+  fireworks.castle.update(calm?21:5+age%48,{active:true,still:calm,quality:renderBudget.settings.quality,duration:74});
+ }
+ if(rehearsal&&fireworks.active&&!still()&&!document.body.classList.contains('reduce-flash')){
+  const age=(serverNow()-rehearsal.startsAt)/1000;
+  tide.tideAge.value=age*.65;tide.tideFeet.value.set(next.x,next.z);
+  tide.tideAmount.value=.34*Math.min(1,age/3,Math.max(0,(74-age)/5));
+ }
  fantasy.update({time,dt,still:still(),reduceFlash:document.body.classList.contains('reduce-flash'),camera,peers:visitors.effectStates(),player:{...window.labPlayerState,id:'self',speed:window.labPlayerState.speed||Math.hypot(velocity.x,velocity.y),jump,accessory:window.labAppearance?.accessory,emote:experience.gesture}});
  localLights.update(dt,camera,target);shadowElapsed+=dt;if(shadowElapsed>=renderBudget.settings.shadowInterval){shadowCasters.update(camera,time,scene.fog.far);renderer.shadowMap.needsUpdate=true;shadowElapsed=0;}renderer.info.reset?.();
- if(glowPass)glowPass.render(scene,camera);else renderer.render(scene,camera);backgroundDirty=false;window.labLoading?.complete('frame',canvas);frameMetrics.end(wasPaused?0:raw,now);if(!wasPaused&&frame>10&&renderBudget.sample(raw,now))applyRenderBudget();wasPaused=false;
+ if(glowPass)glowPass.render(scene,camera);else renderer.render(scene,camera);booth.frame();backgroundDirty=false;window.labLoading?.complete('frame',canvas);frameMetrics.end(wasPaused?0:raw,now);if(!wasPaused&&frame>10&&renderBudget.sample(raw,now))applyRenderBudget();wasPaused=false;
  }
  if(window.labPreviewVisible)ensurePortrait();
  if(window.labPreviewVisible&&portraitRenderer){const c=document.querySelector('#fluff-preview');if(portraitWidth!==c.clientWidth||portraitHeight!==c.clientHeight){portraitWidth=c.clientWidth;portraitHeight=c.clientHeight;portraitRenderer.setSize(Math.max(1,portraitWidth),Math.max(1,portraitHeight),false);portraitCamera.aspect=Math.max(1,portraitWidth)/Math.max(1,portraitHeight);portraitCamera.updateProjectionMatrix();}const orbit=portraitOrbit.update(dt,still());portrait.pose({time:now/1000,still:still()});portrait.group.rotation.set(orbit.pitch,orbit.angle,0);const displayHeight=portrait.displayHeight??portrait.nameHeight,center=(displayHeight-.85)/2;portraitCamera.position.set(0,center,Math.max(3.8,Math.max((displayHeight+.95)/2,(portrait.gear==='none'?.93:1.3)/portraitCamera.aspect)/Math.tan(16*Math.PI/180)*1.15));portraitCamera.lookAt(0,center,0);portraitRenderer.render(portraitScene,portraitCamera);}
@@ -268,6 +382,6 @@ resize();snapCameraToPlayer();
 // Hidden show shaders are prepared with the world, avoiding a first-burst compile stall.
 const showRoots=[fireworks.root,fireworks.castle.root];showRoots.forEach(o=>o.visible=true);
 try{if(glowPass)await glowPass.prepare(scene,camera);else await renderer.compileAsync?.(scene,camera);}finally{showRoots.forEach(o=>o.visible=false);}
-window.addEventListener('resize',resize);window.addEventListener('lab:viewport-restored',resize);canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();window.labLoading?.error('3D 화면을 사용할 수 없습니다.');status.textContent='3D 화면 연결이 끊겼습니다. 학습은 계속할 수 있어요. 새로고침하면 화면을 다시 엽니다.';document.body.classList.add('no-webgl');});status.textContent='WASD 또는 터치로 이동하고, 화면을 잡아 돌려 둘러보세요.';document.body.classList.add('world-ready');window.labCameraReady=true;window.dispatchEvent(new Event('lab:camera-ready'));animationFrame=requestAnimationFrame(animate);
+window.addEventListener('resize',resize);window.addEventListener('lab:viewport-restored',resize);canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();window.labLoading?.error('3D 화면을 사용할 수 없습니다.');status.textContent='3D 화면 연결이 끊겼습니다. 학습은 계속할 수 있어요. 새로고침하면 화면을 다시 엽니다.';document.body.classList.add('no-webgl');});status.textContent=mouseLookOwnsClicks()?'WASD로 이동하고, 화면을 클릭하면 마우스로 둘러볼 수 있어요.':'WASD 또는 터치로 이동하고, 화면을 잡아 돌려 둘러보세요.';document.body.classList.add('world-ready');{const element=document.querySelector('#rotate-hint');let hintStorage=null;try{hintStorage=sessionStorage;}catch{}if(element)createRotateHint({element,portrait:matchMedia('(orientation: portrait)'),coarse:matchMedia('(pointer: coarse)').matches,storage:hintStorage});}window.labCameraReady=true;window.dispatchEvent(new Event('lab:camera-ready'));animationFrame=requestAnimationFrame(animate);
 window.addEventListener('pagehide',event=>{if(event.persisted)return;window.labCameraReady=false;cancelAnimationFrame(animationFrame);if(interiorPrefetch){if(window.cancelIdleCallback)window.cancelIdleCallback(interiorPrefetch);else clearTimeout(interiorPrefetch);}navigation.dispose();selfLayout.dispose();frameMetrics.dispose();touchControls.dispose?.();visitors.dispose?.();ornamentPreviews.dispose();sharedTree.dispose?.();cameraClearance.reset();localLights.dispose();interiors.dispose();parkGuides.dispose();glowPass?.dispose();fireworks.dispose();roomLoader.dispose();world.winter.mountainTerrain?.dispose();companion.dispose();portrait?.dispose();disposeOwnedScene(scene);if(portraitScene)disposeOwnedScene(portraitScene);portraitRenderer?.dispose();renderer.dispose();},{once:false});
 }

@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><link rel="icon" href="data:,"><style>body{margin:0;background:#263146}canvas{display:block;width:100vw;height:100vh}</style>
+<script type=module>
+import * as T from './vendor/three.module.js'
+import {createCompanion as short} from './companion.js'
+import {createCompanion as long} from './long.js'
+let scene=new T.Scene(),cam=new T.OrthographicCamera(-2.12,2.12,1.15,-1.15,.1,50),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+r.setSize(2048,1111,false);document.body.append(r.domElement);cam.position.set(0,.68,8);cam.lookAt(0,0,0)
+scene.background=new T.Color(0x324059)
+scene.add(new T.HemisphereLight(0xfffafa,0xa6bcd8,1.25))
+for(const [x,y,z,c,i] of [[-3,4,3,0xffdfbc,2.25],[2,2,-3,0xd4edff,3.6]]){let l=new T.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)}
+let pair=[short(),long()];pair.forEach((a,i)=>{a.customize({fur:'#f3dcc1',fluff:100});a.pose({still:true});a.group.position.x=i?1:-1;scene.add(a.group)})
+window.draw=y=>{pair.forEach(a=>a.group.rotation.y=y);r.render(scene,cam)};draw(0);onpointermove=e=>draw((e.clientX/innerWidth-.5)*3.14);ondblclick=()=>draw(0)
+</script>

@@ -1,3 +1,4 @@
+import {air} from './winter-air.js';
 import * as T from './vendor/three.module.js';
 import {alpineHeight,alpineShift} from './resort-layout.js';
 
@@ -33,7 +34,7 @@ export function createSkiTrails(scene){
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
-  const powder=new T.InstancedMesh(powderGeometry,powderMaterial,POWDER_LIMIT);powder.name='ski-turn-powder';powder.frustumCulled=false;powder.visible=false;powder.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(powder);
+  const powder=new T.InstancedMesh(powderGeometry,powderMaterial,POWDER_LIMIT);powder.name='ski-turn-powder';powder.frustumCulled=false;powder.visible=false;powder.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(powder);const crystals=air(scene);
   const particles=Array.from({length:POWDER_LIMIT},()=>({age:2,life:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,radius:0}));
   const matrix=new T.Matrix4(),right=new T.Vector3(),forward=new T.Vector3(),up=new T.Vector3(0,1,0),scale=new T.Vector3();
   let previous=null,trackCursor=0,powderCursor=0,emission=0,trackCount=0,powderCount=0,lastTime=0,seed=193;
@@ -51,6 +52,7 @@ export function createSkiTrails(scene){
     const p=particles[powderCursor];powderCursor=(powderCursor+1)%POWDER_LIMIT;
     const side=Math.abs(state.lean)>.12?Math.sign(state.lean):(random()<.5?-1:1),rx=Math.cos(state.yaw),rz=-Math.sin(state.yaw),fx=Math.sin(state.yaw),fz=Math.cos(state.yaw),spread=side*(board?.34:.3),kick=.5+Math.abs(state.lean)*1.7+(state.brake?1.6:0);
     p.age=0;p.life=.48+random()*.55;p.x=state.x+rx*spread-fx*.3;p.z=state.z+rz*spread-fz*.3;p.y=alpineHeight(p.x,p.z)+.06;
+    p.ox=p.x;p.oy=p.y;p.oz=p.z;
     p.vx=rx*side*kick*(.5+random())-fx*state.speed*.1;p.vz=rz*side*kick*(.5+random())-fz*state.speed*.1;p.vy=.7+random()*.9+kick*.22;p.radius=.16+random()*.25;
   }
   function reset(){previous=null;emission=0;}
@@ -60,13 +62,17 @@ export function createSkiTrails(scene){
       const {x,z,yaw=0,time=0,active=false,still=false}=input,dt=clamp(Number.isFinite(input.dt)?input.dt:0,0,.1),speed=clamp(input.speed||0,0,30),lean=clamp(input.lean||0,-1,1),gear=input.gear==='board'||input.gear==='snowboard'?'board':'ski';
       if(time<lastTime){births.array.fill(-99);births.needsUpdate=true;for(const p of particles)p.age=p.life;reset();}lastTime=time;uniforms.time.value=time;
       const riding=active&&!still&&!(input.air>0)&&Number.isFinite(x)&&Number.isFinite(z)&&Number.isFinite(yaw)&&speed>.8&&onSnow(x,z);
-      if(!riding)reset();
-      else {
+      if(!riding){
+        reset();
+        if(powderCount){for(const p of particles)p.age=p.life;powderCount=0;powder.visible=false;crystals.flush()}
+      }
+      if(!riding&&!trackCount&&!powderCount)return;
+      if(riding){
         const next={x,z,yaw,gear},distance=previous?Math.hypot(x-previous.x,z-previous.z):0;
         if(!previous||previous.gear!==gear||distance>Math.max(3,speed*dt*3+1.2))previous=next;
         else if(distance>=SPACING){
           const count=Math.floor(distance/SPACING),delta=Math.atan2(Math.sin(yaw-previous.yaw),Math.cos(yaw-previous.yaw)),start=previous;let a=start;
-          for(let j=1;j<=count;j++){const t=j*SPACING/distance,b={x:start.x+(x-start.x)*t,z:start.z+(z-start.z)*t,yaw:start.yaw+delta*t,gear};if(gear==='board')stamp(a,b,0,.62,.9+Math.abs(lean)*.2,time);else for(const side of [-1,1])stamp(a,b,side*.27,.17,.85+Math.abs(lean)*.25,time);a=b;}
+          for(let j=1;j<=count;j++){const t=j*SPACING/distance,b={x:start.x+(x-start.x)*t,z:start.z+(z-start.z)*t,yaw:start.yaw+delta*t,gear};if(gear==='board')stamp(a,b,0,.62,.9+Math.abs(lean)*.2,time);else for(const side of [-1,1])stamp(a,b,side*.27,.17,.85+lean*side*.28,time);a=b;}
           previous=a;tracks.instanceMatrix.needsUpdate=true;heights.needsUpdate=true;births.needsUpdate=true;strengths.needsUpdate=true;
         }
         const intensity=Math.max(0,Math.abs(lean)-.12)+(input.brake?.85:0);emission+=intensity*Math.min(1,speed/8)*dt*58;
@@ -77,9 +83,14 @@ export function createSkiTrails(scene){
       for(let i=0;i<POWDER_LIMIT;i++){
         const p=particles[i];p.age+=dt;if(p.age>=p.life||still){powderAlpha.setX(i,0);continue;}
         p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=3.5*dt;p.vx*=Math.exp(-dt*1.4);p.vz*=Math.exp(-dt*1.4);
-        const life=p.age/p.life,radius=p.radius*(1+life*1.7);matrix.makeScale(radius,radius,radius);matrix.setPosition(p.x,p.y,p.z);powder.setMatrixAt(i,matrix);powderAlpha.setX(i,.54*(1-life)**1.5);powderCount++;
+        const life=p.age/p.life;
+        for(let j=1;j<=4;j++){
+          const t=p.age, h=t*j*.31, y=p.oy+(p.vy+3.5*t+.21*j)*t-4.905*t*t;
+          if(y>p.oy)crystals.push(p.ox+p.vx*t+h*Math.sin(i+j*4),y,p.oz+p.vz*t+h*Math.cos(i+j*4),.72,.88,1,(1-life)*.92);
+        }
+        const radius=p.radius*(1+life*1.7);matrix.makeScale(radius,radius,radius);matrix.setPosition(p.x,p.y,p.z);powder.setMatrixAt(i,matrix);powderAlpha.setX(i,.54*(1-life)**1.5);powderCount++;
       }
-      powder.visible=powderCount>0;powder.instanceMatrix.needsUpdate=true;powderAlpha.needsUpdate=true;
+      crystals.flush();powder.visible=powderCount>0;powder.instanceMatrix.needsUpdate=true;powderAlpha.needsUpdate=true;
     }
   };
 }

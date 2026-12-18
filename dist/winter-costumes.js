@@ -29,21 +29,21 @@ function batch(parent,parts,combine=false){
  if(combine)add(values,materials,geometry);
  function add(values,material,g=new T.BufferGeometry()){for(const [k,v]of Object.entries(values))g.setAttribute(k,new T.Float32BufferAttribute(v,k==='uv'?2:3));g.computeBoundingBox();g.computeBoundingSphere();const mesh=new T.Mesh(g,material);mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);}
 }
-const robeRadius=y=>Math.max(.51,Math.sqrt(Math.max(0,.74*.74-y*y))+.065);
+const robeRadius=y=>Math.sqrt(Math.max(.001,.74*.74-y*y))+.065+.18*T.MathUtils.smoothstep(-y,.45,.72);
 const frontZ=(x,y,extra=0)=>Math.sqrt(Math.max(.015,robeRadius(y)**2-x*x))*.91+extra;
 
 export function createYukata(){
  const root=new T.Group();root.name='resort-yukata';const parts=[];
  // This is a draped, tapered shell around Moru's lower body, not a box overlay.
- parts.push([surface(18,80,(v,u)=>{const a=u*Math.PI*2,top=-.19+(1-Math.cos(a))*.125,y=top+(-.775-top)*v,r=robeRadius(y)+Math.sin(a*10+.3)*.012*v*v;return[Math.sin(a)*r,y+Math.cos(a*10)*.007*v*v,Math.cos(a)*r*.91];}),fabric]);
- const hem=[];for(let i=0;i<=80;i++){const a=i/80*Math.PI*2,r=robeRadius(-.775)+Math.sin(a*10+.3)*.012;hem.push([Math.sin(a)*r,-.766+Math.cos(a*10)*.007,Math.cos(a)*r*.91]);}parts.push([tube(hem,.008,80),ivory]);
+ parts.push([surface(18,80,(v,u)=>{const a=u*Math.PI*2,top=-.19+(1-Math.cos(a))*.125,y=top+(-.688-top)*v,r=robeRadius(y)+Math.sin(a*10+.3)*.012*v*v;return[Math.sin(a)*r,y+Math.cos(a*10)*.007*v*v,Math.cos(a)*r*.91];}),fabric]);
+ const hem=[];for(let i=0;i<=80;i++){const a=i/80*Math.PI*2,r=robeRadius(-.688)+Math.sin(a*10+.3)*.012;hem.push([Math.sin(a)*r,-.679+Math.cos(a*10)*.007,Math.cos(a)*r*.91]);}parts.push([tube(hem,.008,80),ivory]);
  // Crossed collar follows the sphere; the eye, cheek and mouth area stays exposed.
  for(const side of [-1,1]){const lapel=surface(24,4,(v,u)=>{const x=side*(.54-.74*v)+(u-.5)*.075,y=-.13-.35*v;return[x,y,frontZ(x,y,.022+(side>0?.009:0))];});parts.push([lapel,ivory]);const seam=[];for(let i=0;i<=24;i++){const v=i/24,x=side*(.54-.74*v),y=-.13-.35*v;seam.push([x,y,frontZ(x,y,.036)]);}parts.push([tube(seam,.0035,24,4),gold]);}
- const obi=surface(6,80,(v,u)=>{const a=u*Math.PI*2,y=-.45-v*.135,r=robeRadius(y)+.024;return[Math.sin(a)*r,y,Math.cos(a)*r*.91];});parts.push([obi,ivory]);
+ const obi=surface(6,80,(v,u)=>{const a=u*Math.PI*2,y=-.445-v*.097,r=robeRadius(y)+.012+.006*Math.sin(Math.PI*v);return[Math.sin(a)*r,y,Math.cos(a)*r*.91];});parts.push([obi,ivory]);
  // Folded obi knot sits on the back, outside the fur shell.
- for(const side of [-1,1])parts.push([surface(18,8,(v,u)=>{const x=side*(.02+.22*Math.sin(v*Math.PI)),y=-.505+(u-.5)*(.08+.15*Math.sin(v*Math.PI)),z=-.57-.065*Math.sin(v*Math.PI*2);return[x,y,z];}),ivory]);parts.push([orb(0,-.505,-.59,.055,.075,.045),gold]);
+ for(const side of [-1,1])parts.push([surface(18,8,(v,u)=>{const x=side*(.02+.22*Math.sin(v*Math.PI)),y=-.505+(u-.5)*(.08+.15*Math.sin(v*Math.PI)),z=-frontZ(x,y,.036+.052*Math.sin(Math.PI*v)**2+.019*Math.sin(v*Math.PI*2));return[x,y,z];}),ivory]);parts.push([orb(0,-.505,-frontZ(0,-.505,.048),.055,.075,.045),gold]);
  // Small six-armed stitched snow crystals repeat over the front fabric.
- for(const [x,y,r]of [[-.32,-.32,.036],[.3,-.34,.034],[-.27,-.64,.03],[.23,-.67,.032],[0,-.68,.025]])for(let a=0;a<6;a++){const angle=a*Math.PI/3,points=[];for(let i=0;i<=3;i++){const t=i/3,px=x+Math.sin(angle)*r*t,py=y+Math.cos(angle)*r*t;points.push([px,py,frontZ(px,py,.012)]);}parts.push([tube(points,.0028,3,4),stitch]);}
+ for(const [x,y,r]of [[-.32,-.32,.036],[.3,-.34,.034],[-.27,-.604,.03],[.23,-.615,.032],[0,-.634,.025]])for(let a=0;a<6;a++){const angle=a*Math.PI/3,points=[];for(let i=0;i<=3;i++){const t=i/3,px=x+Math.sin(angle)*r*t,py=y+Math.cos(angle)*r*t;points.push([px,py,frontZ(px,py,.012)]);}parts.push([tube(points,.0028,3,4),stitch]);}
  batch(root,parts,true);
  // The body is static cloth; each sleeve has its own shoulder pivot. Moru uses
  // procedural arm endpoints rather than a skeleton, so the same endpoints drive both.

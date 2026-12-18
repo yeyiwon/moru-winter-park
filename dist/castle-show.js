@@ -1,3 +1,4 @@
+import {tide,oceanInk} from './moon-tide.js';
 import {sampleCastleLight} from './castle-lighting.js';
 import {showTrack} from './show-tracks.js';
 import * as T from './vendor/three.module.js';
@@ -8,6 +9,7 @@ import {castleShowCues,castleProjectionModes,castleBeamGroups,castleBeamEmitters
 // Region IDs survive the existing four architectural batches. Patterns are
 // shaded on the actual surface, so they cannot project through the open gate.
 const projection=`
+${oceanInk}
 uniform float showTime;uniform float showPower;uniform float showCalm;
 uniform vec3 showPalette[3];uniform float showRegions[10];uniform float showMode;uniform float showPreviousMode;uniform float showMix;
 varying vec3 showP;varying float vShowRegion;
@@ -42,6 +44,7 @@ float showMotif(float k,vec3 p,float t){
 vec3 castleProjection(float finish){
  if(showPower<.0001)return vec3(0.);
  float t=mix(showTime,5.,showCalm),r=floor(vShowRegion+.5);
+ if(tideAmount>0.)return mappedSilk(showP,r)*tideAmount;
  vec3 tint=showPalette[0];if(mod(r,3.)>.5)tint=showPalette[1];if(mod(r,3.)>1.5)tint=showPalette[2];
  float pattern=projectionPattern(showMode,showP,t);if(showMix<.999)pattern=mix(projectionPattern(showPreviousMode,showP,t),pattern,showMix);
  float breathe=.85+.15*sin(t*.6+r*.9),level=showRegions[int(r)];
@@ -57,7 +60,7 @@ vec3 castleProjection(float finish){
 }`;
 const blend=(a,b,t)=>a+(b-a)*t;
 export function createCastleShow(scene){
- const uniforms={showTime:{value:0},showPower:{value:0},showCalm:{value:0},showPalette:{value:[new T.Color(),new T.Color(),new T.Color()]},showRegions:{value:new Float32Array(10)},showMode:{value:0},showPreviousMode:{value:0},showMix:{value:1},showBeat:{value:2},showBeatOffset:{value:0},showLaser:{value:0},showSweep:{value:0},showGroups:{value:new Float32Array(6)}};
+ const uniforms={...tide,showTime:{value:0},showPower:{value:0},showCalm:{value:0},showPalette:{value:[new T.Color(),new T.Color(),new T.Color()]},showRegions:{value:new Float32Array(10)},showMode:{value:0},showPreviousMode:{value:0},showMix:{value:1},showBeat:{value:2},showBeatOffset:{value:0},showLaser:{value:0},showSweep:{value:0},showGroups:{value:new Float32Array(6)}};
  const castle=scene.getObjectByName('winter-palace'),restores=[],state={},palettes=castleShowCues.map(c=>c.palette.map(hex=>new T.Color(hex)));
  if(castle)castle.traverse(o=>{
   if(!/^winter-palace-(stone|metal|roof|light)$/.test(o.name))return;
@@ -66,11 +69,11 @@ export function createCastleShow(scene){
   if(material.isShaderMaterial){
    const before={vertex:material.vertexShader,fragment:material.fragmentShader,toneMapped:material.toneMapped,uniforms:{...material.uniforms}};material.toneMapped=true;Object.assign(material.uniforms,uniforms);
    material.vertexShader=vertexHeader+material.vertexShader.replace('void main(){','void main(){showP=position;vShowRegion=showRegion;');
-   material.fragmentShader=projection+'\n'+material.fragmentShader.replace('#include <tonemapping_fragment>',`gl_FragColor.rgb=gl_FragColor.rgb*(1.-showPower*.2)+castleProjection(${finish}.);\n#include <tonemapping_fragment>`);
+   material.fragmentShader=projection+'\n'+material.fragmentShader.replace('#include <tonemapping_fragment>',`gl_FragColor.rgb=gl_FragColor.rgb*(1.-showPower*.2-tideAmount*.77)+castleProjection(${finish}.);\n#include <tonemapping_fragment>`);
    restores.push(()=>{material.vertexShader=before.vertex;material.fragmentShader=before.fragment;material.toneMapped=before.toneMapped;material.uniforms=before.uniforms;material.needsUpdate=true;});
   }else{
    const before=material.onBeforeCompile,key=material.customProgramCacheKey,cacheKey=key.call(material);
-   material.onBeforeCompile=function(shader,...args){before?.call(this,shader,...args);Object.assign(shader.uniforms,uniforms);shader.vertexShader=vertexHeader+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshowP=position;vShowRegion=showRegion;');shader.fragmentShader=projection+'\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=castleProjection(${finish}.);diffuseColor.rgb*=1.-showPower*.12;`);};
+   material.onBeforeCompile=function(shader,...args){before?.call(this,shader,...args);Object.assign(shader.uniforms,uniforms);shader.vertexShader=vertexHeader+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshowP=position;vShowRegion=showRegion;');shader.fragmentShader=projection+'\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=castleProjection(${finish}.);diffuseColor.rgb*=1.-showPower*.12-tideAmount*.86;`);};
    material.customProgramCacheKey=()=>cacheKey+'-winter-castle-show-regions-3';restores.push(()=>{material.onBeforeCompile=before;material.customProgramCacheKey=key;material.needsUpdate=true;});
   }material.needsUpdate=true;
  });
@@ -96,13 +99,13 @@ export function createCastleShow(scene){
  vec3 p=origin+aim*(uv.y*extent)+across*uv.x*width;vec4 mv=modelViewMatrix*vec4(p,1.);viewDistance=length(mv.xyz);
  gl_Position=projectionMatrix*mv;strength=design.x<count?showGroups[int(group)]*beam.w:0.;
  }`,
- fragmentShader:`uniform float showPower;uniform vec3 showPalette[3];varying vec2 vUv;varying float strength;varying float laser;varying float group;varying float fan;varying float viewDistance;void main(){
+ fragmentShader:`uniform float tideAmount;uniform float showPower;uniform vec3 showPalette[3];varying vec2 vUv;varying float strength;varying float laser;varying float group;varying float fan;varying float viewDistance;void main(){
  float feather=1.-smoothstep(.45,1.,abs(vUv.x));float soft=exp(-vUv.x*vUv.x*3.5)*feather*.13;
  // Interpolated UVs may exceed one by an ulp at the far edge. A negative
  // fractional power becomes NaN and contaminates HDR bloom with black blocks.
  float ribbon=exp(-vUv.x*vUv.x*2.8)*feather*(.12+.025*cos(vUv.x*9.));float core=mix(soft,ribbon*.65,fan)*mix(1.,1.1,laser),fade=pow(clamp(1.-vUv.y,0.,1.),1.6)*smoothstep(0.,.065,vUv.y)*(1.-smoothstep(.65,.98,vUv.y));
  float attenuation=1./(1.+pow(viewDistance/420.,2.));vec3 tint=mix(showPalette[2],mix(showPalette[0],showPalette[1],mod(group,2.)*.7),smoothstep(.05,.85,vUv.y));
- float alpha=core*fade*strength*showPower*attenuation*.4;if(!(alpha>.001))discard;gl_FragColor=vec4(tint*mix(1.4,2.2,laser),alpha);
+ float alpha=core*fade*strength*showPower*attenuation*mix(.4,0.,smoothstep(.45,1.,tideAmount));if(!(alpha>.001))discard;gl_FragColor=vec4(tint*mix(1.4,2.2,laser),alpha);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
@@ -131,6 +134,6 @@ export function createCastleShow(scene){
   lightOptions.bpm=track?.bpm??cue.beat.bpm;lightOptions.offset=track?.offset??cue.beat.offset;lightOptions.sweep=uniforms.showSweep.value;lightOptions.laser=uniforms.showLaser.value;lightOptions.calm=still;lightOptions.finale=cue.id==='luminous-finale';lightOptions.afterglow=!!track?.sections.find(s=>age>=s.start&&age<s.end)?.afterglow;
   for(let i=0;i<order.length;i++){sampleCastleLight(age,castleBeamEmitters[order[i]],lightOptions,lightState);beamDirections[i].set(lightState.x,lightState.y,lightState.z,lightState.level);beamSpreads[i]=lightState.spread;}
 
-  for(let i=0;i<washes.length;i++){const lamp=washes[i];lamp.color.copy(uniforms.showPalette.value[i]);lamp.intensity=lightOptions.afterglow?0:uniforms.showPower.value*(still?18:75+45*Math.sin(age*.6+i)**2)*(quality==='low'?.6:1);lamp.target.position.y=19+(still?0:Math.sin(age*.21+i)*5);}
+  for(let i=0;i<washes.length;i++){const lamp=washes[i];lamp.color.copy(uniforms.showPalette.value[i]);lamp.intensity=tide.tideAmount.value>.45||lightOptions.afterglow?0:uniforms.showPower.value*(still?18:75+45*Math.sin(age*.6+i)**2)*(quality==='low'?.6:1);lamp.target.position.y=19+(still?0:Math.sin(age*.21+i)*5);}
  },dispose(){restores.forEach(fn=>fn());g.dispose();material.dispose();fixtureGeo.dispose();fixtureMat.dispose();washes.forEach(l=>{l.removeFromParent();l.target.removeFromParent();l.dispose();});root.removeFromParent();}};
 }

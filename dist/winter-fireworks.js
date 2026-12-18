@@ -1,3 +1,6 @@
+import {palaceNight} from './palace-night.js';
+import {festivalLight} from './show-reflection.js';
+import {air} from './winter-air.js';
 import * as T from './vendor/three.module.js';
 import {createFireworkScore,fireworkConfig,fireworkRandom,fireworkPatterns} from './firework-score.js';
 import {fireworkShapes} from './firework-shapes.js';
@@ -43,10 +46,10 @@ export function createWinterFireworks(parent,{light=null}={}){
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
- const points=new T.Points(geometry,material);points.name='winter-firework-shells';points.frustumCulled=false;points.visible=false;geometry.setDrawRange(0,0);parent.add(points);
+ const points=new T.Points(geometry,material);points.name='winter-firework-shells';points.frustumCulled=false;points.visible=false;geometry.setDrawRange(0,0);parent.add(points);const mist=air(points,true);
  const castle=createCastleShow(parent);
  const flashColor=new T.Color(),white=new T.Color('#fff4dc'),tint=new T.Color(),contrast=new T.Color();let show=null,score=[],shellColors=[],previousAge=null,quality='high',active=false,key='',preparedSeed=0,packedAge=-Infinity,nextPackAt=-Infinity,packedCount=0;
- function prepare(seed,musicId){score=createFireworkScore(seed,musicId);shellColors=score.map(s=>new T.Color(s.color));preparedSeed=seed;key='';}
+ function prepare(seed,musicId,local){score=local?palaceNight():createFireworkScore(seed,musicId);shellColors=score.map(s=>new T.Color(s.color));preparedSeed=seed;key='';}
  function pack(age,count){
   // Particle motion stays on the GPU. Revisit the score only at a shell birth,
   // expiry, quality change or clock seek, rather than allocating lists at 60 Hz.
@@ -83,6 +86,16 @@ export function createWinterFireworks(parent,{light=null}={}){
     if(split||(shell.pattern==='ring'&&variant===2&&sample%2===0)||core||(shell.pattern==='double'&&spark%3===0)||(shell.pattern==='peony'&&variant===1&&spark%4===0))tint.copy(contrast);else if(shell.pattern==='peony'&&variant===2&&spark%4===0)tint.set('#ffd98a');
     // Gradient peony: the colour runs from the shell colour at the bottom to its contrast at the top.
     else if(shell.pattern==='peony'&&variant===0&&!shell.fan)tint.lerp(contrast,(y+1)*.42);
+    if(shell.motif==='lotus'){
+     const u=2*Math.PI*sample/SPARKS,petal=.72+.25*Math.cos(8*u),inner=spark%3===0;
+     const radius=inner?.43+.14*Math.sin(8*u):petal;
+     vx=radius*Math.cos(u);vy=radius*Math.sin(u);vz=.09*y;
+     if(inner)tint.copy(white);
+    }else if(shell.motif==='orbit'){
+     const u=2*Math.PI*sample/SPARKS,spin=spark%2===0?1:-1;
+     vx=.91*Math.cos(u);vy=.51*Math.sin(u)+spin*.44*Math.cos(u);vz=.34*Math.sin(u);
+     if(spin===1)tint.copy(white);
+    }
     for(let tail=0;tail<(shell.pattern==='message'?1:TAILS);tail++,n++){
      const k=n*3,j=n*4;arrays.position[k]=shell.x;arrays.position[k+1]=shell.y+shell.height;arrays.position[k+2]=shell.z;arrays.launch[k]=shell.launchX;arrays.launch[k+1]=shell.y;arrays.launch[k+2]=shell.launchZ;const shapeSpeed=shape?(shell.pattern==='message'?25:19)*shell.size:speed;arrays.velocity[k]=vx*shapeSpeed;arrays.velocity[k+1]=vy*shapeSpeed;arrays.velocity[k+2]=vz*shapeSpeed;arrays.timing[j]=shell.at;arrays.timing[j+1]=tail*(shell.pattern==='willow'||kamuro?.032:.022);arrays.timing[j+2]=shell.flight;arrays.timing[j+3]=shell.pattern==='heart'?spark/shellCount*.65:shell.pattern==='fountain'?random()*.9:shell.pattern==='double'&&spark%3===0?.65:shell.pattern==='glitter'&&spark%3===0?.55:0;arrays.design[j]=kamuro?2:fireworkPatterns.indexOf(shell.pattern);arrays.design[j+1]=.8+random()*.45;arrays.design[j+2]=life;arrays.design[j+3]=shell.wind;arrays.color[k]=tint.r;arrays.color[k+1]=tint.g;arrays.color[k+2]=tint.b;arrays.spark[n]=spark;arrays.arc[n]=shell.arcHeight||(shell.fan?-1:0);
     }
@@ -90,19 +103,28 @@ export function createWinterFireworks(parent,{light=null}={}){
   }
   for(const a of Object.values(geometry.attributes)){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true;}geometry.setDrawRange(0,n);
  }
- function setShow(next){
+ 
+ function setShow(next,privateScore=false){
+
   if(!next){show=null;previousAge=null;return;}
   if(show){if(next.id===show.id&&((next.revision||1)<(show.revision||1)||show.state==='stopped'&&(next.revision||1)<=(show.revision||1)))return;if(next.id!==show.id&&next.startsAt<=show.startsAt)return;}
-  if(next.id!==show?.id){prepare(next.seed,next.musicId);previousAge=null;}show=next;
+  if(next.id!==show?.id){prepare(next.seed,next.musicId,privateScore);previousAge=null;}show=next;
  }
  function update(now,{still=false,reduceFlash=false,interior=false,listener=null,pixelRatio=1}={}){
   const age=show?(now-show.startsAt)/1000:-1,duration=show?.endsAt===undefined?fireworkConfig.duration:(show.endsAt-show.startsAt)/1000;active=!!show&&['scheduled','playing'].includes(show.state)&&age>=0&&age<duration&&!interior;
   const soften=still||reduceFlash;points.visible=active;castle.update(age,{active,still:soften,quality,musicId:show?.musicId,duration});
-  if(!active){geometry.setDrawRange(0,0);key='';previousAge=age;return;}
+  festivalLight.value.setRGB(0,0,0);
+  if(!active){mist.flush();geometry.setDrawRange(0,0);key='';previousAge=age;return;}
+  if(!soften&&quality!=='low')score.forEach((s,i)=>{
+    const t=age-s.at-s.flight;if(t<=0||t>=5)return;
+    const c=tint.copy(shellColors[i]).lerp(white,t*.17),a=.14*Math.sin(Math.PI*t/5)*(1-t/5);
+    for(let j=-1;j<=1;j++)mist.push(s.x+3*t+j*(6+t),s.y+s.height+t*1.7+Math.sin(i+j)*5,s.z-5,c.r,c.g,c.b,a);
+  });
+  mist.flush();
   uniforms.clock.value=age;uniforms.reduced.value=soften?1:0;uniforms.pixelRatio.value=Math.min(2,pixelRatio);pack(age,soften?48:quality==='low'?96:quality==='medium'?216:360);
-  if(light&&!soften&&listener){let weight=0;flashColor.setRGB(0,0,0);for(let i=0;i<score.length;i++){const shell=score[i],t=age-shell.at-shell.flight;if(t<0||t>1.5)continue;const distance=Math.hypot(listener.x-shell.x,listener.y-shell.y-shell.height,listener.z-shell.z),energy=Math.sin(Math.min(1,t/.16)*Math.PI/2)*Math.exp(-t*3.5)*.25/(1+(distance/230)**2);weight+=energy;flashColor.r+=shellColors[i].r*energy;flashColor.g+=shellColors[i].g*energy;flashColor.b+=shellColors[i].b*energy;}if(weight>0){flashColor.multiplyScalar(1/weight);light.color.lerp(flashColor,Math.min(.4,weight));light.intensity+=Math.min(.3,weight);}}
+  if(light&&!soften&&listener){let weight=0;flashColor.setRGB(0,0,0);for(let i=0;i<score.length;i++){const shell=score[i],t=age-shell.at-shell.flight;if(t<0||t>1.5)continue;const distance=Math.hypot(listener.x-shell.x,listener.y-shell.y-shell.height,listener.z-shell.z),energy=Math.sin(Math.min(1,t/.16)*Math.PI/2)*Math.exp(-t*3.5)*.25/(1+(distance/230)**2);weight+=energy;flashColor.r+=shellColors[i].r*energy;flashColor.g+=shellColors[i].g*energy;flashColor.b+=shellColors[i].b*energy;}if(weight>0){flashColor.multiplyScalar(1/weight);if(quality!=='low')festivalLight.value.copy(flashColor).multiplyScalar(Math.min(.33,weight*.82));light.color.lerp(flashColor,Math.min(.4,weight));light.intensity+=Math.min(.3,weight);}}
   if(listener&&previousAge!==null&&age>=previousAge&&age-previousAge<.5&&!soften)for(const shell of score){if(age<shell.at||previousAge>shell.at+shell.flight+3)continue;const distance=Math.hypot(listener.x-shell.x,listener.y-(shell.y+shell.height),listener.z-shell.z),delay=distance/343,gain=Math.min(.6,.9/(1+(distance/200)**2))*(shell.fan?.55:1);if(distance>450)continue;const burst=shell.at+shell.flight+delay,glitter=burst+1.6;if(previousAge<shell.at&&age>=shell.at)globalThis.window?.labAudio?.effect('firework-launch',{gain});if(previousAge<burst&&age>=burst)globalThis.window?.labAudio?.effect('firework-burst',{gain});if(previousAge<glitter&&age>=glitter)globalThis.window?.labAudio?.effect('firework-glitter',{gain});}
   previousAge=age;
  }
- return{root:points,castle,setShow,update,setQuality(q){quality=q;key='';uniforms.glow.value=q==='low'?1:2.1;},get active(){return active;},dispose(){geometry.dispose();material.dispose();castle.dispose();points.removeFromParent();show=null;score=[];}};
+ return{root:points,castle,setShow,update,setQuality(q){quality=q;key='';uniforms.glow.value=q==='low'?1:2.1;},get active(){return active;},dispose(){festivalLight.value.setRGB(0,0,0);mist.dispose();geometry.dispose();material.dispose();castle.dispose();points.removeFromParent();show=null;score=[];}};
 }

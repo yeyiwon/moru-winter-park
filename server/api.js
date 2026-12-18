@@ -60,7 +60,7 @@ export async function handleAPI(request,env){
  if(path==='/api/tree'&&request.method==='GET'){const rows=await env.DB.prepare('SELECT id,kind,color,angle,height,origin_x AS originX,origin_y AS originY,origin_z AS originZ,created_at AS createdAt,CASE WHEN author=? THEN 1 ELSE 0 END AS mine FROM tree_decorations WHERE room=? ORDER BY created_at DESC,id DESC LIMIT 160').bind(self.id,self.room).all();const decorations=(rows.results||[]).reverse(),revision=(await digest(JSON.stringify(decorations))).slice(0,24);return json(url.searchParams.get('revision')===revision?{unchanged:true,revision}:{decorations,revision});}
  if(path==='/api/appearance'&&request.method==='POST'){
   const raw=await request.text();if(raw.length>1024)return json({error:'요청이 너무 큽니다.'},413);
-  let look;try{look=validateAppearance(JSON.parse(raw));}catch(e){return json({error:e.message},400);}
+  let look;try{look=(env.previewWardrobe?.validateAppearance??validateAppearance)(JSON.parse(raw));}catch(e){return json({error:e.message},400);}
   await env.DB.prepare('UPDATE visitors SET color=?,color_top=?,accessory=?,fluff=?,roundness=? WHERE id=?').bind(look.fur,look.furTop,look.accessory,look.fluff,look.roundness,id).run();await publishRealtime(env,{action:'patch',id,profile:{color:look.fur,colorTop:look.furTop,accessory:look.accessory,fluff:look.fluff,roundness:look.roundness}});return json(look);
  }
  if(path==='/api/name'&&request.method==='POST'){const raw=await request.text();if(raw.length>1024)return json({error:'닉네임은 10자까지 입력하세요.'},413);let name;try{name=validateNickname(JSON.parse(raw).name);}catch(e){return json({error:e.message},400);}await env.DB.prepare('UPDATE visitors SET name=? WHERE id=?').bind(name,id).run();await publishRealtime(env,{action:'patch',id,profile:{name}});return json({name});}
@@ -97,7 +97,7 @@ export async function handleAPI(request,env){
   const speed=Number.isFinite(b.speed)?Math.max(0,Math.min(b.mode==='ski'?56:8,b.speed)):0;
   const mode=['lift','summit','ski','rest','bath','sauna','lie','tea','dining','carousel','ferris','view','footbath'].includes(b.mode)?b.mode:'',region=interiorAt(b.x,b.z)?.id||'outdoors';
   const fluff=Number.isFinite(b.fluff)?Math.max(50,Math.min(100,b.fluff)):100,roundness=Number.isFinite(b.roundness)?Math.max(0,Math.min(100,b.roundness)):50;
-  const color=/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#f4eee5',accessory=normalizeWardrobe(b.accessory),gesture=activityGestures.includes(b.gesture)?b.gesture:'';
+  const color=/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#f4eee5',accessory=(env.previewWardrobe?.normalizeWardrobe??normalizeWardrobe)(b.accessory),gesture=activityGestures.includes(b.gesture)?b.gesture:'';
   // Stationary polls still receive peers, but do not rewrite an identical pose.
   // Keep a bounded heartbeat well inside the shared 20-second presence expiry.
   const poseChanged=self.x!==b.x||self.y!==b.y||self.z!==b.z||self.yaw!==b.yaw||self.speed!==speed||self.mode!==(b.mode||'')||self.color!==color||self.color_top!==(b.colorTop||null)||self.accessory!==accessory||self.fluff!==fluff||self.roundness!==roundness||self.gesture!==gesture;
@@ -110,7 +110,7 @@ export async function handleAPI(request,env){
   // Persistence throttling must not delay an accepted map arrival or immediate boarding.
   // The checkpoint timestamp still protects newer socket movement from older HTTP requests.
   if(realtimeConfigured(env)){const row=await env.DB.prepare('SELECT * FROM visitors WHERE id=?').bind(id).first();await publishRealtime(env,{action:'checkpoint',id,profile:{...realtimeProfile(row),x:b.x,y:b.y,z:b.z,yaw:b.yaw,mode,speed,region,updatedAt:now},rideSeats,fireworks:await readFireworkShow(env.DB,now)});}
-  const people=await env.DB.prepare('SELECT id,name,color,color_top AS colorTop,accessory,fluff,roundness,x,z,yaw,y,mode,region,CASE WHEN pose_at>0 THEN pose_at ELSE seen END AS updatedAt,speed,gesture,gesture_at AS gestureAt,chat,chat_at AS chatAt FROM visitors WHERE room=? AND seen>? AND id<>? ORDER BY seen DESC LIMIT 99').bind(self.room,now-age,id).all();return json({...interestSnapshot(people.results||[],b,b,now,rideSeats),rideSeats,fireworks:await readFireworkShow(env.DB,now),serverTime:now,count:(people.results?.length||0)+1});
+  const people=await env.DB.prepare('SELECT id,name,color,color_top AS colorTop,accessory,fluff,roundness,x,z,yaw,y,mode,region,CASE WHEN pose_at>0 THEN pose_at ELSE seen END AS updatedAt,speed,gesture,gesture_at AS gestureAt,chat,chat_at AS chatAt FROM visitors WHERE room=? AND seen>? AND id<>? ORDER BY seen DESC LIMIT 99').bind(self.room,now-age,id).all();return json({sky:env.skyProgress?.update(self,b,people.results||[],now),...interestSnapshot(people.results||[],b,b,now,rideSeats),rideSeats,fireworks:await readFireworkShow(env.DB,now),serverTime:now,count:(people.results?.length||0)+1});
  }
  return json({error:'지원하지 않는 요청입니다.'},404);
  }catch(e){if(e instanceof SyntaxError)return json({error:'잘못된 요청입니다.'},400);await recordServerError(env.DB,path,e,now);return json({error:'공유 공간에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요.'},503);}

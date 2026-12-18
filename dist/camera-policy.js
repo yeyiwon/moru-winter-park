@@ -1,5 +1,7 @@
 // User intent is kept separate from collision clearance and temporary framing.
-export const cameraDefaults=Object.freeze({yaw:.33,pitch:.48,distance:16.5,fov:50,focusHeight:.45,interiorYaw:.5,interiorPitch:.65,interiorDistance:15});
+// v67 outdoor view: low enough to keep the horizon, sky and landmarks in frame,
+// aimed just above the visitor's head. Rooms keep their v44 framing and focus.
+export const cameraDefaults=Object.freeze({yaw:.33,pitch:.22,distance:11,fov:55,focusHeight:1.3,interiorFocusHeight:.45,interiorYaw:.5,interiorPitch:.65,interiorDistance:15});
 export const observatoryCameraDefaults=Object.freeze({yaw:-Math.PI/2,pitch:-.16,distance:12});
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const angleDelta=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
@@ -41,11 +43,16 @@ export function createCameraPolicy(){
  return {
   restoreView(saved){requested={yaw:saved.yaw,pitch:saved.pitch,distance:saved.distance};manualYaw=saved.manualYaw;skiAuto=mode==='ski'&&!manualYaw;revision++;},
   adopt(view){requested={yaw:view.yaw,pitch:clamp(view.pitch,context==='museum'?-1.42:-.95,1.08),distance:clamp(view.distance,8,500)};manualYaw=true;skiAuto=false;revision++;},
+  // Returns the angle this call applied, measured from the view that was on
+  // screen, so the caller can turn the rendered camera in the same frame.
   orbit(dx,dy,renderedYaw=requested.yaw){
-   if(!Number.isFinite(dx)||!Number.isFinite(dy))return;adoptCarouselView();
+   if(!Number.isFinite(dx)||!Number.isFinite(dy))return{yaw:0,pitch:0};adoptCarouselView();
    if(treeView){requested={...requested,...treeView};treeView=null;treeOffset=0;}
-   if(dx){if(skiAuto)requested.yaw=renderedYaw;manualYaw=true;skiAuto=false;requested.yaw-=dx*.004;}
+   if(dx&&skiAuto)requested.yaw=renderedYaw;
+   const fromYaw=requested.yaw,fromPitch=requested.pitch;
+   if(dx){manualYaw=true;skiAuto=false;requested.yaw-=dx*.004;}
    requested.pitch=clamp(requested.pitch+dy*.003,context==='museum'?-1.42:-.95,1.08);revision++;
+   return{yaw:requested.yaw-fromYaw,pitch:requested.pitch-fromPitch};
   },
   zoom(amount,renderedDistance){
    if(!Number.isFinite(amount))return;adoptCarouselView();
@@ -92,11 +99,11 @@ export function followCameraHeight(current,wanted,dt,mode=''){
  return current+clamp(step,-rate*dt,rate*dt);
 }
 
-export function cameraSubjectFocus(position,{groundY=position.y,mode='',view=null}={},out={}){
+export function cameraSubjectFocus(position,{groundY=position.y,mode='',view=null,interior=false}={},out={}){
  const paired=mode==='ferris'||mode==='lift';
  out.x=paired&&Number.isFinite(view?.focus?.x)?view.focus.x:position.x;
  out.z=paired&&Number.isFinite(view?.focus?.z)?view.focus.z:position.z;
- out.y=(mode&&mode!=='summit'?position.y:groundY)+cameraDefaults.focusHeight;
+ out.y=(mode&&mode!=='summit'?position.y:groundY)+(interior?cameraDefaults.interiorFocusHeight:cameraDefaults.focusHeight);
  // The carousel's authored focus height cancels the horse's vertical bob only.
  if(mode==='carousel'&&Number.isFinite(view?.lookHeight))out.y=position.y+1.2+view.lookHeight;
  // A look-ahead focus can put the camera in front of the skier when terrain

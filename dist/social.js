@@ -59,12 +59,22 @@ window.saveWinterAppearance=async look=>{
  appearanceSaving=true;
  try{await syncing;return readAppearance(await request('appearance',wireAppearance(look)));}finally{appearanceSaving=false;nextSync=Date.now()+500;}
 };
+let skyStatus=null;
+window.addEventListener('sky:status',event=>{
+ skyStatus=event.detail;
+ nextSync=Math.min(nextSync,lastSent+700);
+});
 async function performSync(){
  busy=true;lastSent=Date.now();lastMoving=(window.labPlayerState?.speed||0)>.1;
  const sentGuest=window.labGuestId,sentReservation=window.labRideReservation;let recoveredSeat=false;
  try{
-  const a=wireAppearance(window.labAppearance||{}),data=await request('presence',{...outgoingPose(),...presenceCache.request(),color:a.fur,colorTop:a.furTop,accessory:a.accessory,fluff:a.fluff,roundness:a.roundness,gesture:gesture||encodeActivity(window.labPlayerState)});
+  const a=wireAppearance(window.labAppearance||{}),data=await request('presence',{sky:skyStatus||undefined,...outgoingPose(),...presenceCache.request(),color:a.fur,colorTop:a.furTop,accessory:a.accessory,fluff:a.fluff,roundness:a.roundness,gesture:gesture||encodeActivity(window.labPlayerState)});
+  if(data.sky&&skyStatus?.round===data.sky.round){
+   const peers=data.sky.peers.filter(p=>!blocked.has(p.id));
+   window.dispatchEvent(new CustomEvent('sky:progress',{detail:{round:data.sky.round,count:peers.length,solved:peers.filter(p=>p.solved).length}}));
+  }
   gesture='';failures=0;if(!realtime.active)acceptPresence(data);
+  return true;
  }catch(e){
   // A sleeping mobile tab can outlive its chair's lease without losing admission.
   // Match the exact request's reservation object, so an old response cannot evict
@@ -79,8 +89,9 @@ async function performSync(){
    if(['dining','lift','ferris'].includes(window.labPlayerState?.mode))window.labPlayerState={...window.labPlayerState,mode:'',speed:0};
   }else{failures++;if(e.status===401||e.status===403){gate(e.message);}if(failures>2)showPeople([]);}
   status.textContent=e.message;
+  return {error:e};
  }finally{
-  busy=false;nextSync=recoveredSeat?0:Date.now()+(realtime.active?10000:presenceDelay({hidden:document.hidden,moving:remoteMoving||(window.labPlayerState?.speed||0)>.1,chat:!chatForm.hidden,failures}));
+  busy=false;nextSync=recoveredSeat?0:Date.now()+(realtime.active&&!skyStatus?10000:presenceDelay({hidden:document.hidden,moving:remoteMoving||(window.labPlayerState?.speed||0)>.1,chat:!chatForm.hidden,failures}));
  }
 }
 window.addEventListener('lab:wave',()=>{if(joined){gesture='wave';sync();}});
@@ -187,4 +198,30 @@ window.releaseRide=()=>{
 
 window.addEventListener('pagehide',event=>{if(!event.persisted){clearInterval(presenceTimer);clearTimeout(recentTimer);clearTimeout(fadeTimer);keyboard.dispose();realtime.dispose();}});
 
-window.changeWinterRegion=async region=>{await window.joinSharedActivity();await sync(true);let data;try{data=await request('region',{region});}catch(e){if(e.status!==409)throw e;await new Promise(r=>setTimeout(r,550));await sync(true);data=await request('region',{region});}nextSync=0;return data;};
+// The region endpoint checks the most recently acknowledged position.
+// Background polling handles errors locally, but entry needs a positive acknowledgement.
+async function confirmDoorPose(){
+ const result=await sync(true);
+ if(result===true)return;
+ if(result?.error)throw result.error;
+ throw Error('위치 동기화가 끝나면 다시 시도해 주세요.');
+}
+window.changeWinterRegion=async region=>{
+ await window.joinSharedActivity();
+ for(let attempt=0;attempt<2;attempt++){
+  try{await confirmDoorPose();}
+  catch(e){
+   if(attempt||!(e.status>=500))throw e;
+   await new Promise(resolve=>setTimeout(resolve,550));
+   continue;
+  }
+  try{
+   const data=await request('region',{region});
+   nextSync=0;
+   return data;
+  }catch(e){
+   if(attempt||e.status!==409)throw e;
+   await new Promise(resolve=>setTimeout(resolve,550));
+  }
+ }
+};
