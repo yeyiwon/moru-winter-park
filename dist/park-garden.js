@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import {parkFlowerbeds,parkWalkways,parkObstacles} from './park-layout.js';
 import {surfaceHeight} from './world-layout.js';
 
-// Scatter a few flat stones within the shared routes, leaving snow between them.
+// Uncover a few swept patches of paving within the shared routes, leaving snow between them.
 // A single grid prevents duplicate stones where routes intersect.
 export function buildParkGarden(scene){
  const samples=[{x:-6,z:1,r:6.2}];
@@ -16,17 +16,23 @@ export function buildParkGarden(scene){
   if(edge>-.45)continue;
   stones.push([x,z]);
  }
- // Worn granite sunk into the packed snow: snow creeps over each rim, so no two show the same outline.
- const material=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86,metalness:0});
- material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 stoneP;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 stoneW=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nstoneW=instanceMatrix*stoneW;\n#endif\nstoneP=vec4((modelMatrix*stoneW).xyz,length(position.xz)*2.1);');s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec4 stoneP;float stoneHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+ // Swept patches of fitted flagstone. Each patch is a window onto one paving laid in world metres, so
+ // neighbours line up, and the snow line eats every edge differently.
+ const material=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86,metalness:0,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 stoneP;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 stoneW=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nstoneW=instanceMatrix*stoneW;\n#endif\nstoneP=vec4((modelMatrix*stoneW).xyz,length(position.xz));');s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec4 stoneP;float stoneRelief=0.,stoneRough=.8;float stoneHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float stoneNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(stoneHash(i),stoneHash(i+vec2(1.,0.)),f.x),mix(stoneHash(i+vec2(0.,1.)),stoneHash(i+vec2(1.,1.)),f.x),f.y);}`).replace('#include <color_fragment>',`#include <color_fragment>
-float grain=stoneNoise(stoneP.xz*60.),patchy=stoneNoise(stoneP.xz*3.1)*.6+stoneNoise(stoneP.xz*11.)*.4;diffuseColor.rgb*=.42+grain*.16+patchy*.16;
-float cover=smoothstep(.62,.98,stoneP.w+patchy*.75-.22);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.80,.88),cover);`);};material.customProgramCacheKey=()=> 'park-cut-granite-v58';
+{vec2 p=stoneP.xz/.62,cell=floor(p);float near=9.,next=9.;vec2 id=cell;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=cell+vec2(float(i),float(j)),o=c+.5+(vec2(stoneHash(c),stoneHash(c+37.))-.5)*.62;vec2 d=abs(p-o);float l=max(d.x+d.y*.45,d.y+d.x*.35);if(l<near){next=near;near=l;id=c;}else next=min(next,l);}
+float px=max(length(dFdx(stoneP.xz)),length(dFdy(stoneP.xz))),edge=next-near,fade=1.-smoothstep(.02,.09,px),grain=stoneNoise(stoneP.xz*58.),patchy=stoneNoise(stoneP.xz*3.1)*.6+stoneNoise(stoneP.xz*11.)*.4,tone=stoneHash(id+5.);
+vec3 stone=mix(vec3(.40,.43,.49),vec3(.62,.60,.57),tone)*(.82+.2*patchy+.16*(grain-.5)*fade);
+float joint=1.-smoothstep(.05,.13+px,edge+(patchy-.5)*.07),dust=smoothstep(.46,.74,patchy*.72+stoneNoise(stoneP.xz*1.3+4.)*.34);float snow=max(joint*.92,dust*.8);
+diffuseColor.rgb=mix(stone,vec3(.74,.82,.92),snow);stoneRelief=smoothstep(.04,.2,edge)*.016+grain*.0012*fade+dust*.006;stoneRough=mix(mix(.55,.8,patchy),.95,snow);
+diffuseColor.a*=smoothstep(.0,.16,1.02-stoneP.w-(stoneNoise(stoneP.xz*1.9+9.)*.42+stoneNoise(stoneP.xz*6.)*.16));}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=stoneRough;').replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float det=dot(dx,r1);vec3 g=sign(det)*(dFdx(stoneRelief)*r1+dFdy(stoneRelief)*r2);normal=normalize(max(abs(det),1e-6)*normal-g);}`);};material.customProgramCacheKey=()=> 'park-swept-flagstone-1';
  const dummy=new T.Object3D(),color=new T.Color();
- const geo=new T.CylinderGeometry(.43,.5,.05,22,3);{const p=geo.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),r=1+.09*Math.sin(a*2+.7)+.05*Math.sin(a*3-1.1)+.025*Math.sin(a*5);p.setX(i,p.getX(i)*r);p.setZ(i,p.getZ(i)*r*.76);}geo.computeVertexNormals();}
+ const geo=new T.CircleGeometry(1,32).rotateX(-Math.PI/2);
  const batch=new T.InstancedMesh(geo,material,stones.length);batch.name='park-stone-walkways';batch.receiveShadow=true;
- stones.forEach(([x,z],i)=>{dummy.position.set(x,surfaceHeight(x,z)+.014,z);dummy.rotation.set(0,(random(i,41)-.5)*1.1,0);dummy.scale.set(.8+random(i,7)*.4,1,.8+random(i,19)*.35);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);batch.setColorAt(i,color.set(['#b3b5b0','#c7c1b3','#aab1b4','#bebdb5'][i%4]));});scene.add(batch);
+ stones.forEach(([x,z],i)=>{dummy.position.set(x,surfaceHeight(x,z)+.02,z);dummy.rotation.set(0,random(i,41)*6.3,0);dummy.scale.set(1.25+random(i,7)*.75,1,1.05+random(i,19)*.5);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});batch.renderOrder=1;scene.add(batch);
 
  const root=new T.Group();root.name='hydrangea-gardens';scene.add(root);
  const petal=new T.BufferGeometry(),pos=[0,0,0,-.04,.01,.045,-.053,.023,.092,-.035,.03,.133,0,.035,.145,.035,.03,.133,.053,.023,.092,.04,.01,.045],indices=[];

@@ -1,12 +1,13 @@
 import {dressBalloonBooth} from './balloon-booth.js';
 import {buildWinterBench} from './winter-bench.js';
+import {paintedTimber} from './painted-timber.js';
 import * as T from './vendor/three.module.js';
 import {parkStalls,parkBenches,balloonCart,sparklerKiosk} from './park-layout.js';
 
 export function buildParkDetails(api){
  const {scene,mesh,ball,cylinder,box,rod,torus,halo,M}=api;
  const cream=M('#fff0df',.7),gold=M('#e8c587',.32,.62),rose=M('#d88daf',.68),mint=M('#9fcac2',.7),wood=M('#956b7a',.83),ink=M('#504d63',.55,.2),snow=M('#e3e9ed',.96,0),warm=new T.MeshStandardMaterial({color:'#ffe4bb',emissive:'#ffd5a5',emissiveIntensity:1.2,roughness:.36});
- const colors=[rose,mint,M('#c5b0e0',.65)],baked=M('#cd965f',.9),coffee=M('#593c35',.85);
+ const colors=[rose,mint,M('#c5b0e0',.65)],timber=['#c9a59c','#a9c3bd','#b7aecb'].map(c=>paintedTimber(c)),shakeRoof=['#a8486f','#4f8a83','#6c57a0'].map(c=>paintedTimber(c,{roof:true})),baked=M('#cd965f',.9),coffee=M('#593c35',.85);
  const glass=new T.MeshPhysicalMaterial({color:'#eff9ff',transparent:true,opacity:.24,roughness:.12,metalness:.02,clearcoat:1,depthWrite:false});
  // The four physical menu boards share one atlas and one material.
  const menuCanvas=document.createElement('canvas');menuCanvas.width=2048;menuCanvas.height=768;
@@ -142,12 +143,18 @@ export function buildParkDetails(api){
   }
  }
  function stall(spec,i){
-  const g=group('park-'+spec.kind+'-stall',spec.x,spec.z,spec.yaw),accent=colors[i];
-  g.userData.lampGlow=[{x:-1.3,y:2.4,z:1.5,radius:3,power:10,range:9},{x:1.3,y:2.4,z:1.5,radius:3,power:10,range:9}];
+  const g=group('park-'+spec.kind+'-stall',spec.x,spec.z,spec.yaw),accent=colors[i],wall=timber[i];
+  g.userData.lampGlow=[{x:-1.05,y:2.3,z:1.75,radius:3,power:7,range:9},{x:1.05,y:2.3,z:1.75,radius:3,power:7,range:9}];
   for(let j=0;j<18;j++)ball(warm,-1.65+j*3.3/17,2.6,2.22,.045,g);
   // Separate walls leave a real service opening, so equipment is visible inside the booth.
-  box(3.1,.86,2.5,cream,0,.43,0,g);box(3.1,1.75,.14,cream,0,1.735,-1.18,g);box(3.1,.34,2.5,cream,0,2.43,0,g);
-  for(const side of [-1,1])box(.14,2.6,2.5,cream,side*1.48,1.3,0,g);
+  box(3.1,.86,2.5,wall,0,.43,0,g);box(3.1,1.75,.14,wall,0,1.735,-1.18,g);box(3.1,.34,2.5,wall,0,2.43,0,g);
+  for(const side of [-1,1]){
+   box(.14,2.6,2.5,wall,side*1.48,1.3,0,g);
+   // Framed side: corner posts, a mid rail and a braced shutter carry the wall instead of one blank slab.
+   for(const z of [-1.2,.98])box(.07,2.5,.13,accent,side*1.565,1.3,z,g);for(const y of [.98,2.34])box(.06,.09,2.1,accent,side*1.565,y,-.11,g);
+   box(.05,.96,1.06,wood,side*1.575,1.66,-.1,g);for(const z of [-.36,.16])box(.035,.84,.44,accent,side*1.605,1.66,z,g);
+   for(const y of [1.38,1.94])box(.03,.06,.96,gold,side*1.628,y,-.1,g);ball(gold,side*1.65,1.66,-.02,.03,g);box(.17,.05,1.2,wood,side*1.62,1.15,-.1,g);box(.15,.045,1.16,snow,side*1.62,1.195,-.1,g);
+  }
   box(2.75,.1,1.5,wood,0,.97,.45,g);box(2.7,.13,.65,wood,0,.9,1.45,g);box(3.16,.085,2.56,gold,0,.11,0,g);
   for(const side of [-1,1]){
    box(.17,2.65,.16,accent,side*1.48,1.36,1.3,g);cylinder(.09,.13,.16,gold,side*1.48,2.65,1.3,g,12);
@@ -164,7 +171,7 @@ export function buildParkDetails(api){
    for(let j=0;j<7;j++){const z=.99+j*.16;const stitch=box(.018,.009,.046,k%2?accent:cream,x-.207,2.758-(z-1.54)*Math.tan(.14),z,g);stitch.rotation.x=.14;}
   }
   rod([-1.64,2.615,2.2],[1.64,2.615,2.2],.018,cream,g);
-  const profile=[new T.Vector2(2.15,0),new T.Vector2(1.92,.14),new T.Vector2(1.22,.73),new T.Vector2(.28,1.13),new T.Vector2(.02,1.3)];const roof=mesh(new T.LatheGeometry(profile,4),accent,0,2.67,0,g);roof.rotation.y=Math.PI/4;ball(gold,0,4.02,0,.11,g);
+  const profile=[new T.Vector2(2.15,0),new T.Vector2(1.92,.14),new T.Vector2(1.22,.73),new T.Vector2(.28,1.13),new T.Vector2(.02,1.3)];const roof=mesh(new T.LatheGeometry(profile,4),shakeRoof[i],0,2.67,0,g);roof.rotation.y=Math.PI/4;ball(gold,0,4.02,0,.11,g);
   marquee(g,2.8,2.28,1.32);menuBoard(g,i);
   if(spec.kind==='popcorn')popcorn(g);else if(spec.kind==='candy')sweets(g);else espresso(g);
   // Real cup and confection silhouettes identify the counters above the canopy.
@@ -175,15 +182,15 @@ export function buildParkDetails(api){
   }else if(spec.kind==='popcorn'){
    const bucket=cylinder(.17,.12,.27,accent,0,3.12,1.28,g,12);for(let j=0;j<5;j++)ball(gold,-.13+j*.065,3.3+(j%2)*.025,1.28,.052,g);
   }else{const candy=cylinder(.19,.19,.055,accent,0,3.25,1.27,g,20);candy.rotation.x=Math.PI/2;rod([0,2.98,1.29],[0,3.2,1.29],.017,gold,g);mesh(new T.TorusGeometry(.12,.015,5,20),cream,0,3.25,1.31,g);}
-  for(const x of [-1.55,1.55])halo(x,2.35,1.35,'#ffd5a6',1.2,g);
+  for(const x of [-1.55,1.55])halo(x,2.35,1.35,'#ffd5a6',.7,g);
  }
  parkStalls.forEach(stall);
  for(const p of parkBenches)scene.add(buildWinterBench(p));
  const ticket=group('sparkler-kiosk',sparklerKiosk.x,sparklerKiosk.z,sparklerKiosk.yaw);
- cylinder(1.45,1.55,.2,cream,0,.12,0,ticket,8);cylinder(1.15,1.25,2.7,mint,0,1.55,0,ticket,8);
+ cylinder(1.45,1.55,.2,cream,0,.12,0,ticket,8);cylinder(1.15,1.25,2.7,timber[1],0,1.55,0,ticket,8);
  box(1.5,1.05,.07,ink,0,1.6,1.17,ticket);box(1.65,.12,.6,cream,0,1.03,1.31,ticket);
  for(const x of [-.8,.8])box(.065,1.2,.12,gold,x,1.62,1.21,ticket);
- cylinder(.12,1.75,1.45,rose,0,3.6,0,ticket,8);ring(1.65,2.96,gold,ticket);ball(warm,0,4.4,0,.12,ticket);marquee(ticket,1.6,2.42,1.2);
+ cylinder(.12,1.75,1.45,shakeRoof[0],0,3.6,0,ticket,8);ring(1.65,2.96,gold,ticket);ball(warm,0,4.4,0,.12,ticket);marquee(ticket,1.6,2.42,1.2);
  // Reuse the existing kiosk footprint; display bundles identify the handheld firework counter.
  for(const x of [-.48,0,.48]){cylinder(.13,.11,.25,gold,x,1.2,1.32,ticket,16);for(let i=0;i<5;i++){const dx=(i-2)*.04;rod([x+dx,1.15,1.32],[x+dx*1.4,1.85+(i%2)*.06,1.32],.008,ink,ticket);}}
  const sparkSign=document.createElement('canvas');sparkSign.width=512;sparkSign.height=128;const sign=sparkSign.getContext('2d');sign.fillStyle='#252c3a';sign.fillRect(0,0,512,128);sign.fillStyle='#f3dfb5';sign.textAlign='center';sign.textBaseline='middle';sign.font='500 48px sans-serif';sign.fillText('스파클러',256,64);const signTexture=new T.CanvasTexture(sparkSign);signTexture.colorSpace=T.SRGBColorSpace;mesh(new T.PlaneGeometry(1.42,.36),new T.MeshBasicMaterial({map:signTexture}),0,2.42,1.291,ticket);

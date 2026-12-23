@@ -1,11 +1,13 @@
 import * as T from './vendor/three.module.js';
+import {soapFilm} from './soap-film.js';
 
 export function createActivityReactions(scene){
-  const limit=32,geometry=new T.SphereGeometry(1,16,12),opacity=new T.InstancedBufferAttribute(new Float32Array(limit),1),phase=new T.InstancedBufferAttribute(new Float32Array(limit),1);
+  const limit=32,geometry=new T.SphereGeometry(1,24,16),opacity=new T.InstancedBufferAttribute(new Float32Array(limit),1),phase=new T.InstancedBufferAttribute(new Float32Array(limit),1);
   geometry.setAttribute('bubbleOpacity',opacity);geometry.setAttribute('bubblePhase',phase);
   const material=new T.ShaderMaterial({transparent:true,depthWrite:false,
-    vertexShader:`attribute float bubbleOpacity;attribute float bubblePhase;varying float alpha;varying float phase;varying vec3 viewDirection;varying vec3 viewNormal;void main(){vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);viewDirection=-p.xyz;viewNormal=normalize(normalMatrix*mat3(instanceMatrix)*normal);alpha=bubbleOpacity;phase=bubblePhase;gl_Position=projectionMatrix*p;}`,
-    fragmentShader:`varying float alpha;varying float phase;varying vec3 viewDirection;varying vec3 viewNormal;void main(){vec3 n=normalize(viewNormal),v=normalize(viewDirection);float rim=pow(1.-max(0.,dot(n,v)),2.2);float band=.5+.5*sin(n.y*7.+n.x*3.+phase);vec3 tint=mix(vec3(.7,.92,1.),vec3(1.,.73,.88),band);float glint=pow(max(0.,dot(n,normalize(vec3(-.4,.6,1.)))),35.);gl_FragColor=vec4(tint+glint*.4,alpha*(.025+rim*.48+glint*.32));
+    vertexShader:`attribute float bubbleOpacity;attribute float bubblePhase;varying float alpha;varying float phase;varying vec3 viewDirection;varying vec3 viewNormal;varying vec3 local;void main(){local=position;vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);viewDirection=-p.xyz;viewNormal=normalize(normalMatrix*mat3(instanceMatrix)*normal);alpha=bubbleOpacity;phase=bubblePhase;gl_Position=projectionMatrix*p;}`,
+    fragmentShader:`varying float alpha;varying float phase;varying vec3 viewDirection;varying vec3 viewNormal;varying vec3 local;${soapFilm}
+void main(){vec4 c=soap(normalize(viewNormal),normalize(viewDirection),local,phase*.159,phase);gl_FragColor=vec4(c.rgb,c.a*alpha);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
