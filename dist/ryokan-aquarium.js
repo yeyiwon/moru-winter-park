@@ -2,6 +2,10 @@ import * as T from './vendor/three.module.js';
 import {makeBuilder,mergeFinish} from './architecture-kit.js';
 import {aquariumLayout as layout,aquariumBounds as bounds,aquariumRocks} from './ryokan-aquarium-layout.js';
 const axes=['x','y','z'];
+// Sunlight focused by a rippling surface gathers along drifting cell borders, bright where borders meet.
+const causticGLSL=`vec2 cellPoint(vec2 i){return fract(sin(vec2(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3))))*43758.5453);}
+ float lightNet(vec2 p,float t){vec2 i=floor(p),f=fract(p);float near=9.,next=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),r=o+.5+.42*sin(t+6.2831*cellPoint(i+o))-f;float d=dot(r,r);if(d<near){next=near;near=d;}else next=min(next,d);}return exp(-(sqrt(next)-sqrt(near))*7.);}
+`;
 // Deterministic steering with bounded acceleration, separation and soft wall avoidance.
 export function createFishSchool(count=72){
  let seed=381;const rand=()=>((seed=seed*16807%2147483647)-1)/2147483646;
@@ -55,8 +59,8 @@ export function buildRyokanAquarium(parent,m){
  const root=new T.Group();root.name='ryokan-panorama-aquarium';root.userData.keepGroup=true;root.position.set(layout.x,layout.y,layout.z);root.rotation.y=Math.PI;parent.add(root);const b=makeBuilder(root),time={value:0},detail={value:.65};
  const stone=new T.MeshStandardMaterial({color:'#52655b',roughness:.94}),sand=new T.MeshStandardMaterial({color:'#8e9f8b',roughness:.96}),fishMat=new T.MeshStandardMaterial({color:'#f2f6e8',emissive:'#5d9890',emissiveIntensity:.11,roughness:.26,metalness:.2,vertexColors:true}),finMat=new T.MeshStandardMaterial({color:'#aabcb0',roughness:.62,side:T.DoubleSide});
  for(const material of [stone,sand]){
-  material.onBeforeCompile=shader=>{shader.uniforms.aquariumTime=time;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterRock;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterRock=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float aquariumTime;varying vec3 vWaterRock;').replace('#include <color_fragment>',`#include <color_fragment>
-   vec2 rp=vWaterRock.xz*2.;float n=sin(rp.x*2.1+sin(rp.y*1.9+aquariumTime*.24))+cos(rp.y*2.2+sin(rp.x*1.7-aquariumTime*.19));float c=pow(max(0.,1.-abs(n)*3.),10.);diffuseColor.rgb*=.96+.04*fract(sin(dot(floor(vWaterRock*65.),vec3(127.1,311.7,74.7)))*43758.5453);diffuseColor.rgb+=vec3(.12,.2,.16)*c;`);};material.customProgramCacheKey=()=> 'aquarium-stone-caustic-v33';
+  material.onBeforeCompile=shader=>{shader.uniforms.aquariumTime=time;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWaterRock;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWaterRock=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float aquariumTime;varying vec3 vWaterRock;'+causticGLSL).replace('#include <color_fragment>',`#include <color_fragment>
+   vec2 rp=vWaterRock.xz*2.;float c=lightNet(rp*.55+vec2(aquariumTime*.05,0.),aquariumTime*.55);c*=c;diffuseColor.rgb*=.96+.04*fract(sin(dot(floor(vWaterRock*65.),vec3(127.1,311.7,74.7)))*43758.5453);diffuseColor.rgb+=vec3(.07,.13,.105)*c;`);};material.customProgramCacheKey=()=> 'aquarium-stone-caustic-v58';
  }
  const back=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{time,detail},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 vUv;uniform float time;uniform float detail;
   void main(){
@@ -111,7 +115,7 @@ export function buildRyokanAquarium(parent,m){
  const plantPose=new T.Object3D();for(let i=0;i<120;i++){const x=Math.sin(i*2.399)*18,z=.2+Math.cos(i*1.71)*3.1;plantPose.position.set(x,-4,z);plantPose.rotation.y=i*1.7;plantPose.scale.set(.7+(i%4)*.18,.3+(i%9)*.12+(z>1?.5:0),1);plantPose.updateMatrix();plants.setMatrixAt(i,plantPose.matrix);}root.add(plants);
  seaGrass.onBeforeCompile=s=>{s.uniforms.aquariumTime=time;s.vertexShader='uniform float aquariumTime;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=sin(aquariumTime*.58+instanceMatrix[3].x*.7)*.065*position.y*position.y;');};seaGrass.customProgramCacheKey=()=> 'aquarium-vegetation-v57';
  mergeFinish(root);
- const surfaceMaterial=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{time},vertexShader:'uniform float time;varying vec3 p;void main(){p=position;vec3 v=position;v.y+=sin(v.x*.8+time*.6)*.025+cos(v.z*2.-time*.4)*.018;gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);}',fragmentShader:`uniform float time;varying vec3 p;void main(){float flow=sin(p.x*1.7+sin(p.z*2.+time*.3))+cos(p.z*2.8-time*.4);float glitter=pow(max(0.,1.-abs(flow)*3.),8.);gl_FragColor=vec4(vec3(.025,.11,.14)+vec3(.18,.36,.4)*glitter,.16+glitter*.1);
+ const surfaceMaterial=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{time},vertexShader:'uniform float time;varying vec3 p;void main(){p=position;vec3 v=position;v.y+=sin(v.x*.8+time*.6)*.025+cos(v.z*2.-time*.4)*.018;gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);}',fragmentShader:`uniform float time;varying vec3 p;${causticGLSL}void main(){float glitter=lightNet(p.xz*vec2(.8,1.1),time*.7);gl_FragColor=vec4(vec3(.025,.11,.14)+vec3(.18,.36,.4)*glitter,.16+glitter*.1);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});
@@ -131,15 +135,16 @@ export function buildRyokanAquarium(parent,m){
    transformed.z+=sin(aquariumTime*4.2+swimPhase-position.x*1.8)*.035*tailWeight;
    vAquariumFish=(instanceMatrix*vec4(transformed,1.)).xyz;
   `);
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float aquariumTime;varying vec3 vAquariumFish;').replace('#include <color_fragment>',`#include <color_fragment>
-   float flow=sin(vAquariumFish.x*2.3+sin(vAquariumFish.z*2.+aquariumTime*.38))+cos(vAquariumFish.z*3.1-aquariumTime*.3);
-   float silver=pow(max(0.,1.-abs(flow)*2.4),6.)*.075;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float aquariumTime;varying vec3 vAquariumFish;'+causticGLSL).replace('#include <color_fragment>',`#include <color_fragment>
+   float silver=lightNet(vAquariumFish.xz*1.1,aquariumTime*.55);silver*=silver*.16;
    diffuseColor.rgb+=vec3(.65,.9,.83)*silver*smoothstep(-3.,3.,vAquariumFish.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.035,.16,.2),smoothstep(-3.8,4.,vAquariumFish.z)*.55);
   `);
- };fishMat.customProgramCacheKey=()=> 'aquarium-swimming-fish-v43';
+ };fishMat.customProgramCacheKey=()=> 'aquarium-swimming-fish-v58';
  for(const x of [-12,0,12]){const aquariumLight=new T.PointLight('#9edee4',52,16,2);aquariumLight.position.set(x,2.8,-1.8);root.add(aquariumLight);}
  const caustic=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time,detail},vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 vP;uniform float time;uniform float detail;
-  void main(){vec2 p=vP.xz*2.;p+=vec2(sin(p.y*1.3+time*.38),cos(p.x*.9-time*.29))*.5;float a=sin(p.x*2.1+sin(p.y*1.9)),b=cos(p.y*2.2+sin(p.x*1.7));float vein=pow(max(0.,1.-abs(a+b)*3.),8.);float boundary=1.-smoothstep(15.,19.,abs(vP.x));gl_FragColor=vec4(.61,.86,.8,vein*(.14+.07*detail)*boundary);
+  ${causticGLSL}void main(){vec2 p=vP.xz*.95+vec2(time*.05,sin(time*.17)*.2);float t=time*.55,wide=lightNet(p*.52+3.7,t*.7);vec2 split=vec2(.035,.02);
+   vec3 net=detail>.4?vec3(lightNet(p+split,t),lightNet(p,t),lightNet(p-split,t)):vec3(lightNet(p,t));net*=net*(.35+wide);
+   float boundary=1.-smoothstep(15.,19.,abs(vP.x)),strength=clamp(dot(net,vec3(.33)),0.,1.)*(.3+.12*detail)*boundary;gl_FragColor=vec4(vec3(.61,.86,.8)*net/max(.001,max(net.r,max(net.g,net.b))),strength);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});

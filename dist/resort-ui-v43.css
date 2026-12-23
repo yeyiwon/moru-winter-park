@@ -389,6 +389,6 @@ body:is(.studio-open,.quiz-open,.chat-typing) :is(#ski-hint,#ski-hud,#ski-again,
 @media(max-height:500px){#ski-hud{left:calc(50% + 176px);bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%) scale(.86);transform-origin:50% 100%}#ski-hint{top:104px}#ski-again{top:calc(64px + env(safe-area-inset-top))}}
 @media(max-width:600px) and (min-height:501px){#ski-hud{bottom:calc(208px + env(safe-area-inset-bottom))}}
 /* The star count and a passing notice no longer share one spot. */
-#meadow-stars{top:calc(20px + env(safe-area-inset-top))!important}
+@media(max-height:500px){#meadow-stars{top:calc(20px + env(safe-area-inset-top))!important}}
 #ski-tuning{position:fixed;z-index:60;left:12px;top:12px;width:230px;max-height:calc(100dvh - 24px);overflow:auto;padding:12px 14px;border-radius:12px;background:#0f1a2be6;color:#eef4fb;font:12px/1.4 var(--ui-font)}
 #ski-tuning summary{font-weight:650;cursor:pointer;min-height:24px}#ski-tuning label{display:grid;grid-template-columns:1fr auto;margin-top:9px}#ski-tuning input{grid-column:1/-1;width:100%;accent-color:#9cc7f2}#ski-tuning output{font-variant-numeric:tabular-nums}#ski-tuning div{display:flex;gap:8px;margin-top:12px}#ski-tuning button{flex:1;min-height:36px;border-radius:8px;border:1px solid #ffffff3d;background:none;color:inherit;font:inherit}#ski-tuning p{margin:8px 0 0;word-break:break-all}
