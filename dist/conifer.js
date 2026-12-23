@@ -84,7 +84,7 @@ float gap=diffuseColor.a-.5;
 // Fine snow edges only where a pixel can show them; far crowns keep the broad drift.
 float lump=treeNoise(vTreeWorld*${(2.6/scale).toFixed(3)})*.52+.24;if(mip<3.5)lump+=treeNoise(vTreeWorld*${(9/scale).toFixed(3)})*.28-.14;if(mip<1.8)lump+=treeNoise(vTreeWorld*${(31/scale).toFixed(3)})*.2-.1;
 float clump=mip<2.6?treeNoise(vTreeWorld*${(5.2/scale).toFixed(3)}+4.)-.5:0.;lump+=clump*.42;
-treeSnow=needles*${snow.toFixed(2)}*smoothstep(.47,.57,lump*.8+spine*.36+vBough.y*.1-.17)*smoothstep(-.1,.25,(gl_FrontFacing?1.:-1.));
+treeSnow=needles*${snow.toFixed(2)}*smoothstep(.49,.63,lump*.8+spine*.36+vBough.y*.1-.17)*smoothstep(-.1,.25,(gl_FrontFacing?1.:-1.));
 diffuseColor.a=max(diffuseColor.a,treeSnow*smoothstep(.54,.76,spine+lump*.62-.42+gap*.5)*step(.02,vMapUv.y)*step(vMapUv.y,.93));
 // Foliage opens in front of the lens instead of fading as one block.
 {float d=distance(cameraPosition,vTreeWorld);diffuseColor.a*=step(treeHash(vec3(gl_FragCoord.xy,1.)),smoothstep(.6,2.4,d));}
@@ -96,11 +96,12 @@ diffuseColor.rgb*=mix(.30,1.12,vBough.y);diffuseColor.rgb=mix(diffuseColor.rgb,v
   .replace('#include <opaque_fragment>',`${garland?`{float turn=(vTree.y-${garland.base.toFixed(3)})/${garland.rise.toFixed(3)}*${garland.turns.toFixed(3)},a=(atan(vTree.z,vTree.x)-${garland.phase.toFixed(3)})/6.2831853,ring=floor(turn-a+.5)+a,t=clamp(ring/${garland.turns.toFixed(3)},0.,1.);
 float bulb=t*${(garland.count-1).toFixed(1)},near=(bulb-floor(bulb+.5))/${((garland.count-1)/garland.turns).toFixed(3)}*6.2831853,r=mix(${garland.radius[0].toFixed(3)},${garland.radius[1].toFixed(3)},t);
 vec3 gap=vec3((turn-ring)*${(garland.rise/garland.turns).toFixed(3)},near*r,length(vTree.xz)-r);float d2=dot(gap,gap);
-outgoingLight+=diffuseColor.rgb*vec3(1.,.60,.26)*treeGlow*(.34/(d2+.035)*exp(-d2*1.1)+.10);}`:''}
+// Bulbs reach dark needles and the hollow behind them: the crown glows from within, not only on its skin.
+float hollow=1.-vBough.y;outgoingLight+=mix(diffuseColor.rgb,vec3(.25,.17,.07),.34)*vec3(1.,.60,.26)*treeGlow*(.52/(d2+.04)*exp(-d2*.95)+.12+.62*hollow*hollow);}`:''}
 // Snow scatters a little of the lamps and sky through itself.
-outgoingLight+=diffuseColor.rgb*vec3(.02,.028,.042)*treeSnow;
+outgoingLight+=diffuseColor.rgb*vec3(.030,.052,.092)*treeSnow;
 #include <opaque_fragment>`);};
- m.customProgramCacheKey=()=>'spruce-4-'+[snow,sway,scale,JSON.stringify(garland)].join('/');
+ m.customProgramCacheKey=()=>'spruce-5-'+[snow,sway,scale,JSON.stringify(garland)].join('/');
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:m.alphaTest,side:T.DoubleSide});depth.onBeforeCompile=patch;depth.customProgramCacheKey=()=>'spruce-depth-'+[sway,scale].join('/');m.userData.depth=depth;
  return m;
 }

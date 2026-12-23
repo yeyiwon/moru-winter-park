@@ -46,7 +46,7 @@ function buildRyokan(root,m){
  m.cedar.color.set('#aa8c67');m.lightWood.color.set('#cdb58d');m.endgrain.color.set('#5b4736');m.cream.color.set('#ece2cb');m.tatami.color.set('#b1ad87');m.darkStone.color.set('#485550');m.stone.color.set('#92998b');
  m.cedar.roughness=.68;m.lightWood.roughness=.57;m.endgrain.roughness=.7;
  // Furniture footprints from the shared layout darken the floor around and under each piece.
- const contact={floor:room.floor,room:[room.x,room.z,room.rx,room.rz],rects:ryokanFixtures.slice(0,28).flatMap(o=>[room.x+o.x,room.z+o.z,o.rx??o.r*.8,o.rz??o.r*.8])};
+ const contact={tank:true,floor:room.floor,room:[room.x,room.z,room.rx,room.rz],rects:ryokanFixtures.slice(0,28).flatMap(o=>[room.x+o.x,room.z+o.z,o.rx??o.r*.8,o.rz??o.r*.8])};
  for(const material of [m.cedar,m.lightWood,m.endgrain])ryokanFinish(material,'wood',contact);for(const material of [m.darkStone,m.stone])ryokanFinish(material,'stone',contact);ryokanFinish(m.cream,'plaster',contact);ryokanFinish(m.glass,'paper');ryokanFinish(m.lamp,'paper');ryokanFinish(m.tatami,'tatami',contact);
  const windowTime={value:0};
  const b=makeBuilder(root),walls=[],ceil=new T.Group();ceil.name='ryokan-cutaway-ceiling';ceil.userData.keepGroup=true;root.add(ceil);const cb=makeBuilder(ceil);

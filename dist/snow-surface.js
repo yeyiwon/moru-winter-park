@@ -60,7 +60,7 @@ float reach=1.-smoothstep(45.,210.,length(vSnowWorld.xz-vec2(0.,-72.)));
 outgoingLight+=diffuseColor.rgb*festivalLight*reach*snowMask*max(0.,dot(nw,normalize(vec3(.1,.9,-.55))));}
 #include <opaque_fragment>`)
   // Haze hides far terrain; let moonlit slopes still read through it so the mountain keeps its shape.
-  .replace('#include <fog_fragment>','#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.rgb+=snowSky*.6*fogFactor;\n#endif');
+  .replace('#include <fog_fragment>','#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.rgb+=snowSky*'+(alpine?'1.45':'.6')+'*fogFactor;\n#endif');
  };
  material.customProgramCacheKey=()=>'snow-surface-6-'+relief+'-'+glint+'-'+alpine;
  return material;

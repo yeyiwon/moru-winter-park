@@ -13,7 +13,6 @@ import {buildResortScenery} from './resort-scenery.js';
 import {createSnowPaths} from './snow-path.js';
 import {buildParkLamps} from './park-lamps.js';
 import * as THREE from './vendor/three.module.js';
-import {applySnowSurface} from './snow-surface.js';
 import {skiTicketBooth,skiJumps,alpine,alpineHeight,summit as summitLayout,peakSummit,resortRides,ridgeLiftLayout,ridgeLiftPoint,ridgeTransfers,ridgeBase,ridgeSummit,gondolaEntry,gondolaApproach,liftApproach,gondolaPoints,liftLayout,liftPoint,upperLiftLayout,upperLiftPoint,skiRuns,skiRunCenter,skiRunHalfWidth,summitFacilities,summitTransfer,middleTransfer,mountainRest,skiStarts,skiRunouts} from './resort-blueprint.js';
 import {mountainWayfinders,mountainBounds,mountainShelter,skiNetwork} from './mountain-layout.js';
 import {alpineShift} from './resort-layout.js';
@@ -51,8 +50,7 @@ export function* buildAlpineResortSteps(api){
  const mountainTerrain=yield* createMountainTerrainSteps(root);yield;const gondolas=createGondola(root);dynamic.add(gondolas.root);yield;
  function ribbon(points,width,mat,offset=.055){const pos=[],uv=[],idx=[],columns=Math.max(1,Math.ceil(width/.75));for(let i=0;i<points.length;i++){const p=points[i],prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)],dx=next[0]-prev[0],dz=next[2]-prev[2],length=Math.hypot(dx,dz)||1,nx=-dz/length,nz=dx/length;for(let j=0;j<=columns;j++){const side=j/columns-.5,x=p[0]+nx*width*side,z=p[2]+nz*width*side;pos.push(x,alpineHeight(x,z)+offset,z);uv.push(j/columns,i/(points.length-1));if(i<points.length-1&&j<columns){const k=i*(columns+1)+j;idx.push(k,k+1,k+columns+1,k+1,k+columns+2,k+columns+1);}}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return mesh(g,mat,0,0,0,root);}
 
- const kickerSnow=applySnowSurface(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96}),{alpine:true}),dye=new THREE.MeshStandardMaterial({color:'#4f93cf',roughness:.95,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
- // Low-cost groomed kickers use the exact gameplay height, independently of tile LOD.
+  // Low-cost groomed kickers use the exact gameplay height, independently of tile LOD.
  for(const jump of skiJumps){const points=[],indices=[],rows=30,cols=8;
   for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
    const along=-jump.length+i*(jump.length+8)/rows,side=(j/cols-.5)*jump.width;
@@ -60,9 +58,9 @@ export function* buildAlpineResortSteps(api){
    points.push(x,alpineHeight(x,z)+.045,z);if(i<rows&&j<cols){const k=i*(cols+1)+j;indices.push(k,k+cols+1,k+1,k+1,k+cols+1,k+cols+2);}
   }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(points.map((_,i)=>[.86,.91,.94][i%3]),3));geometry.setIndex(indices);geometry.computeVertexNormals();
-  const top=mesh(geometry,kickerSnow,0,0,0,root);top.name=jump.id;top.userData.cameraIgnore=true;
+  const top=mesh(geometry,mountainTerrain.material,0,0,0,root);top.name=jump.id;top.userData.cameraIgnore=true;
   // Shapers spray blue dye across the lip and run-in, so the rider can read the take-off from far up the run.
-  for(const [from,to]of [[-.75,-.2],[-6.4,-6.1],[-11.4,-11.15]]){const line=[],index=[];for(let j=0;j<=12;j++)for(const along of [from,to]){const side=(j/12-.5)*(jump.width-1.6),x=jump.x+Math.sin(jump.yaw)*along+Math.cos(jump.yaw)*side,z=jump.z+Math.cos(jump.yaw)*along-Math.sin(jump.yaw)*side;line.push(x,alpineHeight(x,z)+.07,z);if(j<12&&along===from){const k=j*2;index.push(k,k+1,k+2,k+2,k+1,k+3);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(line,3));g.setIndex(index);g.computeVertexNormals();mesh(g,dye,0,0,0,root).name=jump.id+'-dye';}
+  for(const [from,to]of [[-.75,-.2],[-6.4,-6.1],[-11.4,-11.15]]){const line=[],index=[];for(let j=0;j<=12;j++)for(const along of [from,to]){const side=(j/12-.5)*(jump.width-1.6),x=jump.x+Math.sin(jump.yaw)*along+Math.cos(jump.yaw)*side,z=jump.z+Math.cos(jump.yaw)*along-Math.sin(jump.yaw)*side;line.push(x,alpineHeight(x,z)+.07,z);if(j<12&&along===from){const k=j*2;index.push(k,k+1,k+2,k+2,k+1,k+3);}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(line,3));g.setIndex(index);g.computeVertexNormals();mesh(g,blue,0,0,0,root).name=jump.id+'-dye';}
   // Paired blue poles mark the take-off edges without blocking the bypass.
   for(const side of [-1,1]){const x=jump.x+Math.cos(jump.yaw)*side*(jump.width/2+.4),z=jump.z-Math.sin(jump.yaw)*side*(jump.width/2+.4),y=alpineHeight(x,z);rod([x,y,z],[x,y+1.6,z],.055,blue,root);}
  }

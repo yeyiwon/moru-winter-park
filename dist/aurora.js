@@ -12,15 +12,16 @@ ${noise}
 // Emission of one ground point: thin folded sheets, broken along their length by drifting rays.
 float sheet(vec2 p,out float ray){
  vec2 w=p+vec2(noise(p*.42+vec2(time*.013,3.))-.5,noise(p*.42+vec2(9.,-time*.011))-.5)*2.6;
- float fold=w.y*1.05+sin(w.x*.75+time*.021)*.9+noise(w*1.4+time*.03)*.55,d=abs(fract(fold*.31)-.5)*3.2;
- ray=.45+.75*noise(vec2(w.x*5.5+time*.05,fold*2.))*noise(vec2(w.x*21.-time*.11,3.));
- return exp(-d*d*42.)*smoothstep(.22,.62,noise(p*.33+vec2(-time*.009,21.)));
+ // Tight secondary folds ride the large drapes, so a curtain doubles back on itself instead of lying as a band.
+ float fold=w.y*1.05+sin(w.x*.75+time*.021)*.9+noise(w*1.4+time*.03)*.62+sin(w.x*3.1+w.y*.8-time*.037)*.17,d=abs(fract(fold*.36)-.5)*2.78;
+ float broad=noise(vec2(w.x*4.2+time*.05,fold*2.)),fine=noise(vec2(w.x*19.-time*.11,3.))*.65+noise(vec2(w.x*47.+time*.17,8.))*.35;ray=.26+1.25*smoothstep(.12,.85,broad)*fine*(.55+.9*broad);
+ return (exp(-d*d*150.)*1.25+exp(-d*d*26.)*.30)*smoothstep(.22,.62,noise(p*.33+vec2(-time*.009,21.)));
 }
 void main(){
  float az=(vUv.x-.5)*6.2831853,el=.02+vUv.y*1.5;vec3 d=vec3(sin(az)*cos(el),sin(el),-cos(az)*cos(el));vec3 sum=vec3(0.);float jitter=hash(gl_FragCoord.xy+fract(time*7.31)*53.);
  for(int i=0;i<48;i++){if(i>=steps)break;float k=(float(i)+jitter)/float(steps),h=1.+2.1*k*k;vec2 p=d.xz/(d.y+.055)*h;float ray,e=sheet(p,ray);
   // Oxygen green peaks low and sharp; the thin red and violet above it only show on tall rays.
-  float up=(h-1.)/2.1,reach=mix(.22,.95,ray),body=smoothstep(0.,.035,up)*exp(-up/reach*3.4);
+  float up=(h-1.)/2.1,reach=mix(.22,.95,ray),body=smoothstep(0.,.022,up)*(exp(-up/reach*3.1)+.85*exp(-up*26.));
   vec3 tint=mix(vec3(.10,1.,.42),vec3(.12,.62,.72),smoothstep(.05,.38,up));tint=mix(tint,vec3(.52,.22,.78),smoothstep(.28,.8,up));tint=mix(vec3(.8,.35,.55),tint,smoothstep(.0,.045,up));
   sum+=tint*e*body*ray*(.35+k)*8.5/float(steps);}
  // The display sits in the north and thins overhead and behind, leaving stars to the south.

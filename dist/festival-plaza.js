@@ -12,7 +12,7 @@ export function buildFestivalPlaza(parent){
   dummy.position.set(x,.105,z);dummy.rotation.set(0,(row+col)%3*.06,0);dummy.updateMatrix();pavers.setMatrixAt(count,dummy.matrix);pavers.setColorAt(count,new T.Color(pavingColors[count%3]));count++;
  }
  pavers.count=count;pavers.name='tree-court-park-stones';root.add(pavers);
- const lights=createPlazaUplights(root,Array.from({length:6},(_,i)=>{const a=i*Math.PI/3+Math.PI/6;return{x:Math.sin(a)*12.8,z:Math.cos(a)*12.8,target:[Math.sin(a)*3.2,18,Math.cos(a)*3.2]};}),{name:'tree-court',strength:.13,beamWidth:1,dustCount:84});
+ const lights=createPlazaUplights(root,Array.from({length:6},(_,i)=>{const a=i*Math.PI/3+Math.PI/6;return{x:Math.sin(a)*12.8,z:Math.cos(a)*12.8,target:[Math.sin(a)*3.2,18,Math.cos(a)*3.2]};}),{name:'tree-court',strength:.05,beamWidth:1,dustCount:84});
  mergeFinish(root);return{root,...lights};
 }
 
