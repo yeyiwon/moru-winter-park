@@ -20,7 +20,7 @@
  --ui-fast:140ms;--ui-duration:180ms;--ui-ease:cubic-bezier(.2,.7,.3,1);
  --ui-layer-dock:26;--ui-layer-picker:100;
 }
-#studio,#studio:has(#pane-map:not([hidden])),.glass-panel,#wish-panel.is-composing,#wish-feed[open],#tree-tools,#quick-quiz,#quiz-journal,#museum-puzzle,#learning,#world-experiment,#sound-experiment,.select-options,.menu-panel,.control-help>div,.chat-entry,#emote-panel{
+#studio,.glass-panel,#wish-panel.is-composing,#wish-feed[open],#tree-tools,#quick-quiz,#quiz-journal,#museum-puzzle,#learning,#world-experiment,#sound-experiment,.select-options,.menu-panel,.control-help>div,.chat-entry,#emote-panel{
  /* Local aliases keep legacy controls in the same surface without recoloring
     the logo, night sky, avatar materials, or labels drawn over the world. */
  --ink:var(--ui-ink);--muted:var(--ui-muted);--line:var(--ui-edge);--paper:var(--ui-field);--glass:var(--ui-glass);
@@ -54,8 +54,6 @@
 .select-options{background:var(--ui-glass)}
 .glass-panel .wish-shapes [aria-pressed=true],#tree-tools .tree-palette [aria-pressed=true]{background:var(--ui-selected);border-color:var(--ui-accent)}
 #studio :is(.swatches,.wish-swatches) [aria-pressed=true]{outline-color:var(--ui-accent)}
-#pane-map .map-region>span{background:var(--ui-popover);color:var(--ui-ink);border:1px solid var(--ui-edge);text-shadow:var(--ui-text-shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
-#pane-map .map-controls button{background:var(--ui-field-strong)!important;color:var(--ui-ink);backdrop-filter:none;-webkit-backdrop-filter:none}
 #studio :is([role=tabpanel],.fluff-controls),.glass-panel .panel-scroll,.select-options{scrollbar-color:var(--ui-scrollbar) transparent}
 #studio :is([role=tabpanel],.fluff-controls):hover,.glass-panel .panel-scroll:hover,.select-options:hover{scrollbar-color:rgba(232,245,255,.16) transparent}
 .chat-entry:focus-within{border-color:var(--ui-selected-edge);box-shadow:var(--ui-shadow)}
@@ -153,7 +151,7 @@ body.still *,body.still *::before,body.still *::after{animation-duration:.001ms!
 
 /* Title and category tabs have distinct rows. Frame dimensions stay stable
    across tabs; only the content pane owns scrolling. */
-#studio,#studio:has(#pane-map:not([hidden])){width:min(800px,calc(100vw - 28px));height:min(660px,calc(100dvh - 28px - var(--safe-top,0px) - var(--safe-bottom,0px)));padding:16px 20px;scrollbar-gutter:auto;background:var(--ui-glass)}
+#studio{width:min(800px,calc(100vw - 28px));height:min(660px,calc(100dvh - 28px - var(--safe-top,0px) - var(--safe-bottom,0px)));padding:16px 20px;scrollbar-gutter:auto;background:var(--ui-glass)}
 #studio[open]{grid-template-rows:auto minmax(0,1fr) auto;gap:12px}
 .studio-header{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:44px auto;align-items:center;gap:4px 12px;min-width:0}
 #studio .studio-head{display:contents}
@@ -162,22 +160,18 @@ body.still *,body.still *::before,body.still *::after{animation-duration:.001ms!
 #studio .studio-tabs{grid-column:1/-1;grid-row:2;justify-content:flex-start;gap:4px;padding:0;margin:0;min-width:0}
 #studio .studio-tabs button{flex:0 0 auto;padding:8px 14px;font-size:12px;font-weight:450}
 #studio>[role=tabpanel]{padding-top:0}
-#studio #pane-map:not([hidden]){display:grid;grid-template-rows:minmax(0,1fr);padding:0}
-#studio #pane-map .studio-footnote{display:none}
 #studio .studio-saved{font-size:10px;line-height:1.4;padding:0;opacity:1}
-#studio:has(#pane-map:not([hidden])) .studio-saved{visibility:hidden;height:0;overflow:hidden}
-#pane-map #island-map.coordinate-map{border-radius:12px;background:transparent}
 #studio .fluff-controls .accessories [aria-pressed=true]{background:var(--ui-selected);border-color:var(--ui-selected-edge);box-shadow:none}
 #studio .studio-description:empty{display:none}
 @media(max-width:650px){
- #studio,#studio:has(#pane-map:not([hidden])){width:calc(100vw - 20px);height:calc(100dvh - 24px - var(--safe-top,0px) - var(--safe-bottom,0px));padding:12px}
+ #studio{width:calc(100vw - 20px);height:calc(100dvh - 24px - var(--safe-top,0px) - var(--safe-bottom,0px));padding:12px}
  #studio[open]{gap:10px}.studio-header{grid-template-columns:minmax(0,1fr) 44px;gap:2px 8px}
  #studio .studio-head>button{grid-column:2}.studio-head>span{padding-left:4px;font-size:17px}
  #studio .studio-tabs{grid-column:1/-1;grid-row:2;justify-content:space-between;gap:2px}
  #studio .studio-tabs button{padding:8px;font-size:11px}
 }
 @media(max-height:500px){
- #studio,#studio:has(#pane-map:not([hidden])){height:calc(100dvh - 16px);padding:8px 14px}
+ #studio{height:calc(100dvh - 16px);padding:8px 14px}
  #studio[open]{grid-template-rows:auto minmax(0,1fr);gap:6px}
  .studio-header{grid-template-rows:36px auto;gap:0 8px}
  #studio .studio-head>button{grid-column:2}#studio .studio-tabs{grid-column:1/-1;grid-row:2;justify-content:flex-start}

@@ -8,7 +8,7 @@ export function cancelDialogClose(dialog){
 export function closeDialog(dialog){
  if(!dialog.open||closing.has(dialog))return;
  if(!dialog.animate||matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('still')){dialog.close();return;}
- const motion=dialog.animate(dialog.id==='studio'?[{opacity:1},{opacity:0}]:[{opacity:1,translate:'0 0'},{opacity:0,translate:'0 8px'}],{duration:170,easing:'cubic-bezier(.4,0,1,1)'}),pending={motion};
+ const motion=dialog.animate(['studio','world-map'].includes(dialog.id)?[{opacity:1},{opacity:0}]:[{opacity:1,translate:'0 0'},{opacity:0,translate:'0 8px'}],{duration:170,easing:'cubic-bezier(.4,0,1,1)'}),pending={motion};
  closing.set(dialog,pending);
  motion.finished.catch(()=>{}).then(()=>{if(closing.get(dialog)!==pending)return;closing.delete(dialog);if(dialog.open)dialog.close();});
 }

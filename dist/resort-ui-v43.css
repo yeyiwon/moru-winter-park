@@ -185,7 +185,7 @@ body.chat-typing :is(#place-card,#ride-hud,#emote-panel){visibility:hidden!impor
 
 /* Notices alone use a darker translucent lens for legibility over bright snow. */
 /* Small live notices keep glass colour/highlights without repeatedly filtering the WebGL canvas. */
-:is(#tree-status,#firework-notice,#world-notice),#pane-map .map-region>span{background:rgba(24,35,54,.7);color:#fff8ef;border:1px solid rgba(231,240,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 24px rgba(8,17,32,.16);backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:0 1px 2px #08112066}
+:is(#tree-status,#firework-notice,#world-notice){background:rgba(24,35,54,.7);color:#fff8ef;border:1px solid rgba(231,240,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 24px rgba(8,17,32,.16);backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:0 1px 2px #08112066}
 #firework-notice .firework-notice-countdown{color:#f2deac}
 #chat-form .chat-entry{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:2px;padding:2px 12px}
 #chat-form #chat-input{padding-inline-start:8px}

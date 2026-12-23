@@ -34,8 +34,8 @@ button,input,select,textarea{font-family:var(--ui-font)}
 @keyframes basic-loading{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#world-loading .loading-spinner{animation:none}#world-loading{transition:none}}
 /* The same frame stays in place when moving between map, wardrobe and settings. */
-#studio,#studio:has(#pane-map:not([hidden])),.glass-panel{color:var(--ui-ink);background:var(--ui-glass);border:1px solid var(--ui-edge);border-radius:28px;box-shadow:inset 0 1px #ffffff29,0 24px 90px #03132955;backdrop-filter:blur(30px) saturate(1.3);-webkit-backdrop-filter:blur(30px) saturate(1.3)}
-#studio,#studio:has(#pane-map:not([hidden])){width:min(760px,calc(100vw - 32px));height:min(700px,calc(100dvh - 32px - var(--safe-top,0px) - var(--safe-bottom,0px)));max-height:none;padding:22px 26px;overflow:hidden;scrollbar-gutter:stable}
+#studio,.glass-panel{color:var(--ui-ink);background:var(--ui-glass);border:1px solid var(--ui-edge);border-radius:28px;box-shadow:inset 0 1px #ffffff29,0 24px 90px #03132955;backdrop-filter:blur(30px) saturate(1.3);-webkit-backdrop-filter:blur(30px) saturate(1.3)}
+#studio{width:min(760px,calc(100vw - 32px));height:min(700px,calc(100dvh - 32px - var(--safe-top,0px) - var(--safe-bottom,0px)));max-height:none;padding:22px 26px;overflow:hidden;scrollbar-gutter:stable}
 #studio[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:14px}
 #studio .studio-head{position:static;margin:0;padding:0;min-height:38px;display:flex;align-items:center;justify-content:space-between}
 .studio-head>span{font-size:14px;font-weight:550;letter-spacing:0;text-shadow:none}.studio-head:before{display:none}
@@ -89,14 +89,10 @@ button[aria-label$='닫기']:hover{background:#d7f1ff12!important}button[aria-la
 #tree-tools .tree-palette [data-kind]{grid-row:auto;width:100%;height:44px;min-height:44px;border-radius:13px;border:1px solid #e1f4ff20;background:#daf1ff05;color:#e5f6fc}
 #tree-tools .tree-palette [aria-pressed=true]{border-color:#d2ffe260;background:#d3f3ef20;box-shadow:none}#tree-tools .tree-palette svg{width:23px;height:23px}.tree-swatches{padding:6px;gap:12px}.tree-custom-color{font-size:0}.tree-custom-color input{width:34px;height:34px;padding:0}.tree-footer{gap:6px}.tree-footer button{background:#d9f3ff0b;border-color:#e1f4ff2e;border-radius:12px;color:#e9f8ff;min-height:40px;padding:8px 12px}.tree-footer [data-add]{background:#c3eddf26;border-color:#d2f7e563}#tree-tools p{font-size:10px!important;color:#c5dce6;text-shadow:none}
 /* An illuminated atlas, with transparent labels above the actual terrain. */
-#studio #pane-map{padding:0;overflow:hidden;display:flex;flex-direction:column;gap:8px}#studio #pane-map[hidden]{display:none}
-#pane-map #island-map.coordinate-map{background:linear-gradient(150deg,#8dd6d00a,#b2b4e810);border:1px solid #d3efff29;border-radius:22px;min-height:0;height:auto;overflow:hidden}
-.map-region{width:110px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;border:1px solid #dcf6f969;border-radius:15px;background:linear-gradient(120deg,#b7e4ee20,#b4b7de14);box-shadow:0 3px 16px #04182633,inset 0 1px #fff2;color:#edfaff;backdrop-filter:blur(16px);font:500 11px/1.3 var(--ui-font);text-shadow:0 1px 5px #10233399}
-.map-region svg{width:18px;height:18px;stroke-width:1.3;flex:none;color:#e3f6ef}.map-region:hover,.map-region:focus-visible{background:#a8e8df35;border-color:#e2fff3;outline:0;box-shadow:0 0 0 3px #bcefe022}.map-controls button{background:#c4e7ff0c;border-color:#e2f5ff3b;box-shadow:inset 0 1px #fff2;color:#e4f4fa;backdrop-filter:blur(16px)}#pane-map .studio-footnote{font-size:10px;opacity:.5;padding:0 4px;margin:0}
 #place-actions button,#stop-ride{background:linear-gradient(120deg,#d7f4ff1c,#d8ecde12);border:1px solid #e4f6ff42;box-shadow:inset 0 1px #fff2;backdrop-filter:blur(18px);border-radius:22px;color:#f5fbff}#place-actions kbd{background:#d4f4ff12;border-color:#e2f5ff35}
 .jump-symbol{width:28px!important;height:28px!important;stroke-width:1.6!important;stroke-linecap:round}.touch-actions button{background:#d5f4ff12;border:1px solid #e3f5ff35;box-shadow:inset 0 1px #fff2}
-@media(max-width:650px){.brand-word{font-size:13px}.brand-mark{width:20px;height:20px}.brand{gap:7px}#studio,#studio:has(#pane-map:not([hidden])){width:calc(100vw - 20px);height:calc(100dvh - 24px - var(--safe-top,0px) - var(--safe-bottom,0px));padding:14px 16px;border-radius:24px}#studio[open]{gap:9px}.studio-tabs button{padding:7px 8px;font-size:11px}#studio #pane-fluff:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(160px,35%) minmax(0,1fr);gap:10px}.fluff-stage{min-height:0}.preview-hint{margin:0 0 6px}#fluff-preview{min-height:130px;max-height:none}.fluff-controls{max-height:none;padding-right:4px}.fluff-controls .accessories{grid-template-columns:repeat(3,minmax(0,1fr))}.glass-panel{padding:16px 18px;border-radius:24px}.weather-settings{grid-template-columns:minmax(0,1fr) minmax(125px,48%);gap:14px 10px}.select-trigger{font-size:12px;min-height:44px;padding:10px!important}.wish-shapes{gap:5px}.wish-swatches{gap:11px}.wish-swatches button{width:28px;height:28px;min-width:28px;min-height:28px!important}.wish-swatches [aria-pressed=true]:after{left:10px;top:6px}#tree-tools{bottom:calc(12px + var(--safe-bottom,0px));padding:12px!important}.tree-swatches{gap:10px}.tree-footer button{padding:8px 9px;font-size:10px}.tree-custom-color{display:flex;flex:none}.tree-tools-head{height:30px}.tree-palette{gap:3px}}
-@media(max-height:500px){#studio,#studio:has(#pane-map:not([hidden])){height:calc(100dvh - 16px);padding:9px 16px}#studio[open]{gap:4px}.studio-head{min-height:32px!important}.studio-tabs button{min-height:32px}.studio-saved{display:none}#studio[open]{grid-template-rows:auto auto minmax(0,1fr)}#studio #pane-fluff:not([hidden]){grid-template-columns:35% minmax(0,1fr);grid-template-rows:minmax(0,1fr)}#tree-tools{left:12px;bottom:12px;transform:none;width:370px;max-height:calc(100dvh - 24px)!important;overflow:auto}.tree-tools-head{height:28px}#tree-tools .tree-palette{grid-template-rows:repeat(2,34px);min-height:73px}#tree-tools .tree-palette [data-kind]{height:34px;min-height:34px}.map-controls{flex-direction:row}}
+@media(max-width:650px){.brand-word{font-size:13px}.brand-mark{width:20px;height:20px}.brand{gap:7px}#studio{width:calc(100vw - 20px);height:calc(100dvh - 24px - var(--safe-top,0px) - var(--safe-bottom,0px));padding:14px 16px;border-radius:24px}#studio[open]{gap:9px}.studio-tabs button{padding:7px 8px;font-size:11px}#studio #pane-fluff:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(160px,35%) minmax(0,1fr);gap:10px}.fluff-stage{min-height:0}.preview-hint{margin:0 0 6px}#fluff-preview{min-height:130px;max-height:none}.fluff-controls{max-height:none;padding-right:4px}.fluff-controls .accessories{grid-template-columns:repeat(3,minmax(0,1fr))}.glass-panel{padding:16px 18px;border-radius:24px}.weather-settings{grid-template-columns:minmax(0,1fr) minmax(125px,48%);gap:14px 10px}.select-trigger{font-size:12px;min-height:44px;padding:10px!important}.wish-shapes{gap:5px}.wish-swatches{gap:11px}.wish-swatches button{width:28px;height:28px;min-width:28px;min-height:28px!important}.wish-swatches [aria-pressed=true]:after{left:10px;top:6px}#tree-tools{bottom:calc(12px + var(--safe-bottom,0px));padding:12px!important}.tree-swatches{gap:10px}.tree-footer button{padding:8px 9px;font-size:10px}.tree-custom-color{display:flex;flex:none}.tree-tools-head{height:30px}.tree-palette{gap:3px}}
+@media(max-height:500px){#studio{height:calc(100dvh - 16px);padding:9px 16px}#studio[open]{gap:4px}.studio-head{min-height:32px!important}.studio-tabs button{min-height:32px}.studio-saved{display:none}#studio[open]{grid-template-rows:auto auto minmax(0,1fr)}#studio #pane-fluff:not([hidden]){grid-template-columns:35% minmax(0,1fr);grid-template-rows:minmax(0,1fr)}#tree-tools{left:12px;bottom:12px;transform:none;width:370px;max-height:calc(100dvh - 24px)!important;overflow:auto}.tree-tools-head{height:28px}#tree-tools .tree-palette{grid-template-rows:repeat(2,34px);min-height:73px}#tree-tools .tree-palette [data-kind]{height:34px;min-height:34px}}
 @media(prefers-reduced-motion:reduce){.select-options{animation:none}.select-trigger svg,summary:after{transition:none}}
 
 body.studio-open #tree-tools{visibility:hidden;pointer-events:none}
@@ -110,8 +106,6 @@ body.studio-open #tree-tools{visibility:hidden;pointer-events:none}
 #studio .music-player .glass-select{width:100%;min-width:0}
 #studio .music-player .select-trigger{display:flex;justify-content:space-between;width:100%;min-width:0;height:48px;min-height:48px;padding:11px 14px!important;font-size:14px;border-radius:12px;box-shadow:none}
 #studio .select-trigger{box-shadow:none}
-#pane-map .map-region{border:0;border-radius:8px;background:#172d3a55;box-shadow:none;backdrop-filter:blur(8px);min-height:44px;font-weight:500;font-size:12px}
-#pane-map .map-region:hover,#pane-map .map-region:focus-visible{background:#8edbc130;box-shadow:none;outline:1px solid #e4ffef66}
 /* Four separate thumb targets: run/chat above emotes/jump, away from the left stick. */
 .touch-actions #run-button{position:absolute;right:76px;bottom:78px;width:52px;height:52px;border-radius:50%;box-shadow:none}
 .touch-actions #run-button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -165,7 +159,6 @@ body.emote-open .touch-actions,body.emote-open #joystick{pointer-events:none;opa
 .wish-message textarea{min-width:0;width:100%;resize:vertical;max-height:240px}.wish-privacy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wish-privacy label{margin:0!important}.wish-privacy legend{margin-bottom:8px}#wish-form output[role=status]:empty{display:none}
 .wish-card{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px 12px;align-items:start;min-width:0}.wish-card>small{font-size:11px;line-height:1.6;overflow-wrap:anywhere}.wish-card>p{line-height:1.75;min-width:0}.wish-card>div{display:flex;flex-wrap:wrap;gap:8px}.wish-card-icon{display:grid;place-items:center;min-height:32px}.wish-card button{min-height:44px;margin:0}
 #tree-tools{max-height:min(460px,65dvh)!important;overflow:auto;overscroll-behavior:contain}#tree-tools .tree-tools-head{display:flex;justify-content:space-between;align-items:center;min-height:36px;height:auto}.tree-footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tree-footer button{flex:1;min-width:44px;min-height:44px;white-space:nowrap}#tree-tools p{margin:0;line-height:1.5;min-height:15px}
-#pane-map .map-region{background:linear-gradient(125deg,#d5f6ff24,#c0f2df12);border:1px solid #dcf6f950;border-radius:12px;box-shadow:none;color:#f0fbff}
 @media(max-width:380px){:root{--choice-gap:6px}.wish-shapes,#tree-tools .tree-palette{grid-template-columns:repeat(4,minmax(0,1fr))}.fluff-controls .accessories button{font-size:10px}.glass-panel{padding:16px}}
 @media(max-height:500px){.glass-panel[open]{max-height:calc(var(--dialog-viewport,100dvh) - 16px);gap:8px}.wish-compose-head{grid-template-columns:44px minmax(0,1fr)}.wish-preview{width:44px;height:44px}#tree-tools{max-height:calc(100dvh - 24px)!important}}
 /* A transparent hit target, not a panel: shared by every completed activity. */
@@ -179,12 +172,6 @@ body.emote-open .touch-actions,body.emote-open #joystick{pointer-events:none;opa
 
 #world-notice{position:fixed;z-index:4;top:calc(76px + var(--safe-top));left:50%;transform:translateX(-50%);max-width:min(520px,calc(100vw - 40px));font:400 12px/1.6 var(--ui-font);padding:10px 16px;background:var(--ui-glass);backdrop-filter:blur(16px);border-radius:14px;color:var(--ui-ink);text-align:center;pointer-events:none}
 #world-notice[hidden]{display:none}
-#pane-map .map-region{width:46px;height:46px;min-height:46px;padding:7px;border:0;border-radius:50%;background:radial-gradient(ellipse,#173649b3,#17364922);box-shadow:none;backdrop-filter:none;color:#f6ecd2;overflow:visible}
-#pane-map .map-region svg{width:32px;height:32px;fill:#b5d7e626;stroke:#fff0cb;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #07192c);transition:transform .18s,filter .18s}
-#pane-map .map-region>span{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);visibility:hidden;opacity:0;pointer-events:none;white-space:nowrap;background:#112839db;backdrop-filter:blur(10px);border-radius:10px;padding:8px 10px;font-size:11px;font-weight:400;transition:opacity .16s}
-#pane-map .map-region:hover,#pane-map .map-region:focus-visible,#pane-map .map-region[aria-pressed=true]{background:#c8ecf51c;outline:0}
-#pane-map .map-region:hover svg,#pane-map .map-region:focus-visible svg,#pane-map .map-region[aria-pressed=true] svg{transform:scale(1.08);filter:drop-shadow(0 0 5px #e4d7a97a)}
-#pane-map .map-region:hover>span,#pane-map .map-region:focus-visible>span,#pane-map .map-region[aria-pressed=true]>span{visibility:visible;opacity:1}
 #admin-panel fieldset{border:0;padding:0;display:grid;gap:10px}#admin-panel legend{padding:0 0 10px;font-size:12px}#admin-panel [data-operations-status] small{display:block;line-height:1.7}
 #museum-puzzle{width:min(430px,calc(100vw - 32px));padding:22px;border-radius:24px;margin:auto}
 #museum-puzzle p{font-size:12px;line-height:1.7;color:var(--ui-muted)}.orbit-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
@@ -208,15 +195,6 @@ body.tree-decorating #joystick,body.tree-decorating #jump-button,body.tree-decor
 @media(max-height:500px){#tree-tools{left:50%;width:min(660px,calc(100vw - 36px));bottom:8px;max-height:170px!important}#tree-tools .tree-palette [data-kind]{height:44px;min-height:44px;grid-template-rows:22px 12px;padding:2px}#tree-tools .tree-tools-head{min-height:22px}#tree-tools .tree-footer button{min-height:32px}#wish-panel.is-composing{max-height:calc(var(--dialog-viewport,100dvh) - 20px)}}
 
 /* The map shares the settings glass; the cached atlas supplies the landscape. */
-#studio #pane-map:not([hidden]){padding:0;overflow:hidden;scrollbar-gutter:auto}
-#pane-map #island-map.coordinate-map{background:transparent;border:0;border-radius:18px;box-shadow:none;min-height:0;width:100%;height:100%;margin:0}
-#island-map canvas{display:block;width:100%;height:100%}
-#pane-map .map-region{width:48px;height:48px;min-height:48px;padding:2px;border:0;border-radius:50%;background:transparent;box-shadow:none;backdrop-filter:none;color:var(--ui-ink)}
-#pane-map .map-region svg{width:44px;height:44px;fill:none;stroke:none;filter:drop-shadow(0 2px 4px #153e6b99) drop-shadow(0 0 5px #a9e8ff38)}
-#pane-map .map-region:hover,#pane-map .map-region:focus-visible,#pane-map .map-region[aria-pressed=true]{background:radial-gradient(ellipse,#c2f5ff29,transparent 72%);outline:0;box-shadow:none}
-#pane-map .map-region:hover svg,#pane-map .map-region:focus-visible svg,#pane-map .map-region[aria-pressed=true] svg{transform:translateY(-2px) scale(1.08);filter:drop-shadow(0 0 7px #c3efff88)}
-#pane-map .map-region>span{background:var(--ui-glass);border:1px solid var(--ui-edge);color:var(--ui-ink);text-shadow:0 1px 6px #14385a;backdrop-filter:blur(18px)}
-.map-controls{top:10px;right:10px;gap:4px}.map-controls button{width:36px;height:36px;min-height:36px;border:0!important;background:#c6e9ff0c!important;box-shadow:none!important;border-radius:10px;color:var(--ui-ink)}
 
 #pane-social #room-share{display:grid;gap:14px;margin-top:6px}#pane-social #room-share[hidden]{display:none}#pane-social #social-room{margin:0;line-height:1.6;font-size:15px;font-weight:550}#pane-social #copy-result{min-height:18px;line-height:1.5;margin:0}#pane-social .section-intro h2{margin-bottom:12px}#pane-social #invite-description{margin:0 0 8px;line-height:1.7}#pane-social #social-status{padding-top:6px}
 
@@ -238,8 +216,6 @@ button[aria-label$='닫기']:focus-visible,.studio-head>button:focus-visible{out
 @keyframes settings-appear{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#studio{animation:none}}
 
-#pane-map .map-region svg{width:34px;height:34px;filter:drop-shadow(0 1px 3px #173f5255)}#pane-map .map-region svg .accent{fill:#b3d7e7;stroke:none}
-
 /* A public wish feed can stay open while the player explores or decorates. */
 #wish-feed[open]{position:fixed;inset:86px 18px auto auto;margin:0;width:min(340px,calc(100vw - 28px));max-height:calc(100dvh - 360px);padding:18px;background:var(--ui-glass);z-index:26}#wish-feed .wish-card{padding:14px 0}#wish-feed .panel-heading h2{font-size:15px}
 .map-landmark-icon{color:#f3f8ee}.map-landmark-icon .accent{fill:none;stroke:#f5dba4}
@@ -247,8 +223,6 @@ button[aria-label$='닫기']:focus-visible,.studio-head>button:focus-visible{out
 @media(max-height:520px){#wish-feed[open]{inset:55px 10px auto auto;max-height:calc(100dvh - 80px);width:270px}}
 
 /* Keep place names inside the map when selecting an island near either edge. */
-#pane-map .map-region[data-label-align=left]>span{left:0;transform:none}
-#pane-map .map-region[data-label-align=right]>span{left:auto;right:0;transform:none}
 
 .touch-actions #bubble-hold{position:absolute;right:76px;bottom:8px;width:52px;height:52px;border-radius:50%;touch-action:none;box-shadow:none}
 .touch-actions #bubble-hold svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
@@ -256,9 +230,3 @@ button[aria-label$='닫기']:focus-visible,.studio-head>button:focus-visible{out
 body.tree-decorating #bubble-hold{visibility:hidden;pointer-events:none}
 
 /* Coloured landmarks float directly on the atlas; hover does not reverse their palette. */
-#pane-map .map-region,#pane-map .map-region:is(:hover,:focus-visible,[aria-pressed=true]){background:transparent;border:0;border-radius:0;box-shadow:none;outline:none;backdrop-filter:none;text-shadow:none}
-#pane-map .map-region svg{width:40px;height:40px;filter:drop-shadow(0 1px 1px #ffffffb0) drop-shadow(0 2px 3px #10233866)}
-#pane-map .map-region:is(:hover,:focus-visible,[aria-pressed=true]){z-index:6}
-#pane-map .map-region:is(:hover,:focus-visible,[aria-pressed=true]) svg{transform:scale(1.08);filter:drop-shadow(0 1px 1px #ffffff) drop-shadow(0 2px 4px #13294899)}
-#pane-map .map-region>span{background:var(--ui-glass);color:var(--ui-ink);border:0;white-space:normal;width:max-content;max-width:min(220px,var(--map-label-width,220px));padding:7px 10px;line-height:1.45;text-shadow:0 1px 3px #142c4a;pointer-events:none}
-#pane-map .map-region[data-label-side=below]>span{top:calc(100% + 4px);bottom:auto}

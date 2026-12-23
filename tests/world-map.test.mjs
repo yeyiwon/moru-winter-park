@@ -1,34 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
-import {createWorldMap,mapOverview,mapDefaultView,mapFacilities,mapLabelPositions,projectMap,unprojectMap} from '../dist/world-map.js';
+import {createWorldMap,mapFacilities,projectMap,quietLabels,tripText} from '../dist/world-map.js';
+import {mapSpace,mapRoute} from '../dist/map-space.js';
+import {worldAtlas} from '../dist/map-atlas.js';
+import {alpineHeight} from '../dist/resort-layout.js';
 import {canStandAt} from '../dist/movement.js';
-
+const place=id=>mapFacilities.find(p=>p.id===id);
+function mount(t,{calm=true}={}){
+ const dom=new JSDOM('<dialog id="map"></dialog>');t.after(()=>dom.window.close());const w=dom.window,d=w.document;w.matchMedia=()=>({matches:calm});w.labPlayerState={x:0,y:.9,z:24,yaw:0};
+ Object.assign(globalThis,{window:w,document:d,matchMedia:w.matchMedia,requestAnimationFrame:()=>1,cancelAnimationFrame(){},devicePixelRatio:1});
+ w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:(o,k)=>o[k]||(()=>{})});
+ const root=d.querySelector('#map');Object.defineProperties(root,{clientWidth:{value:844},clientHeight:{value:390}});root.getBoundingClientRect=()=>({left:0,top:0,width:844,height:390});
+ const trips=[],map=createWorldMap(root,{onTravel:id=>trips.push(id)});map.show();return{w,root,map,trips};
+}
 test('five districts plus every lift and gondola station have safe map arrivals',()=>{
  assert.deepEqual(mapFacilities.map(p=>p.id).sort(),['onsen','park','quiz','ski','ski-forest','ski-gondola-base','ski-middle','ski-peak','ski-ridge-base','ski-ridge-top','ski-right-base','tree']);
  for(const p of mapFacilities)assert.ok(canStandAt(p.x,p.z),p.id);
 });
-test('mobile region labels remain separate while markers preserve real coordinates',()=>{
- for(const [width,height]of [[300,260],[300,350],[334,460],[560,200],[760,510]]){
-  const view={...mapOverview},positions=mapLabelPositions(mapFacilities,view,width,height);assert.equal(positions.length,12);
-  for(const p of positions){assert.ok(p.x>=24&&p.x<=width-24&&p.y>=29&&p.y<=height-35);const facility=mapFacilities.find(q=>q.id===p.id),original=facility.mapAnchor||facility,back=unprojectMap(p.anchor,view,width,height);if(!original.y)assert.ok(Math.hypot(back.x-original.x,back.z-original.z)<1e-8);else assert.ok(p.anchor.y<projectMap({...original,y:0},view,width,height).y);}
-  for(let i=0;i<positions.length;i++)for(let j=0;j<i;j++)assert.ok(Math.abs(positions[i].x-positions[j].x)>=46||Math.abs(positions[i].y-positions[j].y)>=46,`${width}: ${positions[i].id}/${positions[j].id}`);
- }
+test('the map keeps the village plan, and folds the mountain without tearing or reordering it',()=>{
+ assert.deepEqual(mapSpace(-77,3,57),[-77,3,57]);const a=mapSpace(50,20,-44.99),b=mapSpace(50,20,-45.01);assert.ok(Math.hypot(...a.map((n,i)=>n-b[i]))<.1);
+ for(let z=-60;z>-1950;z-=30){assert.ok(mapSpace(0,0,z-30)[2]<mapSpace(0,0,z)[2]);assert.ok(mapSpace(10,0,z)[0]>mapSpace(-10,0,z)[0]);}
+ for(const p of mapFacilities){const q=projectMap(p);assert.ok(q.x>0&&q.x<worldAtlas.width&&q.y>0&&q.y<worldAtlas.height,p.id);}
 });
-test('one region tap travels immediately, dragging does not; no destination select exists',t=>{
- const dom=new JSDOM('<div id="map"></div>');t.after(()=>dom.window.close());const w=dom.window,d=w.document;
- Object.assign(globalThis,{window:w,document:d,requestAnimationFrame:fn=>fn(),devicePixelRatio:1});
- const gradient={addColorStop(){}};const context=new Proxy({measureText:s=>({width:s.length*6}),createRadialGradient:()=>gradient,createLinearGradient:()=>gradient},{get:(o,k)=>o[k]||(()=>{})});
- w.HTMLCanvasElement.prototype.getContext=()=>context;w.HTMLCanvasElement.prototype.getBoundingClientRect=()=>({left:0,top:0,width:334,height:460});
- const trips=[],root=d.querySelector('#map'),map=createWorldMap(root,id=>trips.push(id));map.resize();assert.equal(root.querySelector('select'),null);assert.equal(root.querySelectorAll('[data-region]').length,12);
- root.querySelector('[data-region=onsen]').click();assert.deepEqual(trips,['onsen']);
- const canvas=root.querySelector('canvas'),p=projectMap(mapFacilities.find(p=>p.id==='ski').mapAnchor,{...mapDefaultView},334,460),event=(x,y)=>({pointerId:1,clientX:x,clientY:y,preventDefault(){},stopPropagation(){}});
- canvas.onpointerdown(event(p.x,p.y));canvas.onpointerup(event(p.x,p.y));assert.equal(trips.at(-1),'ski');
- const before=trips.length;canvas.onpointerdown(event(p.x,p.y));canvas.onpointermove(event(p.x+55,p.y+12));canvas.onpointerup(event(p.x+55,p.y+12));assert.equal(trips.length,before);
+test('routes follow walkways and real rides, and lifts never carry anyone down',()=>{
+ const up=mapRoute(place('park'),place('ski-peak')),down=mapRoute(place('ski-forest'),place('park'));
+ assert.deepEqual(up.legs.map(l=>l.kind),['walk','gondola']);assert.match(tripText(up).legs,/^걸어서 [\d,]+ m, 곤돌라 [\d,]+ m$/);
+ assert.ok(!down.legs.some(l=>l.kind==='lift'));assert.ok(down.legs.some(l=>l.kind==='ski'));
+ for(const from of mapFacilities)for(const to of mapFacilities)if(from!==to){const r=mapRoute(from,to);assert.ok(r,from.id+'→'+to.id);let end=[from.x,from.y||0,from.z];for(const l of r.legs){assert.ok(Math.hypot(...l.points[0].map((n,i)=>n-end[i]))<1.5,from.id+'→'+to.id);end=l.points.at(-1);if(l.kind==='walk')for(const p of l.points)if(p[2]<-60)assert.ok(Math.abs(p[1]-alpineHeight(p[0],p[2]))<4);}}
 });
-
-test('touch selection travels directly without a second confirmation',t=>{
- const dom=new JSDOM('<div id="map"></div>');t.after(()=>dom.window.close());const w=dom.window,d=w.document;w.matchMedia=()=>({matches:true});Object.assign(globalThis,{window:w,document:d,requestAnimationFrame:fn=>fn(),devicePixelRatio:1});
- const gradient={addColorStop(){}};const context=new Proxy({measureText:s=>({width:s.length*6}),createRadialGradient:()=>gradient,createLinearGradient:()=>gradient},{get:(o,k)=>o[k]||(()=>{})});w.HTMLCanvasElement.prototype.getContext=()=>context;w.HTMLCanvasElement.prototype.getBoundingClientRect=()=>({left:0,top:0,width:334,height:460});
- const trips=[],root=d.querySelector('#map'),map=createWorldMap(root,id=>trips.push(id));map.resize();const marker=root.querySelector('[data-region=onsen]');marker.onpointerdown({pointerType:'touch',stopPropagation(){}});marker.dispatchEvent(new w.MouseEvent('click',{detail:1,bubbles:true}));assert.deepEqual(trips,['onsen']);assert.equal(root.querySelector('.map-travel-confirm'),null);
+test('choosing a place shows its route; only the button travels',t=>{
+ const {root,map,trips}=mount(t);assert.equal(root.querySelectorAll('.wm-row').length,12);
+ root.querySelector('.wm-name[data-place=onsen]').click();assert.equal(map.chosen,'onsen');assert.deepEqual(trips,[]);assert.ok(map.route.length>50);
+ const row=root.querySelector('.wm-row[data-place=onsen]'),trip=row.nextElementSibling;assert.equal(row.getAttribute('aria-expanded'),'true');assert.equal(trip.hidden,false);assert.match(trip.textContent,/걸어서 \d+ m약 /);trip.querySelector('button').click();assert.deepEqual(trips,['onsen']);
+ row.click();assert.equal(map.chosen,null);assert.equal(trip.hidden,true);
 });
+test('dragging and pinching move the map without choosing anything, inside its bounds',t=>{
+ const {w,root,map}=mount(t),ink=root.querySelector('.wm-ink'),send=(type,id,x,y)=>{const e=new w.MouseEvent(type,{clientX:x,clientY:y,bubbles:true,button:0});Object.defineProperty(e,'pointerId',{value:id});ink.dispatchEvent(e);};
+ send('pointerdown',1,400,200);send('pointerdown',2,500,200);send('pointermove',1,350,200);send('pointermove',2,560,200);assert.ok(map.view.zoom>1.9&&map.view.zoom<2.3);send('pointerup',1,350,200);send('pointerup',2,560,200);
+ const before=map.view;send('pointerdown',1,400,200);send('pointermove',1,340,200);send('pointerup',1,340,200);assert.ok(map.view.x>before.x);assert.equal(map.chosen,null);
+ send('pointerdown',1,400,200);send('pointermove',1,-9000,200);send('pointerup',1,-9000,200);assert.ok(map.view.x<=worldAtlas.content.right);
+});
+test('names yield by importance, never the first',()=>{assert.deepEqual([...quietLabels([{id:'a',x:0,y:0,w:50,h:20},{id:'b',x:30,y:5,w:50,h:20},{id:'c',x:60,y:5,w:50,h:20}])],['b']);});

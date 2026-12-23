@@ -30,11 +30,11 @@ function update(persist=true){
 }
 const customization=createCustomizationUI(appearance,look=>{Object.assign(appearance,look);if(winterSnapshot!==null)winterSnapshot=look.accessory;update();});
 function selectTab(id){const names={map:['MAP','지도'],activities:['ACTIVITIES','활동'],light:['DISPLAY & WEATHER','화면·날씨'],fluff:['CUSTOMIZE','커스터마이징'],audio:['SOUND','소리'],social:['ADMIN','관리']};document.querySelector('#studio-section-en').textContent=names[id][0];document.querySelector('#studio-section-name').textContent=names[id][1];for(const b of tabs){const active=b.dataset.studio===id;b.setAttribute('aria-selected',active);b.tabIndex=active?0:-1;document.getElementById('pane-'+b.dataset.studio).hidden=!active;}tabs.find(button=>button.dataset.studio===id)?.scrollIntoView?.({block:'nearest',inline:'nearest'});if(id==='fluff')customization.open();else customization.close();window.labPreviewVisible=studio.open&&id==='fluff';window.dispatchEvent(new Event('lab:preview'));window.dispatchEvent(new CustomEvent('lab:settings-tab',{detail:id}));}
-function openStudio(tab){preparePanelOpen(studio);if(!studio.open)studio.showModal();syncPanelState();selectTab(tab);window.labSound?.('open');}
+function openStudio(tab){if(tab==='map')return openMap();preparePanelOpen(studio);if(!studio.open)studio.showModal();syncPanelState();selectTab(tab);window.labSound?.('open');}
 function closeStudio(){if(document.body.classList.contains('invite-gate'))return;closeDialog(studio);}
 window.openWinterSettings=openStudio;document.getElementById('hud-map').onclick=()=>openStudio('map');document.getElementById('open-settings').onclick=()=>openStudio('light');document.getElementById('close-studio').onclick=closeStudio;
 studio.addEventListener('close',()=>{if(studio.open)return;syncPanelState();customization.close();window.labPreviewVisible=false;window.dispatchEvent(new Event('lab:preview'));if(!document.querySelector('dialog[open]'))document.querySelector('#open-settings').focus({preventScroll:true});window.dispatchEvent(new Event('lab:close'));window.labSound?.('close');});
-studio.addEventListener('click',e=>{if(e.target===studio){const r=studio.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeStudio();}const b=e.target.closest('button');if(!b)return;if(b.dataset.studio){selectTab(b.dataset.studio);window.labSound?.('select');}if(b.dataset.light){appearance.light=b.dataset.light;update();window.labSound?.('select');}});
+studio.addEventListener('click',e=>{if(e.target===studio){const r=studio.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeStudio();}const b=e.target.closest('button');if(!b)return;if(b.dataset.studio==='map'){openMap();return;}if(b.dataset.studio){selectTab(b.dataset.studio);window.labSound?.('select');}if(b.dataset.light){appearance.light=b.dataset.light;update();window.labSound?.('select');}});
 studio.querySelector('[role=tablist]').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const available=tabs.filter(b=>!b.hidden),current=available.indexOf(document.activeElement),index=e.key==='Home'?0:e.key==='End'?available.length-1:(current+(e.key==='ArrowRight'?1:-1)+available.length)%available.length;selectTab(available[index].dataset.studio);available[index].focus();});
 for(const [id,key] of [['light-color','light'],['light-level','brightness']]){
  const input=document.getElementById(id),apply=e=>{const value=key==='light'?e.target.value:Number(e.target.value);if(appearance[key]===value)return;appearance[key]=value;update();};
@@ -42,10 +42,15 @@ for(const [id,key] of [['light-color','light'],['light-level','brightness']]){
  input.addEventListener('input',apply);input.addEventListener('change',apply);
 }
 
-createWorldMap(document.getElementById('island-map'),id=>{closeStudio();const place=mapFacilities.find(p=>p.id===id);if(place?.travelId){window.travelToPlace?.(place.travelId,false);return;}const region=place?.region;window.travelToIsland?.({park:'park',ski:'alpine',spa:'spa',tree:'wish',museum:'philosophy'}[region]);});
+const mapDialog=document.getElementById('world-map');
+const worldMap=createWorldMap(mapDialog,{onClose:()=>closeDialog(mapDialog),onTravel:id=>{window.labWorldCovered=false;closeDialog(mapDialog);const place=mapFacilities.find(p=>p.id===id);if(place?.travelId){window.travelToPlace?.(place.travelId,false);return;}const region=place?.region;window.travelToIsland?.({park:'park',ski:'alpine',spa:'spa',tree:'wish',museum:'philosophy'}[region]);}});
+function openMap(){preparePanelOpen(mapDialog);if(!mapDialog.open)mapDialog.showModal();syncPanelState();worldMap.show();window.labSound?.('open');clearTimeout(mapDialog.covering);mapDialog.covering=setTimeout(()=>{window.labWorldCovered=mapDialog.open;},260);}
+function closeMap(){window.labWorldCovered=false;clearTimeout(mapDialog.covering);worldMap.shut();}
+mapDialog.addEventListener('cancel',e=>{e.preventDefault();closeMap();});
+mapDialog.addEventListener('close',()=>{window.labWorldCovered=false;worldMap.hide();syncPanelState();if(!document.querySelector('dialog[open]'))document.querySelector('#hud-map').focus({preventScroll:true});window.dispatchEvent(new Event('lab:close'));window.labSound?.('close');});
 update();
 
-window.addEventListener('keydown',e=>{if(document.body.classList.contains('invite-gate')||e.code!=='KeyM'||e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('#learning').open)return;e.preventDefault();if(studio.open&&!document.querySelector('#pane-map').hidden)closeStudio();else openStudio('map');});
+window.addEventListener('keydown',e=>{if(document.body.classList.contains('invite-gate')||e.code!=='KeyM'||e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('#learning').open)return;e.preventDefault();if(mapDialog.open)closeMap();else openMap();});
 
 studio.addEventListener('cancel',e=>{e.preventDefault();closeStudio();});
 // Escape closes the topmost interaction first; only an unobstructed game opens settings.

@@ -1,13 +1,12 @@
-// Small coloured landmarks, without badge backgrounds or enclosing borders.
+// One hand for every sign on the guide map: single ink, open shapes, drawn from the buildings themselves.
 const drawings={
- gondola:'<path d="M4 7h32M20 7v7" fill="none"/><rect x="8" y="15" width="24" height="19" rx="7" fill="#9fc9d9"/><path d="M11 19h18v9H11z" fill="#def2f6"/><path d="M20 19v15M12 30h16" fill="none"/>',
-
- lift:'<path d="M4 8h32M21 8v10l-8 4v8" fill="none"/><path d="M13 23h17v9H13z" fill="#72b8df"/><path d="M17 18v6m8-7v7" fill="none"/><path d="M13 27h17" stroke="#e5f3ff"/>',
- summit:'<path d="m4 33 16-22 16 22H4Z" fill="#7fa5d5"/><path d="m14 20 6 4 6-4-6-9Z" fill="#f4f7ff"/><path d="M20 11V4l10 3-10 4" fill="#ecc278"/>',
- park:'<path d="M7 30V17h7v6h12v-6h7v13H7Z" fill="#ccd3f0"/><path d="M16 23V13h8v10" fill="#b9c8ed"/><path d="m5 17 5.5-7 5.5 7Zm19 0 5.5-7 5.5 7ZM16 13l4-8 4 8Z" fill="#cb985c"/><path d="M17 30v-5a3 3 0 0 1 6 0v5" fill="#54769b"/>',
- ski:'<path d="m5 30 12-20 7 11 4-7 8 16H5Z" fill="#8db9ca"/><path d="m12 18 5 2 4-3-4-7Zm13 2 3 2 3-2-3-6Z" fill="#eef5fa"/><path d="m8 33 24-1"/>',
- onsen:'<path d="M6 24c1 10 27 10 28 0" fill="#71b7be"/><ellipse cx="20" cy="24" rx="14" ry="4" fill="#d3f2ef"/><path d="M13 17c-5-4 4-6 0-10m7 10c-5-4 4-6 0-10m7 10c-5-4 4-6 0-10" fill="none" stroke="#b46f40"/>',
- tree:'<path d="M18 27v7h4v-7" fill="#bd945c"/><path d="m20 10-7 9h3l-6 9h20l-6-9h3Z" fill="#4c9d83"/><path d="m20 3 1.3 2.8 3.2.4-2.3 2.1.6 3-2.8-1.5-2.8 1.5.6-3-2.3-2.1 3.2-.4Z" fill="#efd180"/><circle cx="17" cy="22" r="1.3" fill="#ffe4b2" stroke="none"/><circle cx="24" cy="25" r="1.3" fill="#ffe4b2" stroke="none"/>',
- quiz:'<path d="M8 25a12 12 0 0 1 24 0v7H8Z" fill="#a7a8d9"/><path d="M8 25h24v7H8Z" fill="#e7d9b9"/><path d="M5 32h30M8 25h24M20 13c-5 3-5 9-5 12m5-12c5 3 5 9 5 12" fill="none"/><path d="m28 4 1.3 3.7L33 9l-3.7 1.3L28 14l-1.3-3.7L23 9l3.7-1.3Z" fill="#f1cd80"/>'
+ park:'<path d="M5 20v-7l2.5-4 2.5 4v2h4v-2l2.5-4 2.5 4v7M10 11V7l2-4 2 4v4M10.5 20v-2.5a1.5 1.5 0 0 1 3 0V20M4 20h16"/>',
+ onsen:'<path d="M4 14c0 4 3.5 6 8 6s8-2 8-6M4 14c2.5 1.800 13.5 1.800 16 0M8.5 10.5c-1.800-2 1.300-3-.3-5.5M12.200 10.5c-1.800-2 1.300-3-.3-5.5M15.900 10.5c-1.800-2 1.300-3-.3-5.5"/>',
+ tree:'<path d="M12 3 8.5 8h1.700L7 12.5h2L5 18h14l-4-5.5h2L13.800 8h1.700ZM12 18v3"/>',
+ quiz:'<path d="M5 17v-3a7 7 0 0 1 14 0v3M4 17h16v3H4ZM12 7c-3 2-3.5 6-3.5 10M12 7c3 2 3.5 6 3.5 10M12 7V4"/>',
+ lift:'<path d="M4 4h16M12 4v5M7 9h10v7H7ZM7 13h10M9.5 16v3.5M14.5 16v3.5"/>',
+ gondola:'<path d="M4 4h16M12 4v4M6 11a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4ZM6 14h12M12 8v6"/>',
+ ski:'<path d="m3 19 6.5-11 3.5 5.5 2-3 6 8.5M7.300 11.800l2.200 1.400 2-1.600"/>',
+ summit:'<path d="m2.5 20 8-11 4 5.5 2-2.5 5 8ZM10.5 9V3l5 2-5 2"/>'
 };
-export function mapIcon(id){return `<svg class="map-landmark-icon" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="#304860" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">${drawings[id]||drawings.park}</g></svg>`;}
+export function mapIcon(id){return `<svg viewBox="0 0 24 24" aria-hidden="true">${drawings[id]||drawings.park}</svg>`;}
