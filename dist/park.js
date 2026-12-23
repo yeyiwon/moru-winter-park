@@ -6,7 +6,6 @@ import {winterStays} from './winter-stays.js';
 import {tide} from './moon-tide.js';
 import {bathLanterns} from './bath-lanterns.js';
 import {fireworkConfig} from './firework-score.js';
-import {valleyBackdrop} from './winter-village.js';
 import {createSkiCamera} from './ski-camera.js';
 import {createSkiHud} from './ski-hud.js';
 import {starlitRun} from './starlit-run.js';
@@ -204,7 +203,7 @@ function skiFeedback(ride){
  if(was.air>0&&!now.air)window.labSound?.('ski-land',{gain:now.impact});if(now.crash&&!was.crash)window.labSound?.('ski-crash');
  if(now.charge>(was.charge||0))window.labSound?.('ski-charge',{tier:now.charge});if(now.boost>(was.boost||0)+.2)window.labSound?.('ski-boost');
 }
-const runStars=starlitRun(scene),updateValley=valleyBackdrop(scene);
+const runStars=starlitRun(scene);
 let tideStart=null;
 window.localPalaceLights=()=>tideStart!==null;
 window.togglePalaceLights=()=>{
@@ -334,7 +333,7 @@ let animationFrame;function animate(now){animationFrame=requestAnimationFrame(an
  camera.getWorldDirection(soundForward);window.labAudio?.updateWorld({...window.labPlayerState,speed:ride?.speed||0,lean:ride?.lean,brake:ride?.brake},{x:camera.position.x,y:camera.position.y,z:camera.position.z,fx:soundForward.x,fy:soundForward.y,fz:soundForward.z});
 
  frame++;
- moon.position.set(target.x-40,target.y+70,target.z+40);moon.target.position.set(target.x,target.y-1.2,target.z);winterSky.duck(fireworks.active,time);winterSky.update(time,still(),target,brightness,false,camera.position);lightingTheme.update(dt);updateValley(activeInterior?0:next.z);const mountainAtmosphere=T.MathUtils.smoothstep(-next.z,80,400);const plazaAir=1-T.MathUtils.smoothstep(Math.hypot(next.x,next.z-12),32,74);scene.fog.near=130+55*mountainAtmosphere-119*plazaAir;scene.fog.far=500+2650*mountainAtmosphere-342*plazaAir;if(activeInterior){scene.background.set(activeInterior==='ryokan'?'#292921':'#152b2b');scene.fog.color.copy(scene.background);scene.fog.near=50;scene.fog.far=110;hemi.intensity=activeInterior==='ryokan'?.36:1.2;moon.intensity=activeInterior==='ryokan'?.12:.55;fill.intensity=activeInterior==='ryokan'?.18:.45;
+ moon.position.set(target.x-40,target.y+70,target.z+40);moon.target.position.set(target.x,target.y-1.2,target.z);winterSky.duck(fireworks.active,time);winterSky.update(time,still(),target,brightness,false,camera.position);lightingTheme.update(dt);const mountainAtmosphere=T.MathUtils.smoothstep(-next.z,80,400);const plazaAir=1-T.MathUtils.smoothstep(Math.hypot(next.x,next.z-12),32,74);scene.fog.near=130+55*mountainAtmosphere-119*plazaAir;scene.fog.far=500+2650*mountainAtmosphere-342*plazaAir;if(activeInterior){scene.background.set(activeInterior==='ryokan'?'#292921':'#152b2b');scene.fog.color.copy(scene.background);scene.fog.near=50;scene.fog.far=110;hemi.intensity=activeInterior==='ryokan'?.36:1.2;moon.intensity=activeInterior==='ryokan'?.12:.55;fill.intensity=activeInterior==='ryokan'?.18:.45;
   // Visual revision: indoors the moon never reached the floor, so nothing was grounded. Reuse the one
   // shadow-casting light as a warm overhead key fixed to the room (no new light, no extra shadow pass).
   if(activeInterior==='ryokan'){const room=interiors.rooms.ryokan.root.position;moon.position.set(room.x-8,room.y+24,room.z-14);moon.target.position.copy(room);moon.color.set('#ffe2c4');moon.intensity=.85;hemi.intensity=.24;

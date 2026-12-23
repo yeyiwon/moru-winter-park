@@ -1,11 +1,12 @@
 import {village} from './winter-village.js';
 import * as T from './vendor/three.module.js';
+import {clearOfLens} from './plaza-evening.js';
 import {skiRunCenter,alpineHeight,skiStarts,skiArrival} from './resort-layout.js';
 export function starlitRun(scene){
  const group=new T.Group();group.name='easy-starlight';scene.add(group);
  village(group);
- const colors=[0x78382a,0xffce79,0x9e2934,0xe8f4ff].map((color,i)=>i===1?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.8}));
- const scale=new T.Object3D(),parts=[];
+ const colors=[0x78382a,0xffce79,0x9e2934,0xe8f4ff].map((color,i)=>i===1?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.8})).map(clearOfLens);
+ const scale=new T.Object3D(),parts=[],bulbs=[],pennants=[];
  const shape=new T.Shape();
  for(let i=0;i<=10;i++){const a=i*Math.PI/5,r=i%2?.31:.69;shape[i?'lineTo':'moveTo'](Math.sin(a)*r,Math.cos(a)*r)}
  const star=new T.ExtrudeGeometry(shape,{depth:.1,bevelThickness:.04,bevelSize:.04,bevelSegments:2});
@@ -19,8 +20,11 @@ export function starlitRun(scene){
   }
   for(let j=-12;j<=12;j++){
    const t=j/12,d=4.8*t;
-   parts.push([1,x+d*Math.cos(yaw),y+3.5+t*t*.55,z-d*Math.sin(yaw),.105,.105,.105,yaw]);
-   if(j%3===0)parts.push([j%2?2:3,x+d*Math.cos(yaw),y+3.19+t*t*.55,z-d*Math.sin(yaw),.31,.46,.05,yaw])
+   const px=x+d*Math.cos(yaw),pz=z-d*Math.sin(yaw),sag=y+3.5+t*t*.55;
+   bulbs.push([px,sag-.06,pz,.07,.09,.07,yaw]);
+   if(j%3===0)pennants.push([px,sag+.03,pz,1,1,1,yaw,j%2?2:3]);
+   // The cord that carries them: without it bulbs and pennants hang in mid-air.
+   if(j<12){const n=(j+1)/12,rise=(n*n-t*t)*.55;parts.push([0,x+(d+.2)*Math.cos(yaw),sag+.04+rise/2,z-(d+.2)*Math.sin(yaw),Math.hypot(.4,rise)+.01,.022,.022,yaw,Math.atan2(rise,.4)])}
   }
   const token=new T.Mesh(star,colors[1]);token.position.set(x,y+1.75,z);token.rotation.y=yaw;group.add(token);
   return {token,z,x,y,hit:false}
@@ -44,12 +48,13 @@ export function starlitRun(scene){
   gl_Position=projectionMatrix*v;gl_PointSize=clamp(1350./max(1.,-v.z),1.,110.);fade=1.-smoothstep(56.,135.,-v.z);}`,
   fragmentShader:`varying float fade;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(1.,.56,.16,.46*fade*pow(max(0.,1.-d),2.));}`
  }));group.add(glow);
- const box=new T.BoxGeometry();
+ const box=new T.BoxGeometry(),cloth=new T.Shape([[-.19,0],[.19,0],[.17,-.2],[0,-.52],[-.17,-.2]].map(p=>new T.Vector2(...p)));
+ const place=(geometry,material,items)=>{const batch=new T.InstancedMesh(geometry,material,items.length);scale.rotation.order='YXZ';items.forEach(([x,y,z,w,h,d,a,,roll=0],k)=>{scale.position.set(x,y,z);scale.rotation.set(0,a,roll);scale.scale.set(w,h,d);scale.updateMatrix();batch.setMatrixAt(k,scale.matrix)});group.add(batch)};
  colors.forEach((material,i)=>{
-  const items=parts.filter(p=>p[0]===i),batch=new T.InstancedMesh(box,material,items.length);
-  items.forEach(([,x,y,z,w,h,d,a],k)=>{scale.position.set(x,y,z);scale.rotation.y=a;scale.scale.set(w,h,d);scale.updateMatrix();batch.setMatrixAt(k,scale.matrix)});
-  group.add(batch)
+  place(box,material,parts.filter(p=>p[0]===i).map(([,x,y,z,w,h,d,a,roll])=>[x,y,z,w,h,d,a,0,roll]));
  });
+ place(new T.SphereGeometry(1,10,8),colors[1],bulbs);
+ for(const c of [2,3])place(new T.ExtrudeGeometry(cloth,{depth:.018,bevelEnabled:false}),colors[c],pennants.filter(p=>p[7]===c));
  const badge=document.createElement('div');badge.id='meadow-stars';badge.hidden=true;document.body.append(badge);
  let last=null,n=0;
  return (r,t,still,room,fx)=>{

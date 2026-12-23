@@ -72,32 +72,3 @@ export function village(group){
  }
  finish()
 }
-
-// Two folded snow ridges beyond the playable archipelago. One static buffer.
-export function valleyBackdrop(scene){
- const points=[],tints=[],faces=[];
- for(let layer=1;layer>=0;layer--){
-  const base=points.length/3;
-  for(let i=0;i<=512;i++){
-   const u=(i-256)/256,phase=u*14+layer*8;
-   const fold=Math.sin(phase*3.7)+.48*Math.cos(phase*9)+.24*Math.sin(phase*18);
-   const peak=45+layer*110+50*Math.sin(phase)+34*Math.cos(phase*1.84)+22*fold;
-   for(let j=0;j<=8;j++){
-    const t=j/8,x=u*2600+Math.sin(phase)*110*t;
-    const spur=Math.sin(phase*4+t*5)+.48*Math.cos(phase*9-t*7);
-    const z=1250+layer*820-t*490+fold*18+spur*24;
-    points.push(x,peak-(peak+230)*t+16*Math.sin(t*Math.PI)*spur,z);
-    const c=new T.Color(layer?'#b4cae1':'#92b1cd').multiplyScalar(1.12+.13*spur+.32*(1-t));
-    tints.push(c.r,c.g,c.b);
-    if(i&&j){const k=base+i*9+j;faces.push(k-10,k-1,k,k-10,k,k-9)}
-   }
-  }
- }
- const geo=new T.BufferGeometry();
- geo.setAttribute('position',new T.Float32BufferAttribute(points,3));
- geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));
- geo.setIndex(faces);geo.computeVertexNormals();
- const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,transparent:true,depthWrite:false});
- const ridge=new T.Mesh(geo,mat);ridge.name='meadow-distant-ranges';ridge.renderOrder=-20;scene.add(ridge);
- return z=>{mat.opacity=T.MathUtils.smoothstep(-z,145,355);ridge.visible=mat.opacity>0};
-}

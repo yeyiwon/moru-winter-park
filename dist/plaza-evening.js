@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import {parkLamps,parkBenches} from './park-layout.js';
 
 // A strand hanging right in front of the lens dissolves instead of slicing the visitor in half.
-function clearOfLens(material){
+export function clearOfLens(material){
  material.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying float vLens;').replace('#include <project_vertex>','#include <project_vertex>\nvLens=-mvPosition.z;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLens;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(smoothstep(2.2,4.2,vLens)<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;');
