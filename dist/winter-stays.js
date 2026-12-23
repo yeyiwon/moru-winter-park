@@ -19,12 +19,8 @@ export function winterStays({scene,companion,updatePile,experience,renderer,clea
  `;document.head.append(style);
  const bar=document.createElement('div');bar.id='hearth-controls';bar.hidden=true;document.body.append(bar);
  function button(parent,name,fn){const b=document.createElement('button');b.textContent=name;b.onclick=fn;parent.append(b);return b}
- const cabin=button(document.querySelector('#ride-hud'),'산장 들르기',enter),bath=button(document.body,'눈 내리는 노천탕',async()=>{
-  if(window.labInterior==='ryokan')await window.exitInterior();
-  if(!window.labInterior)soak()
- });
- bath.id='bath-entry';
- for(const b of [cabin,bath]){b.className='stay-entry';b.hidden=true}
+ const cabin=button(document.querySelector('#ride-hud'),'산장 들르기',enter);
+ cabin.className='stay-entry';cabin.hidden=true;
  const drink=button(bar,'코코아 한 모금',()=>{sip=elapsed;window.labSound?.('drink')});
  button(bar,'밖으로',leave);
  function enter(){
@@ -51,7 +47,7 @@ export function winterStays({scene,companion,updatePile,experience,renderer,clea
   cameraPolicy.adopt({yaw:1.05,pitch:.32,distance:8.5})
  }
  return {enter,soak,update(ride,room,t){
-  guide=!!ride?.guided&&ride.mode==='ski';cabin.hidden=!guide;bath.hidden=room!=='ryokan';
+  guide=!!ride?.guided&&ride.mode==='ski';cabin.hidden=!guide;
   steam.visible=!room&&hero.position.distanceTo(steam.position)<36;
   if(steam.visible){mist.update(t*1.45,still());if(!still())snow.value=t}
  },draw(dt,time){

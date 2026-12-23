@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {scenery} from './winter-village.js';
-// Coordinates relative to the wind-bell rail over the footbath.
-export function bathLanterns(rack){
+// Paper lanterns around the ryokan footbath, shown only indoors.
+export function bathLanterns(scene){
+ const rack=new T.Group();rack.name='ryokan-bath-lanterns';rack.position.set(400,5,-6.4);rack.visible=false;scene.add(rack);
  const {put,box,ball,finish,rand}=scenery(rack);
  const wood=0x502e1c,paper=0xffbe78;
  const stem=new T.CylinderGeometry(1,1,1,7);
@@ -26,5 +27,6 @@ export function bathLanterns(rack){
    put(box,wood,u,-3.55,z,.83,.11,.83);
   }
  }
- finish()
+ finish();
+ return room=>{rack.visible=room==='ryokan'};
 }

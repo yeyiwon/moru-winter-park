@@ -1,7 +1,7 @@
 import {fourFrames} from './four.js';
 import {winterStays} from './winter-stays.js';
 import {tide} from './moon-tide.js';
-import {windBells} from './wind-bells.js';
+import {bathLanterns} from './bath-lanterns.js';
 import {fireworkConfig} from './firework-score.js';
 import {valleyBackdrop} from './winter-village.js';
 import {createSkiCamera} from './ski-camera.js';
@@ -133,7 +133,6 @@ function showLookSettings(){if(lookModeControl){lookModeControl.value=lookSettin
 createHudIdle();
 lookModeControl?.addEventListener('change',e=>{lookSettings.setMode(e.target.value);showLookSettings();});lookSensitivityControl?.addEventListener('input',e=>{lookSettings.setSensitivity(e.target.value);showLookSettings();});showLookSettings();
 function zoomCamera(amount){interruptTreeCamera();cameraPolicy.zoom(amount,distance);}
-window.addEventListener('frost:bells',()=>{if(activeInterior==='ryokan')cameraPolicy.adopt({yaw:0,pitch:.19,distance:9})});
 window.addEventListener('frost:aim',e=>{if(activeInterior==='museum')cameraPolicy.adopt(e.detail)});
 window.resetWinterCamera=()=>{cameraPolicy.reset();endTreeFrame();backgroundDirty=true;};
 window.addEventListener('lab:camera-reset',()=>window.resetWinterCamera());
@@ -214,7 +213,7 @@ window.togglePalaceLights=()=>{
  const privateShow=new URL(performance.getEntriesByType('navigation')[0]?.name||location.href).searchParams.get('preview')==='fireworks';
 let rehearsal=null;
 const fireworks=createWinterFireworks(scene,{light:fill}),fantasy=createFantasyVFX(scene),glowPass=renderer.getDrawingBufferSize?createGlowPass(renderer):null;
-const updateBells=windBells(scene,fantasy);
+const updateLanterns=bathLanterns(scene);
 window.addEventListener('lab:vfx',e=>{if(document.body.classList.contains('reduce-flash')&&['correct','wrong'].includes(e.detail?.kind))return;const p=window.labPlayerState;if(p)fantasy.burst({...p,...e.detail});});
 const parkGuides=createParkGuides(scene);
 const qualityControl=document.querySelector('#vfx-quality');let renderMode='auto';try{renderMode=localStorage.getItem('winter-render-mode')||(localStorage.getItem('winter-vfx-quality')==='low'?'low':'auto');}catch{}
@@ -336,7 +335,7 @@ let animationFrame;function animate(now){animationFrame=requestAnimationFrame(an
   if(activeInterior==='ryokan'){const room=interiors.rooms.ryokan.root.position;moon.position.set(room.x-8,room.y+24,room.z-14);moon.target.position.copy(room);moon.color.set('#ffe2c4');moon.intensity=.85;hemi.intensity=.24;
    // The fill becomes cold daylight from the window wall, so warm lantern light has something to play against.
    fill.position.set(-20,7,5);fill.color.set('#a9c8ff');fill.intensity=.34;}}
- stays.update(ride,activeInterior,time);updateBells(activeInterior,time,still());runStars(ride,time,still(),activeInterior,fantasy);
+ stays.update(ride,activeInterior,time);updateLanterns(activeInterior);runStars(ride,time,still(),activeInterior,fantasy);
  skiFeedback(ride);skiTrails.update({quality:renderBudget.settings.quality,x:next.x,z:next.z,yaw:fluff.rotation.y,speed:ride?.speed||0,lean:ride?.lean||0,brake:ride?.brake,course:ride?.course,slip:ride?.slip,drift:ride?.drift,boost:ride?.boost,crash:ride?.crash,impact:ride?.impact,gear:companion.gear,air:ride?.air||0,active:skiing,time,dt,still:still()});sharedTree.update(next.x,next.z,time,still());reactions.update({gesture:experience.gesture,mode:ride?.mode,x:next.x,y:fluff.position.y,z:next.z,yaw:fluff.rotation.y,time,dt,still:still()});parkGuides.update(time,still(),next,{interior:!!activeInterior,blocked:paused()||fireworks.active||!!window.treeDecorationActive?.()});if(!activeInterior)parkGuides.clearSightline(camera.position,fluff.position);footprints.update(time,still()||!!activeInterior);if(walking&&!jump&&!activeInterior)footprints.walk(next.x,next.z,fluff.rotation.y,travel,time,still());moveMarker.update(dt,still());
  camera.updateMatrixWorld();companion.setViewDetail(projectedCharacterHeight(camera,fluff.position,innerHeight)*(compactRenderer()?1.08:1.32));
  if(!bubble.hidden){const remaining=Number(bubble.dataset.until)-performance.now();bubble.style.opacity=String(Math.max(0,Math.min(1,remaining/700)));if(remaining<=0)bubble.hidden=true;}screen.copy(fluff.position).add(new T.Vector3(0,companion.nameHeight??1.05,0)).project(camera);selfLabel.hidden=screen.z>1||screen.z< -1||!document.querySelector('#self-name').textContent;const ownScreen=selfLayout.fit((screen.x*.5+.5)*innerWidth,(-screen.y*.5+.5)*innerHeight-6,innerWidth,innerHeight);selfLabel.style.transform=`translate(${ownScreen.x}px,${ownScreen.y}px) translate(-50%,-100%)`;const selfBounds=selfLabel.hidden?null:ownScreen.bounds;visitors.update(dt,time,camera,selfBounds,frameServerTime);

@@ -272,41 +272,34 @@ body.world-owner:not(.invite-gate) #pane-social>:not(#admin-panel){display:none}
 #admin-panel .admin-clear-confirm p{margin:0 0 10px;font-size:13px;line-height:1.5}
 #admin-panel .admin-clear-confirm button{margin:0 8px 0 0}
 
-/* Share the place action surface across the meadow, cabin and baths. */
-#hearth-controls,#bath-entry,#ryokan-bells,#meadow-stars{
+/* Share the place action surface across the meadow and cabin. */
+#hearth-controls,#meadow-stars{
  position:fixed;z-index:29;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;
  top:calc(68px + env(safe-area-inset-top))
 }
 #hearth-controls{top:auto;bottom:calc(22px + env(safe-area-inset-bottom))}
 #hearth-controls:not([hidden]){display:flex;gap:8px}
-#bath-entry{top:calc(128px + env(safe-area-inset-top))}
 body[data-controls=ski] #ride-hud:not([hidden]){
  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
  width:max-content;max-width:calc(100vw - 24px);bottom:calc(24px + env(safe-area-inset-bottom));padding:0
 }
 body[data-controls=ski] #ride-label{display:none}
 #ride-hud button.stay-entry,#ride-hud[data-activity=ski] #stop-ride,
-body[data-controls=ski] #ride-hud #stop-ride,#bath-entry,#hearth-controls button,#ryokan-bells,#meadow-stars{
+body[data-controls=ski] #ride-hud #stop-ride,#hearth-controls button,#meadow-stars{
  background:var(--ui-hud);color:var(--ui-ink);border:1px solid var(--ui-rim);
  box-shadow:var(--ui-shadow);text-shadow:var(--ui-text-shadow);border-radius:10px;
  font:600 13px/1.4 var(--ui-font);letter-spacing:normal;min-width:0;min-height:44px;
  padding:10px 15px;box-sizing:border-box;white-space:nowrap
 }
 #meadow-stars{min-height:0;padding:6px 12px;letter-spacing:3px;pointer-events:none}
-#ryokan-bells{padding:0 4px}
-#ryokan-bells button{color:inherit;background:transparent;border:0;border-radius:8px;min-height:44px;padding:0 10px;font:inherit}
-#ryokan-bells [role=status]:not(:empty){padding:8px 0 0}
-#ryokan-bells button.ringing{background:var(--ui-ink);color:var(--ui-solid)}
 #hearth-controls button:disabled{opacity:.65}
-:is(#hearth-controls,#ryokan-bells,#ride-hud) button:focus-visible,#bath-entry:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+:is(#hearth-controls,#ride-hud) button:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
 @media(max-width:600px) and (min-height:501px){
  body[data-controls=ski] #ride-hud:not([hidden]){bottom:calc(152px + env(safe-area-inset-bottom))}
 }
 @media(max-height:500px){
  #meadow-stars{top:calc(54px + env(safe-area-inset-top))}
  #hearth-controls{bottom:calc(10px + env(safe-area-inset-bottom))}
- #ryokan-bells{left:64%}
- #bath-entry{left:24%;top:calc(68px + env(safe-area-inset-top))}
 }
 #ride-hud button.stay-entry{pointer-events:auto;touch-action:manipulation;cursor:pointer;order:-1}
 body[data-controls=ski] #ride-hud #stop-ride{
@@ -314,11 +307,7 @@ body[data-controls=ski] #ride-hud #stop-ride{
 }
 body[data-controls=ski] #ride-hud #stop-ride{text-decoration:none}
 @media(max-width:600px) and (min-height:501px){
- #meadow-stars,#ryokan-bells{top:calc(82px + env(safe-area-inset-top))}
- #bath-entry{top:calc(138px + env(safe-area-inset-top))}
-}
-@media(min-height:501px){
- body:has(#ryokan-bells [role=status]:not(:empty)) #bath-entry{top:calc(164px + env(safe-area-inset-top))}
+ #meadow-stars{top:calc(82px + env(safe-area-inset-top))}
 }
 
 #sky-round,#star-records{
