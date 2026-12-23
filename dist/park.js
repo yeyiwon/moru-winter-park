@@ -4,6 +4,8 @@ import {tide} from './moon-tide.js';
 import {windBells} from './wind-bells.js';
 import {fireworkConfig} from './firework-score.js';
 import {valleyBackdrop} from './winter-village.js';
+import {createSkiCamera} from './ski-camera.js';
+import {createSkiHud} from './ski-hud.js';
 import {starlitRun} from './starlit-run.js';
 import {velvet} from './nap.js';
 import {dressPlaza} from './plaza-evening.js';
@@ -183,6 +185,20 @@ window.startSnowRun=gear=>{
 const booth=fourFrames(canvas,fluff,camera,visitors);
 const stays=winterStays({scene,companion,updatePile,experience,renderer,clear,placePlayer,cameraPolicy,still});
 window.enterWinterLodge=stays.enter;
+const skiHud=createSkiHud({restart:()=>window.restartSnowRun?.()});
+// Back to the gate of the run being skied, or of the one just finished.
+window.restartSnowRun=()=>{const run=experience.lastRun;if(!run||activeInterior||experience.rides.mode&&experience.rides.mode!=='ski')return;experience.cancel();placePlayer(run,0);experience.proximity(run.x,run.z);experience.again();};
+window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!paused()&&!document.querySelector('#ski-again').hidden&&!e.target.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();window.restartSnowRun();}});
+if(new URLSearchParams(location.search).get('tune')==='ski')import('./ski-tuning.js').then(m=>m.createSkiTuningPanel());
+let rideBefore={};
+// Sounds follow state changes, so they stay in step with the physics at any frame rate.
+function skiFeedback(ride){
+ const now=ride||{},was=rideBefore;rideBefore={air:now.air,boost:now.boost,crash:now.crash,charge:now.charge};
+ window.labSkiSound?.({active:now.mode==='ski',speed:now.speed,lean:now.lean,brake:now.brake,drift:now.drift,air:now.air});skiHud.update(ride,ride?.best);
+ if(now.mode!=='ski')return;
+ if(was.air>0&&!now.air)window.labSound?.('ski-land',{gain:now.impact});if(now.crash&&!was.crash)window.labSound?.('ski-crash');
+ if(now.charge>(was.charge||0))window.labSound?.('ski-charge',{tier:now.charge});if(now.boost>(was.boost||0)+.2)window.labSound?.('ski-boost');
+}
 const runStars=starlitRun(scene),updateValley=valleyBackdrop(scene);
 let tideStart=null;
 window.localPalaceLights=()=>tideStart!==null;
@@ -211,9 +227,10 @@ window.addEventListener('lab:stand',e=>{if(e.detail?.position){const p=e.detail.
 const selfLabel=document.querySelector('#self-label'),bubble=document.querySelector('#self-bubble'),selfLayout=createLabelLayout(selfLabel);
 const treeCameraOccluders=world.occluders.filter(o=>!o.userData.treeFraming);
 const cameraClearance=createCameraClearance(),screen=new T.Vector3(),soundForward=new T.Vector3(),cameraAim=new T.Vector3(),orbitFocus=new T.Vector3(),rideFocusPrevious=new T.Vector3();let followingRide='',frameServerTime=serverNow();let nextRegionCheck=0,nextProximityCheck=0,interiorPrefetch=null;let frame=0,wasPaused=false,cameraRideMode='';
+const skiCamera=createSkiCamera(cameraDefaults.fov);
 function positionCamera(mode='',dt=0){
  if(activeInterior)constrainCameraFocusToRoom(target,interiorRooms[activeInterior]);
- cameraOrbitFocus(target,{pitch,distance},orbitFocus);
+ cameraOrbitFocus(target,{pitch,distance},orbitFocus);if(mode==='ski'){orbitFocus.x+=Math.cos(yaw)*skiCamera.state.x;orbitFocus.z-=Math.sin(yaw)*skiCamera.state.x;orbitFocus.y+=skiCamera.state.y;}
  if(activeInterior)constrainCameraFocusToRoom(orbitFocus,interiorRooms[activeInterior]);
  cameraOrbitPosition(orbitFocus,{yaw,pitch,distance},camera.position);
  if(activeInterior)constrainCameraToRoom(orbitFocus,camera.position,interiorRooms[activeInterior]);
@@ -230,7 +247,7 @@ function snapCameraToPlayer(){
 }
 function simulatePlayer(dt){
  let ix=joy.x,iz=joy.y;for(const k of keys){ix+=directions[k]?.[0]||0;iz+=directions[k]?.[1]||0;}let input=moveVector(ix,iz,yaw),speed=(running||touchControls.sprinting)?8:4.3;if(!ix&&!iz&&route.length){let p=route[0],d=Math.hypot(p.x-fluff.position.x,p.z-fluff.position.z);if(d<.18){route.shift();p=route[0];}if(p){d=Math.hypot(p.x-fluff.position.x,p.z-fluff.position.z);input={x:(p.x-fluff.position.x)/d,z:(p.z-fluff.position.z)/d};speed=Math.min(4.3,d*7);}else{destination=null;velocity.set(0,0);}}
- const eased=approachVelocity({x:velocity.x,z:velocity.y},{x:input.x*speed,z:input.z*speed},dt);velocity.set(eased.x,eased.z);const ride=experience.update(dt,{steer:ix,throttle:-iz,handbrake:touchControls.braking,push:iz<-.25,brake:iz>.25||touchControls.braking,x:input.x,z:input.z,running:running||touchControls.sprinting},frameServerTime),before={x:fluff.position.x,z:fluff.position.z},next=ride||moveOnGround(before,{x:velocity.x,z:velocity.y},dt),travel=Math.hypot(next.x-before.x,next.z-before.z),walking=travel>.001&&(!ride||ride.mode==='summit'||ride.walking);fluff.position.x=next.x;fluff.position.z=next.z;
+ const eased=approachVelocity({x:velocity.x,z:velocity.y},{x:input.x*speed,z:input.z*speed},dt);velocity.set(eased.x,eased.z);const ride=experience.update(dt,{steer:ix,throttle:-iz,drift:running||touchControls.sprinting||touchControls.braking,handbrake:touchControls.braking,push:iz<-.25,brake:iz>.25,x:input.x,z:input.z,running:running||touchControls.sprinting},frameServerTime),before={x:fluff.position.x,z:fluff.position.z},next=ride||moveOnGround(before,{x:velocity.x,z:velocity.y},dt),travel=Math.hypot(next.x-before.x,next.z-before.z),walking=travel>.001&&(!ride||ride.mode==='summit'||ride.walking);fluff.position.x=next.x;fluff.position.z=next.z;
  if(walking){phase+=travel*5.4;const facing=Math.atan2(velocity.x,velocity.y),diff=Math.atan2(Math.sin(facing-fluff.rotation.y),Math.cos(facing-fluff.rotation.y));fluff.rotation.y+=diff*(1-Math.exp(-dt*10));document.body.classList.add('has-walked');if(!jump&&!jumpVelocity&&Math.floor(phase/Math.PI)!==Math.floor((phase-travel*5.4)/Math.PI))window.labSound?.('step',{surface:surfaceAt(next.x,next.z,ride?.mode),running:running||touchControls.sprinting});}
  if(!walking||jump||jumpVelocity)window.labAudio?.stopFootsteps?.();
  if(!ride&&experience.facing!==null){const angle=experience.facing-fluff.rotation.y;fluff.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*8));}
@@ -289,8 +306,8 @@ let animationFrame;function animate(now){animationFrame=requestAnimationFrame(an
   else physics.advance(dt,step=>{simulationView=simulatePlayer(step);travelled+=simulationView.travel;});
   if(!simulationView)simulationView=simulatePlayer(0);const {ride,next,walking,gaze}=simulationView,travel=travelled;
   // Animate the final simulated pose once per display frame, even after catch-up steps.
-  companion.pose({phase,walking,time,room:activeInterior,mode:ride?.walking?'':ride?.mode,diningStartedAt:ride?.diningStartedAt,diningNow:serverNow(),lean:ride?.lean,tilt:ride?.tilt,speed:ride?.speed??window.labPlayerState.speed,brake:ride?.brake,gesture:experience.gesture||(!ride&&!walking&&!experience.heldItem?booth.gesture:''),photoPose:!ride&&!walking&&!experience.heldItem&&!experience.gesture?booth.gesture:'',heldItem:experience.heldItem,balloonTone:experience.balloonTone,balloonStyle:experience.balloonStyle,roast:experience.roast,landing:ride?.landing??land,still:still(),look:still()?0:Math.max(-.02,Math.min(.02,gaze*.005))});updatePile();shadow.visible=!['bath','sauna','lie','tea','dining'].includes(ride?.mode);shadow.position.set(next.x,surfaceHeight(next.x,next.z)+.015,next.z);shadow.scale.setScalar(1-jump*.12);shadow.material.opacity=1-jump*.3;
- const skiing=ride?.mode==='ski',heading=ride?.heading??ride?.yaw??0;
+  companion.pose({phase,walking,time,room:activeInterior,mode:ride?.walking?'':ride?.mode,diningStartedAt:ride?.diningStartedAt,diningNow:serverNow(),lean:ride?.lean,tilt:(ride?.tilt||0)+(ride?.crash>0&&!still()?2*Math.PI*T.MathUtils.smootherstep(1-ride.crash/1.15,0,.8):0),speed:ride?.speed??window.labPlayerState.speed,brake:ride?.brake,gesture:experience.gesture||(!ride&&!walking&&!experience.heldItem?booth.gesture:''),photoPose:!ride&&!walking&&!experience.heldItem&&!experience.gesture?booth.gesture:'',heldItem:experience.heldItem,balloonTone:experience.balloonTone,balloonStyle:experience.balloonStyle,roast:experience.roast,landing:ride?.landing??land,still:still(),look:still()?0:Math.max(-.02,Math.min(.02,gaze*.005))});updatePile();shadow.visible=!['bath','sauna','lie','tea','dining'].includes(ride?.mode);shadow.position.set(next.x,surfaceHeight(next.x,next.z)+.015,next.z);shadow.scale.setScalar(1-jump*.12);shadow.material.opacity=1-jump*.3;
+ const skiing=ride?.mode==='ski',heading=ride?.course??ride?.heading??ride?.yaw??0;
  cameraSubjectFocus(fluff.position,{groundY:.86+surfaceHeight(next.x,next.z),mode:ride?.mode,view:ride?.view,heading,interior:!!activeInterior},cameraAim);
  if(wishShot){if(walking||ride||still())endTreeFrame();else cameraAim.copy(wishShot.aim);}
  // Carry the camera with the vehicle before easing the user's view.
@@ -298,7 +315,8 @@ let animationFrame;function animate(now){animationFrame=requestAnimationFrame(an
  const followMode=['lift','ferris','carousel'].includes(ride?.mode)?ride.mode:'';
  if(followMode&&followingRide===followMode){target.x+=cameraAim.x-rideFocusPrevious.x;target.y+=cameraAim.y-rideFocusPrevious.y;target.z+=cameraAim.z-rideFocusPrevious.z;}
  followingRide=followMode;rideFocusPrevious.copy(cameraAim);
- const view={...cameraPolicy.view({mode:ride?.mode,heading,renderedYaw:yaw})},followBlend=1-Math.exp(-dt*9);
+ const chase=skiCamera.update(ride,dt,still()),view={...cameraPolicy.view({mode:ride?.mode,heading:heading+chase.yaw,renderedYaw:yaw,settle:dt})},followBlend=1-Math.exp(-dt*9);
+ if(skiing){view.distance*=chase.distance;view.pitch+=chase.pitch;}if(Math.abs(camera.fov-chase.fov)>.01){camera.fov=chase.fov;camera.updateProjectionMatrix();}
  if(cameraTransition.step(cameraAim,view,dt)){target.copy(cameraAim);yaw=view.yaw;pitch=view.pitch;distance=view.distance;}else{
  for(const axis of ['x','z']){const change=(cameraAim[axis]-target[axis])*followBlend;target[axis]+=wishShot?T.MathUtils.clamp(change,-dt*14,dt*14):change;}
  target.y=wishShot?target.y+T.MathUtils.clamp((cameraAim.y-target.y)*(1-Math.exp(-dt*4)),-dt*10,dt*10):followCameraHeight(target.y,cameraAim.y,dt,ride?.mode);
@@ -318,7 +336,7 @@ let animationFrame;function animate(now){animationFrame=requestAnimationFrame(an
    // The fill becomes cold daylight from the window wall, so warm lantern light has something to play against.
    fill.position.set(-20,7,5);fill.color.set('#a9c8ff');fill.intensity=.34;}}
  stays.update(ride,activeInterior,time);updateBells(activeInterior,time,still());runStars(ride,time,still(),activeInterior,fantasy);
- skiTrails.update({x:next.x,z:next.z,yaw:fluff.rotation.y,speed:ride?.speed||0,lean:ride?.lean||0,brake:ride?.brake,gear:companion.gear,air:ride?.air||0,active:skiing,time,dt,still:still()});sharedTree.update(next.x,next.z,time,still());reactions.update({gesture:experience.gesture,mode:ride?.mode,x:next.x,y:fluff.position.y,z:next.z,yaw:fluff.rotation.y,time,dt,still:still()});parkGuides.update(time,still(),next,{interior:!!activeInterior,blocked:paused()||fireworks.active||!!window.treeDecorationActive?.()});if(!activeInterior)parkGuides.clearSightline(camera.position,fluff.position);footprints.update(time,still()||!!activeInterior);if(walking&&!jump&&!activeInterior)footprints.walk(next.x,next.z,fluff.rotation.y,travel,time,still());moveMarker.update(dt,still());
+ skiFeedback(ride);skiTrails.update({quality:renderBudget.settings.quality,x:next.x,z:next.z,yaw:fluff.rotation.y,speed:ride?.speed||0,lean:ride?.lean||0,brake:ride?.brake,course:ride?.course,slip:ride?.slip,drift:ride?.drift,boost:ride?.boost,crash:ride?.crash,impact:ride?.impact,gear:companion.gear,air:ride?.air||0,active:skiing,time,dt,still:still()});sharedTree.update(next.x,next.z,time,still());reactions.update({gesture:experience.gesture,mode:ride?.mode,x:next.x,y:fluff.position.y,z:next.z,yaw:fluff.rotation.y,time,dt,still:still()});parkGuides.update(time,still(),next,{interior:!!activeInterior,blocked:paused()||fireworks.active||!!window.treeDecorationActive?.()});if(!activeInterior)parkGuides.clearSightline(camera.position,fluff.position);footprints.update(time,still()||!!activeInterior);if(walking&&!jump&&!activeInterior)footprints.walk(next.x,next.z,fluff.rotation.y,travel,time,still());moveMarker.update(dt,still());
  camera.updateMatrixWorld();companion.setViewDetail(projectedCharacterHeight(camera,fluff.position,innerHeight)*(compactRenderer()?1.08:1.32));
  if(!bubble.hidden){const remaining=Number(bubble.dataset.until)-performance.now();bubble.style.opacity=String(Math.max(0,Math.min(1,remaining/700)));if(remaining<=0)bubble.hidden=true;}screen.copy(fluff.position).add(new T.Vector3(0,companion.nameHeight??1.05,0)).project(camera);selfLabel.hidden=screen.z>1||screen.z< -1||!document.querySelector('#self-name').textContent;const ownScreen=selfLayout.fit((screen.x*.5+.5)*innerWidth,(-screen.y*.5+.5)*innerHeight-6,innerWidth,innerHeight);selfLabel.style.transform=`translate(${ownScreen.x}px,${ownScreen.y}px) translate(-50%,-100%)`;const selfBounds=selfLabel.hidden?null:ownScreen.bounds;visitors.update(dt,time,camera,selfBounds,frameServerTime);
  if(now>=nextProximityCheck){experience.proximity(next.x,next.z);nextProximityCheck=now+100;}const hint=experience.anchor,prompt=document.querySelector('#place-card');if(hint&&!prompt.hidden)prompt.style.visibility='visible';

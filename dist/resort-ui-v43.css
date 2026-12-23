@@ -370,3 +370,25 @@ body.sky-guess :is(#joystick,#star-book,#star-search,#hud-map,#chat-toggle,#emot
  #sky-round:not([hidden]){bottom:calc(12px + env(safe-area-inset-bottom))}
 }
 body:has(#star-tools:not([hidden])) #rotate-hint{top:calc(134px + env(safe-area-inset-top))}
+
+/* Slope read-out: speed as type, stored drift as one rising arc. */
+#ski-hud{position:fixed;z-index:22;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:132px;height:62px;color:#fff;text-align:center;pointer-events:none;text-shadow:0 1px 6px #0a1a30b0;font-family:var(--ui-font);--arc:#fff}
+#ski-hud[hidden],#ski-again[hidden],#ski-result[hidden],#ski-hint[hidden]{display:none!important}
+#ski-hud svg{position:absolute;inset:0 0 auto;width:100%;overflow:visible}
+#ski-hud path{fill:none;stroke-linecap:round;stroke-width:2.4}
+#ski-hud .rail{stroke:#ffffff3d}#ski-hud .fill{stroke:var(--arc);stroke-dasharray:100;stroke-dashoffset:100;transition:stroke .15s}
+#ski-hud strong{position:absolute;left:0;right:0;top:13px;font-size:28px;line-height:1;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#ski-hud span{position:absolute;left:0;right:0;top:44px;font-size:11px;opacity:.85}
+#ski-hud[data-state=drift-0]{--arc:#cfe4ff}#ski-hud[data-state=drift-1]{--arc:#ffc978}#ski-hud[data-state=drift-2]{--arc:#ff8b6b}#ski-hud[data-state=boost]{--arc:#ffe2a6}
+#ski-again{position:fixed;z-index:23;right:calc(24px + env(safe-area-inset-right));top:calc(84px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--ui-rim);background:var(--ui-hud);color:var(--ui-ink);box-shadow:var(--ui-shadow);font:600 13px/1.4 var(--ui-font);cursor:pointer;touch-action:manipulation}
+#ski-again:focus-visible{outline:2px solid var(--ui-accent);outline-offset:3px}
+#ski-result{position:fixed;z-index:22;left:50%;top:26%;transform:translateX(-50%);margin:0;color:#fff;font:650 30px/1.2 var(--ui-font);font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #0a1a30c0;pointer-events:none;white-space:nowrap}
+#ski-hint{position:fixed;z-index:22;left:50%;top:148px;transform:translateX(-50%);margin:0;max-width:88vw;color:#fff;font:600 15px/1.45 var(--ui-font);text-align:center;text-shadow:0 1px 8px #0a1a30d0;pointer-events:none}
+body:is(.studio-open,.quiz-open,.chat-typing) :is(#ski-hint,#ski-hud,#ski-again,#ski-result){visibility:hidden}
+@media(pointer:coarse){#ski-again kbd{display:none}}
+@media(max-height:500px){#ski-hud{left:calc(50% + 176px);bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%) scale(.86);transform-origin:50% 100%}#ski-hint{top:104px}#ski-again{top:calc(64px + env(safe-area-inset-top))}}
+@media(max-width:600px) and (min-height:501px){#ski-hud{bottom:calc(208px + env(safe-area-inset-bottom))}}
+/* The star count and a passing notice no longer share one spot. */
+#meadow-stars{top:calc(20px + env(safe-area-inset-top))!important}
+#ski-tuning{position:fixed;z-index:60;left:12px;top:12px;width:230px;max-height:calc(100dvh - 24px);overflow:auto;padding:12px 14px;border-radius:12px;background:#0f1a2be6;color:#eef4fb;font:12px/1.4 var(--ui-font)}
+#ski-tuning summary{font-weight:650;cursor:pointer;min-height:24px}#ski-tuning label{display:grid;grid-template-columns:1fr auto;margin-top:9px}#ski-tuning input{grid-column:1/-1;width:100%;accent-color:#9cc7f2}#ski-tuning output{font-variant-numeric:tabular-nums}#ski-tuning div{display:flex;gap:8px;margin-top:12px}#ski-tuning button{flex:1;min-height:36px;border-radius:8px;border:1px solid #ffffff3d;background:none;color:inherit;font:inherit}#ski-tuning p{margin:8px 0 0;word-break:break-all}

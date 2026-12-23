@@ -37,12 +37,12 @@ test('embers finish in the sky with short tapered tails instead of long vertical
  const score=createFireworkScore(42);assert.ok(score.every(s=>s.life<=5.6));assert.ok(score.filter(s=>s.pattern!=='willow').every(s=>s.life<=4.2));
  const scene=new T.Scene(),show=createWinterFireworks(scene);show.setShow({id:'tail-test',seed:42,startsAt:0,state:'playing'});
  const {position,velocity,timing,design}=show.root.geometry.attributes;
- let sampled=0;
+ let sampled=0,lowest=Infinity;
  for(let age=0;age<74;age+=.5){show.update(age*1000);const count=show.root.geometry.drawRange.count;
   assert.ok(count<=position.count,'fixed pool must contain every live shell');
-  for(let i=0;i<count;i+=10){const t=design.getZ(i),willow=design.getX(i)===2,drag=willow?.28:.48;
-   const height=position.getY(i)+velocity.getY(i)*(1-Math.exp(-t*drag))/drag-(willow?1:1.6)*t*t;
-   assert.ok(height>10,'embers must extinguish before descending into the park');assert.ok(t<=5.601);sampled++;
+  for(let i=0;i<count;i+=10){const t=design.getZ(i),willow=design.getX(i)===2,drag=willow?.75:.85+.35*(Math.floor(i/6)*.618%1);
+   const reach=(1-Math.exp(-t*drag))/drag,height=position.getY(i)+velocity.getY(i)*(willow?1:1.18*drag/.75)*reach-(willow?5.5:6.2/drag)*(t-reach);lowest=Math.min(lowest,height);
+   assert.ok(height>10,'embers must extinguish before descending into the park: '+height+' '+design.getX(i));assert.ok(t<=5.601);sampled++;
   }
  }
  assert.ok(sampled>10000);

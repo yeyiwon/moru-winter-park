@@ -81,7 +81,10 @@ export function* buildAlpineResortSteps(api){
 
  // The piste is part of the terrain itself; no lifted strip can cover a skier.
 
- const safetyNet=new THREE.MeshStandardMaterial({color:'#b87c64',roughness:1,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
+ // Knotted cords, not a tinted sheet: a rider close to the edge looks straight through the net.
+ const netPixels=new Uint8Array(32*32*4).fill(255);for(let i=0;i<1024;i++){const u=i%32,v=i>>5,d=Math.min(Math.abs(u-v),32-Math.abs(u-v),Math.abs(u+v-32),u+v,64-u-v);const a=Math.max(0,1-d/2.4)*255;netPixels[i*4]=netPixels[i*4+1]=netPixels[i*4+2]=a;}
+ const netTexture=new THREE.DataTexture(netPixels,32,32);netTexture.wrapS=netTexture.wrapT=THREE.RepeatWrapping;netTexture.magFilter=THREE.LinearFilter;netTexture.minFilter=THREE.LinearMipmapLinearFilter;netTexture.generateMipmaps=true;netTexture.anisotropy=4;netTexture.needsUpdate=true;
+ const safetyNet=new THREE.MeshStandardMaterial({color:'#d08a63',roughness:1,transparent:true,opacity:.7,alphaMap:netTexture,side:THREE.DoubleSide,depthWrite:false});
  const fenceBulbs=[],fenceColors=[],fenceWires=[];
  const runColors=Object.fromEntries(skiRuns.map(run=>[run.id,M(run.color,.6,0)]));
  // Boundaries disappear through shared junctions instead of fencing across another run.
@@ -90,7 +93,7 @@ export function* buildAlpineResortSteps(api){
  for(const run of skiRuns){yield;
   const points=Array.from({length:Math.max(2,Math.ceil((run.finish-run.startZ-14)/8))},(_,i)=>{const z=run.startZ+6+i*8;return[skiRunCenter(z,run.id),z];});
   const exposed=(x,z)=>!transferOpening(x,z)&&!skiRuns.some(other=>other.id!==run.id&&z>=other.startZ-2&&z<=other.finish&&Math.abs(x-skiRunCenter(z,other.id))<skiRunHalfWidth(z,other.id)+.7)&&!(z>=-340&&z<=-286&&Math.abs(x-24)<6.8);
-  for(const side of [-1,1]){const pos=[],idx=[];
+  for(const side of [-1,1]){const pos=[],idx=[],uvs=[];
    for(let i=0;i<points.length;i++){const [cx,z]=points[i],x=cx+side*(skiRunHalfWidth(z,run.id)+.5),y=alpineHeight(x,z),show=exposed(x,z);
     // Compare headings ahead, so the inside edge warms before the bend.
     const near=points[i+1],far=points[i+5];
@@ -99,9 +102,9 @@ export function* buildAlpineResortSteps(api){
     if(show){fenceBulbs.push(x,y+1.32,z);const c=new THREE.Color(guide?'#ff9e42':i%8===0?'#a8dfff':'#55b8ff');fenceColors.push(c.r,c.g,c.b);}
     if(show&&i%2===0){rod([x,y,z],[x,y+1.3,z],.035,metal,root);box(.36,.28,.035,runColors[run.id],x,y+1.12,z,root);}
     if(i===points.length-1||!show)continue;const [nx,nz]=points[i+1],ex=nx+side*(skiRunHalfWidth(nz,run.id)+.5);if(!exposed(ex,nz))continue;
-    const ey=alpineHeight(ex,nz),k=pos.length/3;fenceWires.push(x,y+1.3,z,ex,ey+1.3,nz);for(const f of [.25,.5,.75]){fenceBulbs.push(x+(ex-x)*f,y+(ey-y)*f+1.3,z+(nz-z)*f);const c=new THREE.Color(guide?'#ff8729':'#6dc7ff');fenceColors.push(c.r,c.g,c.b);}pos.push(x,y+.2,z,x,y+1.05,z,ex,ey+.2,nz,ex,ey+1.05,nz);idx.push(k,k+1,k+2,k+1,k+3,k+2);
+    const ey=alpineHeight(ex,nz),k=pos.length/3;fenceWires.push(x,y+1.3,z,ex,ey+1.3,nz);for(const f of [.25,.5,.75]){fenceBulbs.push(x+(ex-x)*f,y+(ey-y)*f+1.3,z+(nz-z)*f);const c=new THREE.Color(guide?'#ff8729':'#6dc7ff');fenceColors.push(c.r,c.g,c.b);}pos.push(x,y+.2,z,x,y+1.05,z,ex,ey+.2,nz,ex,ey+1.05,nz);uvs.push(i*32,0,i*32,3.4,i*32+32,0,i*32+32,3.4);idx.push(k,k+1,k+2,k+1,k+3,k+2);
    }
-   if(pos.length){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();mesh(geo,safetyNet,0,0,0,root);}
+   if(pos.length){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(idx);geo.computeVertexNormals();mesh(geo,safetyNet,0,0,0,root);}
   }
  }
  // Persistent emissive bulbs never switch off with the nearby-light budget.
@@ -142,11 +145,10 @@ float alpha=min(1.,core+halo*.92)*visibility;if(alpha<.003)discard;gl_FragColor=
   for(let tier=0;tier<8;tier++){
    const y=.10+tier*.115,radius=(1-y)*.4+.012,turn=tier*.47,full=snowCap?[[.12,y+.18],[.46,y+.112],[.94,y+.024],[.93,y+.009]]:[[.07,y+.185],[.43,y+.105],[1,y],[.72,y-.035],[.08,y-.045]],rows=distant?(snowCap?[full[0],full[2]]:[full[0],full[2],full[4]]):full,base=position.length/3;
    for(let row=0;row<rows.length;row++)for(let j=0;j<=sectors;j++){
-    const a=j/sectors*Math.PI*2+turn,lobes=1+.13*Math.cos(a*7+turn)+.045*Math.sin(a*14-tier),r=radius*rows[row][0]*lobes,drop=(row>=(distant?1:2)?.012*Math.sin(a*7+turn):0);
+    const a=j/sectors*Math.PI*2+turn,lobes=1+.13*Math.cos(a*7+turn)+.045*Math.sin(a*14-tier),melt=snowCap&&rows[row][0]>.9?.36*(.5-.5*Math.sin(a*5+tier*1.7))**1.5:0,r=radius*(rows[row][0]-melt)*lobes,drop=melt*.18+(row>=(distant?1:2)?.012*Math.sin(a*7+turn):0);
     position.push(Math.cos(a)*r,rows[row][1]+drop,Math.sin(a)*r);uv.push(j/sectors,tier/8+row/rows.length/8);
    }
    for(let row=0;row<rows.length-1;row++)for(let j=0;j<sectors;j++){
-    if(snowCap&&Math.sin(j/sectors*Math.PI*10+tier*1.7)<-.45)continue;
     const a=base+row*(sectors+1)+j,b=a+1,c=a+sectors+1,d=c+1;index.push(a,b,c,b,d,c);
    }
   }

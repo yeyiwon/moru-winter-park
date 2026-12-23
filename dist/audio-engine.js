@@ -26,6 +26,10 @@ export function createAudioEngine(win=window){
  function effect(kind,options={}){
   if(!ctx||ctx.state!=='running'||state.muted||!state.effectsEnabled||state.effects===0)return false;const now=ctx.currentTime,minimum=kind==='step'?.16:kind==='bubble'?.45:.07;if(now-(lastEffect.get(kind)??-99)<minimum)return false;lastEffect.set(kind,now);
   if(kind==='jump'){tone(520,now,.19,.055,true);tone(1040,now+.012,.13,.008,true);return true;}
+  if(kind==='ski-land'){voice('snow',.24,.05+.09*(options.gain??.4),420);tone(74,now,.16,.03+.05*(options.gain??.4));return true;}
+  if(kind==='ski-crash'){voice('snow',.55,.14,520);tone(62,now,.28,.07);return true;}
+  if(kind==='ski-charge'){tone(options.tier>1?784:587,now,.12,.022);return true;}
+  if(kind==='ski-boost'){voice('water',.6,.09,2100);tone(294,now,.22,.03);tone(440,now+.07,.3,.026);return true;}
   if(kind==='jump-land'){voice('snow',.075,.022,1000);return true;}
   if(kind==='step'||kind==='land'){
    stopFootsteps();
@@ -47,7 +51,18 @@ export function createAudioEngine(win=window){
   for(const s of nearest){if(!ambience.has(s.id)){if(ambience.size>=6){const stale=[...ambience].filter(([id])=>!ids.has(id)).sort((a,b)=>a[1].last-b[1].last)[0];if(stale){stale[1].stop();stale[1].panner.disconnect();ambience.delete(stale[0]);}else continue;}const loop=makeLoop(s.kind,buses.ambient),panner=ctx.createPanner();panner.panningModel='equalpower';panner.distanceModel='inverse';panner.refDistance=s.radius*.25;panner.maxDistance=s.radius;panner.rolloffFactor=.3;panner.positionX.value=s.x;panner.positionY.value=s.y;panner.positionZ.value=s.z;loop.gain.connect(panner).connect(buses.ambient);loop.panner=panner;ambience.set(s.id,loop);}const node=ambience.get(s.id);node.last=now;node.gain.gain.setTargetAtTime(state.ambientEnabled?s.gain*(indoor&&s.kind==='wind'?.12:1):0,now,.45);}
   for(const [id,node]of ambience)if(!ids.has(id)){node.gain.gain.setTargetAtTime(0,now,.2);if(now-node.last>1.2){node.stop();node.panner.disconnect();ambience.delete(id);}}
  }
- function ski({active=false,speed=0,lean=0,brake=false,immediate=false}={}){if(immediate&&glide){glide.stop();glide=null;return;}if(!ctx||ctx.state!=='running')return;const intensity=active&&speed>.15&&!doc.hidden?Math.min(1,speed/30):0;if(intensity&&!glide){glide=makeLoop('water',buses.effects);glide.gain.connect(buses.effects);}if(glide){const edge=Math.min(1,Math.abs(lean)+(brake?.5:0));glide.gain.gain.setTargetAtTime(intensity*(.22+edge*.2),ctx.currentTime,.1);glide.filter.frequency.setTargetAtTime(350+intensity*1200+edge*900,ctx.currentTime,.1);if(!intensity&&ctx.currentTime-glide.last>1){glide.stop();glide=null;}else if(intensity)glide.last=ctx.currentTime;}}
+ // Edge noise and air rush are separate loops: a carve hisses, a drift roars, flight leaves only wind.
+ let rush=null;
+ function ski({active=false,speed=0,lean=0,brake=false,drift=0,air=0,immediate=false}={}){
+  if(immediate){glide?.stop();rush?.stop();glide=rush=null;return;}if(!ctx||ctx.state!=='running')return;
+  const now=ctx.currentTime,intensity=active&&speed>.15&&!doc.hidden?Math.min(1,speed/30):0;
+  if(intensity&&!glide){glide=makeLoop('water',buses.effects);glide.gain.connect(buses.effects);rush=makeLoop('wind',buses.effects);rush.gain.connect(buses.effects);}
+  if(!glide)return;
+  const edge=Math.min(1.4,Math.abs(lean)*.7+(brake?.6:0)+(drift?.6:0)),contact=air>0?0:1;
+  glide.gain.gain.setTargetAtTime(contact*intensity*(.15+edge*.24),now,.06);glide.filter.frequency.setTargetAtTime(350+intensity*1100+edge*1100,now,.08);
+  rush.gain.gain.setTargetAtTime(intensity*intensity*.34,now,.2);rush.filter.frequency.setTargetAtTime(320+intensity*900+(air>0?260:0),now,.2);
+  if(!intensity&&now-glide.last>1){glide.stop();rush.stop();glide=rush=null;}else if(intensity)glide.last=now;
+ }
  function quiet(){stopFootsteps();ski();for(const node of ambience.values())node.gain.gain.setTargetAtTime(0,ctx.currentTime,.04);}
  const engine={unlock,settings,effect,stopFootsteps,show,ski,updateWorld,registerMedia,unregisterMedia,fadeMedia,duck,dispose,get state(){return{...state}},get context(){return ctx},get showAudioBlocked(){return state.musicEnabled&&!state.muted&&state.master>0&&state.music>0&&(!ctx||ctx.state!=='running'||!!showMusic?.blocked);},subscribe(fn){listeners.add(fn);fn({...state});return()=>listeners.delete(fn);},tone(kind){if(!unlock()||state.muted||!state.effectsEnabled)return false;const now=ctx.currentTime;for(const [hz,amplitude] of kind==='rich'?[[220,.54],[440,.28],[660,.18]]:[[220,1]])tone(hz,now,.75,.12*amplitude);return true;}};
  function visibility(){if(!ctx)return;if(doc.hidden){quiet();ctx.suspend().catch(()=>{});}else if(lastWorld)unlock();}
@@ -55,7 +70,7 @@ export function createAudioEngine(win=window){
  function blur(){if(ctx)quiet();}function pause(){stopFootsteps();if(ctx)ski();}function pagehide(event){if(event.persisted){if(ctx)ctx.suspend().catch(()=>{});}else dispose();}
  const bindings=[[doc,'pointerdown',unlock,true],[doc,'touchend',unlock,true],[doc,'keydown',unlock,true],[doc,'visibilitychange',visibility],[win,'blur',blur],[win,'lab:pause',pause],[win,'pagehide',pagehide],[win,'pageshow',pageshow]];
  for(const [target,type,fn,capture]of bindings)target.addEventListener(type,fn,!!capture);
- function dispose(){if(disposed)return;disposed=true;showMusic?.dispose();for(const [target,type,fn,capture]of bindings)target.removeEventListener(type,fn,!!capture);for(const source of voices){try{source.stop();}catch{}source.disconnect();}voices.clear();for(const loop of ambience.values()){loop.stop();loop.panner.disconnect();}ambience.clear();glide?.stop();glide=null;for(const audio of [...media.keys()])unregisterMedia(audio);listeners.clear();lastEffect.clear();noise=null;lastWorld=null;ctx?.close?.().catch(()=>{});instances.delete(win);if(win.labAudio===engine)win.labAudio=null;}
+ function dispose(){if(disposed)return;disposed=true;showMusic?.dispose();for(const [target,type,fn,capture]of bindings)target.removeEventListener(type,fn,!!capture);for(const source of voices){try{source.stop();}catch{}source.disconnect();}voices.clear();for(const loop of ambience.values()){loop.stop();loop.panner.disconnect();}ambience.clear();glide?.stop();rush?.stop();glide=null;for(const audio of [...media.keys()])unregisterMedia(audio);listeners.clear();lastEffect.clear();noise=null;lastWorld=null;ctx?.close?.().catch(()=>{});instances.delete(win);if(win.labAudio===engine)win.labAudio=null;}
 
  win.labAudio=engine;return engine;
 }

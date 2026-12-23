@@ -30,7 +30,7 @@ test('powder emits on carving or braking, stays pooled, and settles after leavin
   const {trails,scene}=setup();trails.update(frame());assert.equal(trails.state.powderCount,0);
   trails.update(frame({time:1.1,brake:true}));assert.ok(trails.state.powderCount>0);
   for(let i=0;i<120;i++)trails.update(frame({z:-189,time:1.2+i*.05,dt:.05,lean:.9}));
-  assert.ok(trails.state.powderCount<=trails.state.powderCapacity);assert.equal(scene.getObjectByName('ski-turn-powder').count,144);
+  assert.ok(trails.state.powderCount<=trails.state.powderCapacity);assert.equal(scene.getObjectByName('ski-turn-powder').count,trails.state.powderCapacity);
   for(let i=0;i<14;i++)trails.update(frame({active:false,time:8+i*.1}));
   assert.equal(trails.state.powderCount,0);assert.equal(scene.getObjectByName('ski-turn-powder').visible,false);
 });

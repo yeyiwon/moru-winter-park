@@ -27,7 +27,7 @@ export function createCameraTransition(){
 }
 
 export function createCameraPolicy(){
- let requested={yaw:cameraDefaults.yaw,pitch:cameraDefaults.pitch,distance:cameraDefaults.distance},manualYaw=false,context=null,outside=null,mode='',skiAuto=false,treeOffset=0,treeView=null,treeSaved=null,revision=0,carouselManual=false;
+ let requested={yaw:cameraDefaults.yaw,pitch:cameraDefaults.pitch,distance:cameraDefaults.distance},manualYaw=false,context=null,outside=null,mode='',skiAuto=false,treeOffset=0,treeView=null,treeSaved=null,revision=0,carouselManual=false,idle=0,settled=false;
  const indoorViews=new Map(),resolved={...cameraDefaults,automaticYaw:false};
  const copy=()=>({view:{...requested},manualYaw});
  function restore(saved){requested={...saved.view};manualYaw=saved.manualYaw;}
@@ -36,8 +36,8 @@ export function createCameraPolicy(){
   next=next||'';if(next===mode)return;
   // An automatic ski heading becomes the neutral viewing side on dismount.
   // Explicit user yaw is never rewritten by an activity transition.
-  if(mode==='ski'&&skiAuto&&!manualYaw&&Number.isFinite(renderedYaw))requested.yaw=renderedYaw;
-  mode=next;carouselManual=false;skiAuto=mode==='ski'&&!manualYaw;
+  if(mode==='ski'&&skiAuto&&(!manualYaw||settled)&&Number.isFinite(renderedYaw))requested.yaw=renderedYaw;
+  mode=next;idle=0;settled=false;carouselManual=false;skiAuto=mode==='ski'&&!manualYaw;
  }
  function adoptCarouselView(){if(mode!=='carousel'||carouselManual)return;requested.distance=Math.max(24,requested.distance);requested.pitch=Math.min(.16,requested.pitch);carouselManual=true;}
  return {
@@ -48,7 +48,7 @@ export function createCameraPolicy(){
   orbit(dx,dy,renderedYaw=requested.yaw){
    if(!Number.isFinite(dx)||!Number.isFinite(dy))return{yaw:0,pitch:0};adoptCarouselView();
    if(treeView){requested={...requested,...treeView};treeView=null;treeOffset=0;}
-   if(dx&&skiAuto)requested.yaw=renderedYaw;
+   if(dx)idle=0;if(dx&&skiAuto)requested.yaw=renderedYaw;
    const fromYaw=requested.yaw,fromPitch=requested.pitch;
    if(dx){manualYaw=true;skiAuto=false;requested.yaw-=dx*.004;}
    requested.pitch=clamp(requested.pitch+dy*.003,context==='museum'?-1.42:-.95,1.08);revision++;
@@ -71,8 +71,10 @@ export function createCameraPolicy(){
   setMode,
   beginTree(framing){if(!context){if(!treeSaved)treeSaved=copy();if(framing)treeView={yaw:framing.yaw,pitch:framing.pitch,distance:clamp(framing.distance,8,64)};else treeOffset=Math.min(3,requested.distance*.16);}},
   endTree,
-  view({mode:next=mode,heading=0,renderedYaw=requested.yaw}={}){
+  view({mode:next=mode,heading=0,renderedYaw=requested.yaw,settle=0}={}){
    setMode(next,renderedYaw);
+   // On the slope a glance to the side is temporary: the chase view returns once the look input rests.
+   if(mode==='ski'&&settle&&!skiAuto){idle+=settle;if(idle>1.4)skiAuto=settled=true;}
    Object.assign(resolved,requested,{distance:requested.distance+treeOffset,fov:cameraDefaults.fov,automaticYaw:mode==='ski'&&skiAuto});
    if(mode==='carousel'&&!carouselManual){resolved.distance=Math.max(24,requested.distance);resolved.pitch=Math.min(.16,requested.pitch);}
    if(treeView)Object.assign(resolved,treeView);

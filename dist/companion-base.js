@@ -235,7 +235,7 @@ export function createCompanion({detail='full',lofted=false}={}){
   let sipProgress=0,blowProgress=0,eatProgress=0;bubbleWand.visible=(bubbling||heldItem==='bubble-wand')&&!spa&&mode!=='ski'&&mode!=='lift'&&!carrying;if(carrying)teaCup.visible=false;
   // Locomotion communicates input even when decorative sway is reduced.
   const swing=walking?Math.sin(phase):0;
-  group.rotation.z=mode==='ski'?lean*.2:still?0:-swing*.065;
+  const pace=mode==='ski'?THREE.MathUtils.clamp(speed/22,0,1):0;group.rotation.z=mode==='ski'?lean*(.2+.2*pace):still?0:-swing*.065;
   const bounce=still?0:walking?Math.sin(phase*2)*.035:Math.sin(time*2.2)*.009;
   shape.position.set(0,0,0);shape.rotation.set(0,0,0);teaCup.rotation.set(0,0,0);
   shape.scale.set(1+roundness+landing*.11-bounce*.5,1-roundness*.5-landing*.16+bounce,1+landing*.08);
@@ -257,7 +257,7 @@ export function createCompanion({detail='full',lofted=false}={}){
   if(mode==='skate'){group.rotation.z=-lean*.1;shape.rotation.x=brake?-.09:.06+Math.min(speed/15,.12);for(let i=0;i<2;i++){const side=i?1:-1,sweep=still?0:Math.sin(time*3+i*Math.PI)*Math.min(speed/8,1);feet[i].position.x=side*(.27+Math.max(0,sweep)*.22);feet[i].position.z=.1+sweep*.2;feet[i].rotation.y=brake?-side*.45:side*Math.max(0,sweep)*.25;armPose(i,[side*(.65+Math.abs(sweep)*.12),-.18,.3]);}}
   skiPoles.visible=mode==='ski'&&equipped==='ski';
   if(mode==='ski'){
-   const pace=THREE.MathUtils.clamp(speed/22,0,1),carve=THREE.MathUtils.clamp(lean,-1,1),crouch=.035+(still?0:.065*landing*landing)+pace*.085+Math.abs(carve)*.035+(brake?.035:0),edge=carve*.065;
+   const carve=THREE.MathUtils.clamp(lean,-1,1),crouch=.035+(still?0:.065*landing*landing)+pace*.1+Math.abs(carve)*.05+(brake?.035:0),edge=carve*(.05+.13*pace);
    shape.scale.y-=crouch;shape.scale.x+=crouch*.2;shape.position.set(0,-crouch*.7,.03+pace*.055);shape.rotation.set(.045+pace*.12-(brake?.09:0),equipped==='board'?Math.PI/2-carve*.12:0,carve*.08);
    for(let i=0;i<2;i++){const side=i?1:-1;poleArms[i].position.set(side*(.71+Math.abs(carve)*.07),-.3-(side*carve>0?.045:0),.38+pace*.1+(brake?.07:0));poleArms[i].rotation.set(-.65-pace*.15,0,side*.09);}
    // Boots and blades counter the torso crouch: their contact plane keeps following the slope.

@@ -105,7 +105,7 @@ export function createWinterExperience(winter,companion,travel){
   {winterBorrowed=true;window.dispatchEvent(new CustomEvent('lab:equip-winter',{detail:{gear}}));companion.equip(gear||companion.gear);if(!companion.winterReady){cancel();return;}}
   // Proximity is sampled at 10 Hz; equipment changes must use the current feet position.
   const ridePosition=kind==='ski'?(companion.group?.position||position):position;
-  if(rides.start(kind,ridePosition,gear||companion.gear)){assisted=guide;lifecycle.enter(place);lifecycle.activate();if(['lift','upperlift','ridgelift','gondola'].includes(kind))completedSki=false;window.labSound?.('lift');card.hidden=true;hud.hidden=false;lastMode='';stopButton.textContent=kind==='ski'?'스키 벗기':['lift','upperlift','ridgelift','gondola'].includes(kind)?'탑승 취소':'내리기';}
+  if(rides.start(kind,ridePosition,gear||companion.gear)){assisted=guide;if(kind==='ski')lastRun={...rides.origin,gear:rides.equipment,guide};lifecycle.enter(place);lifecycle.activate();if(['lift','upperlift','ridgelift','gondola'].includes(kind))completedSki=false;window.labSound?.('lift');card.hidden=true;hud.hidden=false;lastMode='';stopButton.textContent=kind==='ski'?'스키 벗기':['lift','upperlift','ridgelift','gondola'].includes(kind)?'탑승 취소':'내리기';}
  }
  function relax(kind){
   const from=companion.group?.position||window.labPlayerState||position;
@@ -196,7 +196,8 @@ export function createWinterExperience(winter,companion,travel){
  });
  document.querySelector('#close-place').onclick=()=>{lifecycle.dismiss(place);hideActions();};window.addEventListener('lab:room',()=>{cancel();lifecycle.reset();completedSki=false;});window.addEventListener('lab:wish-submitted',()=>{lifecycle.dismiss(place);hideActions();});
  let jumpRequested=false,pushRequested=false;window.addEventListener('lab:ski-jump',()=>{jumpRequested=true;});
- return{rides,lifecycle,show,bathe(){show("onsen","bath");relax("bath")},practice(gear){show("slope-easy");return start("ski",gear,false,true)},wake,cancel,useHeldItem,selectSeat(id){const selected=benchInteractions.find(p=>p.id===id)||interiorInteractions.find(p=>p.id===id);if(!selected||!['bench','dining'].includes(selected.kind))return Promise.resolve(false);if(reservation?.kind===selected.kind&&selected.id===place?.id)return Promise.resolve(true);if(rest)wake();show(id);return sitAt(selected);},get anchor(){return anchor;},get active(){return !!approach||!!parkRide||!!rides.mode||!!rest||spa.active;},get focusGesture(){return gesture;},get facing(){return gestureFacing();},get gesture(){return gesture||(sparklerHeld?'wave':bubbleHeld?'bubble':'');},get heldItem(){return heldItem;},get balloonTone(){return balloonTone;},get balloonStyle(){return balloonStyle;},get roast(){return roast;},
+ let lastRun=null;
+ return{rides,lifecycle,show,get lastRun(){return lastRun;},again(){return lastRun&&start('ski',lastRun.gear,false,lastRun.guide);},bathe(){show("onsen","bath");relax("bath")},practice(gear){show("slope-easy");return start("ski",gear,false,true)},wake,cancel,useHeldItem,selectSeat(id){const selected=benchInteractions.find(p=>p.id===id)||interiorInteractions.find(p=>p.id===id);if(!selected||!['bench','dining'].includes(selected.kind))return Promise.resolve(false);if(reservation?.kind===selected.kind&&selected.id===place?.id)return Promise.resolve(true);if(rest)wake();show(id);return sitAt(selected);},get anchor(){return anchor;},get active(){return !!approach||!!parkRide||!!rides.mode||!!rest||spa.active;},get focusGesture(){return gesture;},get facing(){return gestureFacing();},get gesture(){return gesture||(sparklerHeld?'wave':bubbleHeld?'bubble':'');},get heldItem(){return heldItem;},get balloonTone(){return balloonTone;},get balloonStyle(){return balloonStyle;},get roast(){return roast;},
   proximity(x,z){
    position={x,z};lifecycle.update(x,z);
    if(document.body.classList.contains('sky-guess')||approach||boarding||parkRide||gesture||spa.active||rides.mode&&rides.mode!=='summit'||rest||window.treeDecorationActive?.()){card.hidden=true;return;}
@@ -269,8 +270,8 @@ export function createWinterExperience(winter,companion,travel){
    if(result?.mode==='ski'){const text=(assisted?'길 안내 켜짐 · ':'')+(result.equipment==='board'?'스노보드':'스키')+' · '+skiRuns.find(r=>r.id===result.runId).name+' · '+Math.round(result.speed*3.6)+' km/h';if(label.textContent!==text)label.textContent=text;stopButton.textContent='주행 종료';}
    if(result?.finished){
     if(assisted)window.labToast?.("첫 활주 성공! 장비를 바꿔서 다시 내려와 봐요.");
-    if(result.raceTime&&!assisted){try{const key='lab-ski-best-'+result.runId;localStorage.setItem(key,String(Math.min(Number(localStorage.getItem(key))||Infinity,result.raceTime)));}catch{}completedSki=true;}
-    const final={...result,mode:'',speed:0,lean:0,tilt:0,brake:false,launched:false};cancel();return final;
+    if(result.raceTime&&!assisted){try{const key='lab-ski-best-'+result.runId;const best=Number(localStorage.getItem(key))||Infinity;result.best={time:Math.min(best,result.raceTime),improved:result.raceTime<best};localStorage.setItem(key,String(result.best.time));}catch{}completedSki=true;}
+    const final={...result,mode:'',speed:0,lean:0,tilt:0,brake:false,launched:false,drift:0,boost:0,crash:0};cancel();return final;
    }
    if(result?.mode&&result.mode!=='summit')exitControl.show(place?.kind==='aquarium'||place?.kind==='view'?'aquarium':place?.kind==='footbath'?'footbath':result.mode);else if(['warm','roast'].includes(gesture))exitControl.show(gesture);
    if(rides.mode==='lift'&&rides.routeKind==='gondola'){stopButton.textContent='내리기';stopButton.disabled=exitPending||!reservation||!canExitGondola(reservation,frameNow);label.textContent=result?.transition==='boarding'?'자리로 이동 중':result?.transition==='exiting'?'승강장으로 내리는 중':result?.arrived?(result.station==='base'?'하단 베이스 · 문이 열렸어요':'구름정상 · 문이 열렸어요'):'구름정상 곤돌라';}
