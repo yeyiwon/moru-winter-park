@@ -18,7 +18,7 @@ export const skiTuning=Object.fromEntries(skiTuningSpec.map(([id,,,,,value])=>[i
 const KEY='winter-ski-tuning';
 export function createSkiTuningPanel(doc=document,storage=localStorage){
  try{const saved=JSON.parse(storage.getItem(KEY)||'{}');for(const [id,,min,max] of skiTuningSpec)if(Number.isFinite(saved[id]))skiTuning[id]=Math.max(min,Math.min(max,saved[id]));}catch{}
- const root=doc.createElement('details');root.id='ski-tuning';root.open=true;
+ const root=doc.createElement('details');root.id='ski-tuning';root.open=innerHeight>500;
  root.innerHTML=`<summary>스키 튜닝</summary>${skiTuningSpec.map(([id,label,min,max,step])=>`<label>${label}<output></output><input type="range" data-tune="${id}" min="${min}" max="${max}" step="${step}"></label>`).join('')}<div><button type="button" data-reset>기본값</button><button type="button" data-copy>값 복사</button></div><p role="status"></p>`;
  const sync=()=>{for(const input of root.querySelectorAll('[data-tune]')){const [id,,,,,,unit='']=skiTuningSpec.find(s=>s[0]===input.dataset.tune);input.value=skiTuning[id];input.previousElementSibling.textContent=skiTuning[id]+unit;}};
  const save=()=>{try{storage.setItem(KEY,JSON.stringify(skiTuning));}catch{}sync();};

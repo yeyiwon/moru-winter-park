@@ -189,7 +189,8 @@ const skiHud=createSkiHud({restart:()=>window.restartSnowRun?.()});
 // Back to the gate of the run being skied, or of the one just finished.
 window.restartSnowRun=()=>{const run=experience.lastRun;if(!run||activeInterior||experience.rides.mode&&experience.rides.mode!=='ski')return;experience.cancel();placePlayer(run,0);experience.proximity(run.x,run.z);experience.again();};
 window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!paused()&&!document.querySelector('#ski-again').hidden&&!e.target.closest?.('input,textarea,select,[contenteditable=true]')){e.preventDefault();window.restartSnowRun();}});
-if(new URLSearchParams(location.search).get('tune')==='ski')import('./ski-tuning.js').then(m=>m.createSkiTuningPanel());
+// Joining clears the query from the address, so read the URL this page was opened with.
+if(new URL(performance.getEntriesByType?.('navigation')[0]?.name||location.href).searchParams.get('tune')==='ski')import('./ski-tuning.js').then(m=>m.createSkiTuningPanel());
 let rideBefore={};
 // Sounds follow state changes, so they stay in step with the physics at any frame rate.
 function skiFeedback(ride){
