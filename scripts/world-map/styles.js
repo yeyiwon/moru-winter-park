@@ -8,7 +8,7 @@ const kind=(s,o)=>{const c=s.color||new T.Color('#fff'),h=c.getHSL({}),name=(o.n
  if(/roof|navy|slate|dome/.test(name))return'roof';if(/metal|gold|silver|brass/.test(name)||s.metalness>.55)return'metal';
  if(h.h>.22&&h.h<.48&&h.s>.12&&h.l<.4)return'leaf';return h.l<.12?'dark':'wall';};
 // A: unglazed white porcelain under a north window, with silver only where people move.
-export const porcelain={name:'porcelain',water:'#cddde8',shallows:[[17,'#d3e2ec'],[11,'#dae7ef'],[6,'#e4eef4'],[2.6,'#eef5f8']],snow:'#fbfcfd',run:'#dbe8f3',groomed:'#c6d8e8',path:'#b9c9d8',pathEdge:'#eef3f7',rock:'#b9c7d4',metal:'#aebccb',tree:'#a3b9c6',treeSnow:'#f4f8fa',cable:'#7f93a8',cabin:'#5d7d9d',wall:'#f3f5f7',roof:'#8fa6bc',
+export const porcelain={name:'porcelain',sounding:'#9db4c6',contour:'#8ea6bb',water:'#cddde8',shallows:[[17,'#d3e2ec'],[11,'#dae7ef'],[6,'#e4eef4'],[2.6,'#eef5f8']],snow:'#fbfcfd',run:'#dbe8f3',groomed:'#c6d8e8',path:'#b9c9d8',pathEdge:'#eef3f7',rock:'#b9c7d4',metal:'#aebccb',tree:'#a3b9c6',treeSnow:'#f4f8fa',cable:'#7f93a8',cabin:'#5d7d9d',wall:'#f3f5f7',roof:'#8fa6bc',
  sun:[-.72,.62,.34],softness:.2,sunColor:'#fff6ea',sunPower:2.0,sky:'#d6e6f7',horizon:'#eef1f3',skyPower:1.5,exposure:1.72,
  cast(s,o){const k=kind(s,o);return shared('a'+k+(cutout(s).alphaTest?s.uuid:''),()=>k==='light'?std({color:'#fff3dc',emissive:'#ffc985',emissiveIntensity:.42}):std({color:{wall:'#f2f4f6',roof:'#8ba3ba',metal:'#a9b8c7',light:'#fdfaf2',leaf:'#a9bfc9',dark:'#8ea0b2'}[k],side:T.DoubleSide,...cutout(s)}));}};
 // B: the same model after dark, lit from inside, the way the park itself is met.

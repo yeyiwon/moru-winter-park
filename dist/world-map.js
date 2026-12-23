@@ -8,15 +8,15 @@ export const mapFacilities=[...Object.entries({park:'park',spa:'onsen',tree:'tre
 const PLACES=[
  ['park','놀이공원',{x:0,z:-16},63],['onsen','온천 · 료칸',{x:94,z:26},17],['tree','소원 트리',{x:0,z:113},-6],['quiz','별빛 만물관',{x:-77,z:57},29],
  ['ski','눈꽃 리프트',null,6],['ski-middle','눈꽃 하차장',null,6],['ski-right-base','포레스트 리프트',null,6],['ski-forest','포레스트 쉼터',null,6],['ski-ridge-base','정상 리프트',null,6],['ski-ridge-top','은하 파노라마',null,6],['ski-gondola-base','정상 곤돌라',null,6],['ski-peak','구름정상',null,6]
-].map(([id,label,anchor,rise],i)=>{const f=mapFacilities.find(p=>p.id===id);return{...f,label,anchor:anchor||f.mapAnchor||f,rise,major:i<4,order:i};});
+].map(([id,label,anchor,rise],i)=>{const f=mapFacilities.find(p=>p.id===id);return{...f,icon:{'ski-forest':'hut','ski-ridge-top':'view'}[id]||f.icon,label,anchor:anchor||f.mapAnchor||f,rise,major:i<4,order:i};});
 const RANK=['park','onsen','tree','quiz','ski-peak','ski','ski-forest','ski-gondola-base','ski-right-base','ski-middle','ski-ridge-top','ski-ridge-base'];
 const CONTENT=atlas.content,MAX=3;
 export function projectMap(p,rise=0){const [x,y,z]=mapSpace(p.x,p.y||0,p.z),h=y+atlas.deck+rise,f=r=>r[0]*x+r[1]*h+r[2]*z+r[3];return{x:f(atlas.x),y:f(atlas.y)};}
 export const metres=n=>Math.round(n).toLocaleString('ko-KR')+' m';
 const MEANS={walk:'걸어서',lift:'리프트',gondola:'곤돌라',ski:'스키로'};
 export function tripText(route){const s=Math.max(5,Math.round(route.seconds/5)*5),m=Math.floor(s/60);return{legs:route.legs.map(l=>MEANS[l.kind]+' '+metres(l.length)).join(', '),time:'약 '+[m&&m+'분',s%60&&s%60+'초'].filter(Boolean).join(' ')};}
-// Names give way to each other in order of importance; the mark underneath always stays.
-export function quietLabels(boxes){const kept=[],quiet=new Set();for(const b of boxes){if(kept.some(k=>b.x<k.x+k.w&&k.x<b.x+b.w&&b.y<k.y+k.h&&k.y<b.y+b.h))quiet.add(b.id);else kept.push(b);}return quiet;}
+// Names give way to each other in order of importance, and to any other place's mark; the marks always stay.
+export function quietLabels(boxes,marks=[]){const kept=[],quiet=new Set();for(const b of boxes){if([...kept,...marks.filter(m=>m.id!==b.id)].some(k=>b.x<k.x+k.w&&k.x<b.x+b.w&&b.y<k.y+k.h&&k.y<b.y+b.h))quiet.add(b.id);else kept.push(b);}return quiet;}
 export function createWorldMap(root,{onTravel,onClose}){
  const el=(tag,name,html='')=>{const e=document.createElement(tag);e.className=name;e.innerHTML=html;return e;};
  const plate=el('img','wm-plate'),ink=el('canvas','wm-ink'),names=el('div','wm-names'),side=el('div','wm-side',`<h2 id="world-map-title"><span>WINTERLIGHT</span>겨울 지도</h2>`),list=el('ul','wm-list'),title=side.firstChild,tools=el('div','wm-tools',`<button data-map="in" aria-label="지도 확대"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button data-map="out" aria-label="지도 축소"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-map="all" aria-label="지도 전체 보기"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button data-map="me" aria-label="내 위치로"><svg viewBox="0 0 24 24"><path d="m12 3 7 17-7-4-7 4Z"/></svg></button>`),close=el('button','wm-close','<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>');
@@ -25,7 +25,7 @@ export function createWorldMap(root,{onTravel,onClose}){
  const ctx=ink.getContext('2d'),labels=new Map(),rows=new Map();
  for(const p of PLACES){
   const b=el('button','wm-name'+(p.major?' is-major':'')+(p.id==='tree'?' is-below':''),`<span>${p.label}</span><i>${p.major?'':mapIcon(p.icon||p.id)}</i>`);b.dataset.place=p.id;b.setAttribute('aria-label',p.name+' 경로 보기');b.tabIndex=-1;b.onclick=()=>select(p.id);labels.set(p.id,b);names.append(b);
-  const li=el('li',p.order===4?'wm-group':''),row=el('button','wm-row',`${mapIcon(p.icon||p.id)}<span>${p.label}</span><output></output>`),trip=el('div','wm-trip','<p></p><button class="wm-go">여기로 이동</button>');row.dataset.place=p.id;row.setAttribute('aria-expanded','false');row.onclick=()=>select(chosen===p.id?null:p.id);trip.hidden=true;trip.querySelector('button').onclick=()=>onTravel(p.id);li.append(row,trip);rows.set(p.id,{li,row,trip,far:row.querySelector('output'),text:trip.querySelector('p')});list.append(li);
+  if(p.order===0||p.order===4)list.append(el('li','wm-group',p.order?'스키장':'마을'));const li=el('li',''),row=el('button','wm-row',`${mapIcon(p.icon||p.id)}<span>${p.label}</span><output></output>`),trip=el('div','wm-trip','<p></p><button class="wm-go">여기로 이동</button>');row.dataset.place=p.id;row.setAttribute('aria-expanded','false');row.onclick=()=>select(chosen===p.id?null:p.id);trip.hidden=true;trip.querySelector('button').onclick=()=>onTravel(p.id);li.append(row,trip);rows.set(p.id,{li,row,trip,far:row.querySelector('output'),text:trip.querySelector('p')});list.append(li);
  }
  let width=0,height=0,free={x:0,y:0,w:1,h:1},view={x:800,y:500,zoom:1},goal=null,pace=7,chosen=null,route=null,drawn=0,frame=0,last=0,speed=null,open=false;
  const still=()=>document.body?.classList.contains('still')||!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -50,7 +50,7 @@ export function createWorldMap(root,{onTravel,onClose}){
   // Layout sizes, not painted ones: the sheet may still be moving in.
   width=root.clientWidth;height=root.clientHeight;if(!width||!height)return;
   const tall=height>width,left=tall?0:side.offsetLeft+side.offsetWidth,floor=tall?side.offsetHeight:0;// Room for the names above the summit and below the tree island, whatever the scale.
-  free={x:left,y:tall?96:58,w:Math.max(80,width-left-(tall?0:20)),h:Math.max(80,height-floor-(tall?176:92))};
+  free={x:left,y:tall?96:68,w:Math.max(80,width-left-(tall?0:20)),h:Math.max(80,height-floor-(tall?176:104))};
   const dpr=Math.min(globalThis.devicePixelRatio||1,2);if(ink.width!==Math.round(width*dpr)||ink.height!==Math.round(height*dpr)){ink.width=Math.round(width*dpr);ink.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
   view=bound(view);if(goal)goal=bound(goal);draw();
  }
@@ -62,10 +62,11 @@ export function createWorldMap(root,{onTravel,onClose}){
   if(route&&drawn<1&&!goal||route&&drawn>0&&drawn<1)drawn=Math.min(1,drawn+dt/.9);else if(route&&drawn===0&&goal&&Math.abs(goal.zoom/view.zoom-1)<.12)drawn=.01;
   const s=scale();plate.style.transform=`translate(${free.x+free.w/2-view.x*s}px,${free.y+free.h/2-view.y*s}px) scale(${s})`;
   ctx.clearRect(0,0,width,height);ctx.lineCap=ctx.lineJoin='round';const calm=still();
-  if(route&&drawn){const total=route.length*(1-(1-drawn)**2);for(const casing of [true,false]){let used=0;for(const leg of route.legs){const share=Math.min(1,(total-used)/leg.length);if(share<=0)break;used+=leg.length;const n=Math.max(1,(leg.points.length-1)*share),pts=leg.points.slice(0,Math.floor(n)+1),rise=leg.kind==='lift'||leg.kind==='gondola'?2.5:.4;ctx.beginPath();pts.forEach((p,i)=>{const q=screen({x:p[0],y:p[1],z:p[2]},rise);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);});const ride=leg.kind!=='walk';ctx.setLineDash(!casing&&ride?[.1,8]:[]);ctx.lineDashOffset=calm?0:-now*.012;ctx.strokeStyle=casing?'#ffffffe6':'#17548f';ctx.lineWidth=casing?8:ride?4.5:3.5;ctx.stroke();}}ctx.setLineDash([]);}
+  if(route&&drawn){const total=route.length*(1-(1-drawn)**2);for(const casing of [true,false]){let used=0;for(const leg of route.legs){const share=Math.min(1,(total-used)/leg.length);if(share<=0)break;used+=leg.length;const n=Math.max(1,(leg.points.length-1)*share),pts=leg.points.slice(0,Math.floor(n)+1),rise=leg.kind==='lift'||leg.kind==='gondola'?2.5:.4;ctx.beginPath();const q=pts.map(p=>screen({x:p[0],y:p[1],z:p[2]},rise));q.forEach((a,i)=>{const b=q[i+1],o=q[i-1];if(!i)ctx.moveTo(a.x,a.y);else if(!b)ctx.lineTo(a.x,a.y);else{const u=Math.hypot(o.x-a.x,o.y-a.y)||1,v=Math.hypot(b.x-a.x,b.y-a.y)||1,c=Math.min(11,u/2,v/2);ctx.lineTo(a.x+(o.x-a.x)*c/u,a.y+(o.y-a.y)*c/u);ctx.quadraticCurveTo(a.x,a.y,a.x+(b.x-a.x)*c/v,a.y+(b.y-a.y)*c/v);}});const ride=leg.kind!=='walk';ctx.setLineDash(!casing&&ride?[.1,8]:[]);ctx.lineDashOffset=calm?0:-now*.012;ctx.strokeStyle=casing?'#ffffffe6':'#17548f';ctx.lineWidth=casing?8:ride?4.5:3.5;ctx.stroke();}}ctx.setLineDash([]);
+   const end=route.legs.at(-1).points.at(-1),q=screen({x:end[0],y:end[1],z:end[2]},.4),grow=Math.max(0,drawn*4-3);if(grow){ctx.beginPath();ctx.arc(q.x,q.y,6.5*grow,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#17548f';ctx.lineWidth=3;ctx.stroke();}}
   const me=visitor();if(me){const p=screen(me,.4),f=screen({x:me.x+Math.sin(me.yaw||0)*8,y:me.y,z:me.z+Math.cos(me.yaw||0)*8},.4),wave=calm?.35:now%2400/2400;ctx.fillStyle=`rgba(23,84,143,${.26*(1-wave)})`;ctx.beginPath();ctx.arc(p.x,p.y,11+wave*16,0,7);ctx.fill();ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(f.y-p.y,f.x-p.x)+Math.PI/2);ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(9.5,10);ctx.lineTo(0,5);ctx.lineTo(-9.5,10);ctx.closePath();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#17548f';ctx.fill();ctx.restore();}
-  const boxes=[];for(const id of [chosen,...RANK.filter(id=>id!==chosen)]){if(!id)continue;const p=PLACES.find(q=>q.id===id),b=labels.get(id),q=screen(p.anchor,p.rise);b.style.transform=`translate(${q.x}px,${q.y}px) translate(-50%,${id==='tree'?0:-100}%)`;const w=p.label.length*(p.major?14:12.5)+8;boxes.push({id,x:q.x-w/2,y:q.y-(id==='tree'?0:p.major?34:48),w,h:20});b.classList.toggle('is-away',q.x<free.x+34||q.x>width+30||q.y<0||q.y>height+40);}
-  const quiet=quietLabels(boxes);for(const [id,b]of labels)b.classList.toggle('is-quiet',quiet.has(id));
+  const tall=height>width,boxes=[],marks=[];for(const id of [chosen,...RANK.filter(id=>id!==chosen)]){if(!id)continue;const p=PLACES.find(q=>q.id===id),b=labels.get(id),q=screen(p.anchor,p.rise);b.style.transform=`translate(${q.x}px,${q.y}px) translate(-50%,${id==='tree'?0:-100}%)`;const w=p.label.length*(p.major?14:12.5)+8;boxes.push({id,x:q.x-w/2,y:q.y-(id==='tree'?0:p.major?34:48),w,h:20});if(!p.major)marks.push({id,x:q.x-11,y:q.y-24,w:22,h:22});b.classList.toggle('is-away',q.x<free.x+34||q.x>width+30||q.y<(tall?104:30)||q.y>height+40);}
+  const quiet=quietLabels(boxes,marks);for(const [id,b]of labels)b.classList.toggle('is-quiet',quiet.has(id));
   if(goal||speed||!calm)draw();
  }
  const point=e=>{const r=root.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};},fingers=new Map();let press=null;

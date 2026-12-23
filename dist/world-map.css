@@ -20,18 +20,18 @@
 .wm-name.is-major i{width:1px;height:14px;border-radius:0;background:var(--ink);box-shadow:none;opacity:.55}
 .wm-name.is-below i{display:none}
 .wm-name.is-quiet span{opacity:0}.wm-name.is-away{visibility:hidden}
-.has-goal .wm-name:not(.is-chosen) span{opacity:.62}.has-goal .wm-name.is-quiet:not(.is-chosen) span{opacity:0}
+.has-goal .wm-name:not(.is-chosen) span{opacity:.82}.has-goal .wm-name:not(.is-chosen):not(.is-major) span{opacity:0}.has-goal .wm-name.is-quiet:not(.is-chosen) span{opacity:0}
 .wm-name.is-chosen{z-index:2}.wm-name.is-chosen span{color:#0f4a83;transform:translateY(-2px) scale(1.1)}
 .wm-name.is-chosen:not(.is-major) i{background:#17548f;color:#fff;transform:scale(1.18)}
 @media(hover:hover){.wm-name:hover span{color:#17548f;opacity:1!important}.wm-row:hover{color:var(--ink)!important}.wm-tools button:hover,.wm-close:hover{background:#fff}}
 .wm-side{z-index:3;position:absolute;left:max(36px,env(safe-area-inset-left));top:32px;bottom:28px;width:252px;display:flex;flex-direction:column;pointer-events:none}
 /* The table's own colour rises under the index, so a zoomed map never runs through the words. */
-.wm-side:before{content:'';position:absolute;z-index:-1;inset:-40px -56px -40px -60px;background:linear-gradient(90deg,var(--lake) 78%,transparent)}
+.wm-side:before{content:'';position:absolute;z-index:-1;inset:-40px -56px -40px -60px;background:linear-gradient(90deg,var(--lake) calc(100% - 58px),transparent)}
 .wm-side h2{margin:0 0 26px;font-size:31px;font-weight:300;letter-spacing:-.03em;line-height:1.1;color:var(--ink);text-shadow:none}
 .wm-side h2 span{display:block;margin-bottom:9px;font-size:10.5px;font-weight:650;letter-spacing:.2em;color:var(--soft)}
 .wm-list{list-style:none;margin:0;padding:0 0 12px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;scrollbar-width:none}
 .wm-list::-webkit-scrollbar{display:none}
-.wm-group{margin-top:12px;padding-top:12px;border-top:1px solid #17324b26}
+.wm-group{margin:0 0 4px;font-size:11.5px;font-weight:650;color:var(--soft)}.wm-group~.wm-group{margin-top:14px;padding-top:16px;border-top:1px solid #17324b26}
 #world-map .wm-row{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:11px;width:100%;min-height:44px;text-align:left;font-size:14.5px;font-weight:500;color:var(--soft);transition:color .15s}
 .wm-row svg{width:21px;height:21px}
 .wm-row output{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--soft)}
@@ -50,10 +50,13 @@
  .wm-side{left:max(20px,env(safe-area-inset-left));top:14px;bottom:0;width:186px}.wm-side h2{font-size:20px;margin-bottom:6px;font-weight:400}.wm-side h2 span{display:none}
  .wm-list{padding-bottom:44px;scroll-padding:16px 0 44px;-webkit-mask:linear-gradient(#0000,#000 14px 88%,#0000);mask:linear-gradient(#0000,#000 14px 88%,#0000)}
  #world-map .wm-row{font-size:13.5px;gap:8px}.wm-trip{padding-left:0}.wm-row output{font-size:11.5px}
+ .wm-group:first-child{display:none}
  .wm-tools{right:max(14px,env(safe-area-inset-right));bottom:14px}#world-map .wm-close{right:max(14px,env(safe-area-inset-right));top:12px}#world-map .wm-tools button,#world-map .wm-close{width:44px;height:44px}
  .wm-name span{font-size:11.5px}.wm-name.is-major span{font-size:12.5px}.wm-name i{width:20px;height:20px}.wm-name i svg{width:13px;height:13px}.wm-name.is-major i{height:8px}
 }
 @media(orientation:portrait){
+ /* The title keeps clear water behind it however far the map is pulled. */
+ .wm-names:before{content:'';position:absolute;inset:0 0 auto;height:104px;background:linear-gradient(var(--lake) 56%,transparent)}
  .wm-side{left:20px;right:20px;top:auto;bottom:0;width:auto;height:46dvh}.wm-side:before{inset:-26px -20px 0;background:linear-gradient(transparent,var(--lake) 26px)}.wm-side h2{position:fixed;left:20px;top:18px;margin:0;font-size:22px}.wm-side h2 span{display:none}
  .wm-tools{display:flex;right:14px;bottom:calc(46dvh + 8px)}#world-map .wm-close{right:14px;top:10px}
  .wm-list{padding-bottom:max(20px,env(safe-area-inset-bottom))}.wm-name span{font-size:11px}.wm-name.is-major span{font-size:12px}.wm-name i{width:18px;height:18px}.wm-name i svg{width:12px;height:12px}

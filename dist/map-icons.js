@@ -7,6 +7,8 @@ const drawings={
  lift:'<path d="M4 4h16M12 4v5M7 9h10v7H7ZM7 13h10M9.5 16v3.5M14.5 16v3.5"/>',
  gondola:'<path d="M4 4h16M12 4v4M6 11a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4ZM6 14h12M12 8v6"/>',
  ski:'<path d="m3 19 6.5-11 3.5 5.5 2-3 6 8.5M7.300 11.800l2.200 1.400 2-1.600"/>',
+ hut:'<path d="M3 12.500 12 5l9 7.500M6 10.500V20h12v-9.500M10 20v-5h4v5M15.500 7.500V4.500"/>',
+ view:'<path d="m2.500 20 6-7.500 3.500 4 3-3.500 6.500 7M12 2.500l1.200 3.300 3.300 1.200-3.300 1.200L12 11.500l-1.200-3.300L7.500 7l3.300-1.200Z"/>',
  summit:'<path d="m2.5 20 8-11 4 5.5 2-2.5 5 8ZM10.5 9V3l5 2-5 2"/>'
 };
 export function mapIcon(id){return `<svg viewBox="0 0 24 24" aria-hidden="true">${drawings[id]||drawings.park}</svg>`;}

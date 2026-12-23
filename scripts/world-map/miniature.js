@@ -29,6 +29,8 @@ export function paper(style,size=4096){
  const trace=(points,close)=>{g.beginPath();points.forEach((p,i)=>i?g.lineTo(X(p),Y(p)):g.moveTo(X(p),Y(p)));if(close)g.closePath();};
  g.fillStyle=style.water;g.fillRect(0,0,c.width,c.height);g.lineJoin=g.lineCap='round';
  g.filter='blur('+3*k+'px)';for(const [width,color]of style.shallows){g.strokeStyle=color;g.lineWidth=width*2*k;for(const o of outlines){trace(o.points,true);g.stroke();}}g.filter='none';
+ // Sounding lines ring every shore the way an engraved chart draws depth, thinning as the water deepens.
+ if(style.sounding){const s=document.createElement('canvas');s.width=c.width;s.height=c.height;const l=s.getContext('2d');l.lineJoin=l.lineCap='round';[21,15.6,11,7.2,4.2].forEach((d,i)=>{for(const [mode,width]of [['source-over',d*2],['destination-out',d*2-.34-i*.05]]){l.globalCompositeOperation=mode;l.strokeStyle=style.sounding;l.lineWidth=width*k;l.globalAlpha=mode==='source-over'?.4+i*.14:1;for(const o of outlines){l.beginPath();o.points.forEach((p,n)=>n?l.lineTo(X(p),Y(p)):l.moveTo(X(p),Y(p)));l.closePath();l.stroke();if(mode!=='source-over')l.fill();}}});g.drawImage(s,0,0);}
  g.fillStyle=style.snow;for(const o of outlines){trace(o.points,true);g.fill();g.strokeStyle=style.snow;g.lineWidth=2*k;g.stroke();}
  for(const r of skiRuns){const left=[],right=[];for(let i=0;i<=120;i++){const z=r.startZ+(r.finish-r.startZ)*i/120,x=skiRunCenter(z,r.id),w=skiRunHalfWidth(z,r.id)*.8;left.push(at(x-w,0,z));right.push(at(x+w,0,z));}trace([...left,...right.reverse()],true);g.fillStyle=style.run;g.fill();
   g.strokeStyle=style.groomed;g.lineWidth=.22*k;for(let n=-3;n<=3;n++){const line=[];for(let i=0;i<=120;i++){const z=r.startZ+(r.finish-r.startZ)*i/120;line.push(at(skiRunCenter(z,r.id)+skiRunHalfWidth(z,r.id)*.8*n/3.6,0,z));}trace(line);g.stroke();}}
@@ -39,12 +41,17 @@ function indexed(rows,cols,position){const v=new Float32Array(rows*cols*3),index
 export const DECK=3.4;
 function lakeSheet(){const g=new T.PlaneGeometry(PAPER.w*LAKE,PAPER.h*LAKE).rotateX(-Math.PI/2).translate(PAPER.x+PAPER.w/2,0,PAPER.z+PAPER.h/2),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)-.5)*LAKE+.5,(uv.getY(i)-.5)*LAKE+.5);return g;}
 function terrain(style,map){
- const group=new T.Group(),snow=new T.MeshStandardMaterial({map,roughness:.92,side:T.DoubleSide}),rock=new T.MeshStandardMaterial({color:style.rock,roughness:.95,side:T.DoubleSide,vertexColors:true});
+ const group=new T.Group(),hill=new T.MeshStandardMaterial({map,roughness:.92,side:T.DoubleSide}),snow=new T.MeshStandardMaterial({map,roughness:.92,side:T.DoubleSide}),rock=new T.MeshStandardMaterial({color:style.rock,roughness:.95,side:T.DoubleSide,vertexColors:true});
+ // Height is engraved into the glaze: hairline contours, every fifth one deeper, none on the flat village apron.
+ if(style.contour)hill.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMap;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMap=position;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMap;').replace('#include <map_fragment>',`#include <map_fragment>
+{float level=(vMap.y-${(DECK+1.2).toFixed(2)})/3.1,w=fwidth(level),near=abs(fract(level-.5)-.5),line=1.-smoothstep(w*.55,w*1.5,near),deep=step(abs(mod(floor(level+.5),5.)),.5);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${new T.Color(style.contour).toArray().map(n=>n.toFixed(4)).join(',')}),line*(1.-smoothstep(.22,.55,w))*smoothstep(.3,1.,level)*mix(.34,.74,deep));}`);};
  const add=(g,m,name)=>{const mesh=new T.Mesh(g,m);mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);return mesh;};
  const skirt=(points,name)=>{const n=points.length,steps=[0,.16,.17,.42,.44,.72,.74,1],g=indexed(steps.length,n+1,(i,j)=>{const p=points[j%n],q=points[(j+1)%n],o=points[(j+n-1)%n],t=steps[i],nx=q.z-o.z,nz=o.x-q.x,l=Math.hypot(nx,nz)||1,ledge=[0,0,-.55,-.4,-1.1,-1,-1.7,-1.5][i]+(noise(j*.45,i*3)-.5)*(i>1?1.5:.2);return new T.Vector3(p.x+nx/l*ledge,p.y+(-.4-p.y)*t,p.z+nz/l*ledge);});const c=new Float32Array(g.attributes.position.count*3);for(let i=0;i<steps.length;i++)for(let j=0;j<=n;j++){const v=i<2?1.35:.72+.3*noise(j*.8,i*2.1);c.fill(v,(i*(n+1)+j)*3,(i*(n+1)+j)*3+3);}g.setAttribute('color',new T.BufferAttribute(c,3));add(g,rock,name);};
  for(const form of landforms){
   if(form.id==='alpine'){
-   add(indexed(420,361,(i,j)=>{const z=row(i/419),u=j/180-1,half=mountainHalfWidth(z-alpineShift),x=u*half,p=at(x,alpineHeight(x,z),z);p.y+=DECK+crag(x,z,1-Math.abs(u))-Math.max(0,Math.abs(u)-.985)*30;return p;}),snow,'map-mountain');
+   add(indexed(420,361,(i,j)=>{const z=row(i/419),u=j/180-1,half=mountainHalfWidth(z-alpineShift),x=u*half,p=at(x,alpineHeight(x,z),z);p.y+=DECK+crag(x,z,1-Math.abs(u))-Math.max(0,Math.abs(u)-.985)*30;return p;}),hill,'map-mountain');
    skirt(outlines.find(o=>o.id==='alpine').points.map(p=>p.clone().setY(p.y+DECK-.45)),'map-mountain-cliff');continue;
   }
   add(indexed(26,181,(i,j)=>{const p=landPoint(form,j/180*Math.PI*2),r=Math.min(1,i/25*1.001),bank=Math.max(0,r-.9)/.1;return new T.Vector3(form.x+(p.x-form.x)*r,DECK-bank*bank*.5,form.z+(p.z-form.z)*r);}),snow,'map-island');
