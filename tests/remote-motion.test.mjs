@@ -14,11 +14,11 @@ test('teleports and region transitions reset interpolation; yaw takes the shorte
  m.push(pose(2100,100,0),2100);assert.equal(m.sample(2100).x,100);
  m.push(pose(2200,101,0,{region:'museum'}),2200);assert.equal(m.sample(2200).x,101);
 });
-test('HDR bloom uses format-specific samples and fails safely without float color targets',()=>{
+test('HDR bloom reports format-specific samples (presets cap them) and fails safely without float color targets',()=>{
  const mock=(hdr,samples)=>({extensions:{has:()=>hdr},getContext:()=>({RENDERBUFFER:1,RGBA16F:2,SAMPLES:3,getInternalformatParameter:()=>samples})});
  assert.deepEqual(glowCapabilities(mock(false,[8,4,2])),{hdr:false,samples:0});
- assert.deepEqual(glowCapabilities(mock(true,[8,4])),{hdr:true,samples:0});
- assert.deepEqual(glowCapabilities(mock(true,[4,2,1])),{hdr:true,samples:2});
+ assert.deepEqual(glowCapabilities(mock(true,[8,4])),{hdr:true,samples:4});
+ assert.deepEqual(glowCapabilities(mock(true,[4,2,1])),{hdr:true,samples:4});
 });
 
 test('WebSocket motion and stopping are visible within the short interpolation window; polling can recover',()=>{

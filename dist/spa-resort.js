@@ -6,7 +6,7 @@ import {createOnsenResponse} from './onsen-response.js';
 import {ryokanGardenTrees,ryokanCanopyPosts} from './ryokan-exterior-layout.js';
 import {createOnsenWater} from './onsen-water.js';
 import {ryokanFinish} from './ryokan-finish.js';
-import {snowPine} from './ryokan-garden.js';
+import {plantSpruces} from './conifer.js';
 import {createSnowPaths} from './snow-path.js';
 import {createRetreatAtmosphere} from './retreat-atmosphere.js';
 import * as T from './vendor/three.module.js';
@@ -156,8 +156,7 @@ export function buildSpaResort(api){
  const branchPositions=[],branchUvs=[],branchIndices=[];
  for(let i=0;i<=12;i++){const t=i/12,w=Math.pow(Math.sin(t*Math.PI),.7)*.23*(1-t*.5)*(i%2?.82:1);for(const side of [-1,0,1]){branchPositions.push(t,.05*Math.sin(t*Math.PI)-t*t*.1+(side===0?.05:0),w*side);branchUvs.push(t,(side+1)/2);}if(i<12){const n=i*3;branchIndices.push(n,n+1,n+3,n+1,n+4,n+3,n+1,n+2,n+4,n+2,n+5,n+4);}}
  const boughGeo=new T.BufferGeometry();boughGeo.setAttribute('position',new T.Float32BufferAttribute(branchPositions,3));boughGeo.setAttribute('uv',new T.Float32BufferAttribute(branchUvs,2));boughGeo.setIndex(branchIndices);boughGeo.computeVertexNormals();green.side=greenLight.side=T.DoubleSide;
- const gardenBuilder={mesh,rod,tube:(points,r,mat)=>curve(points,r,mat)};
- for(const [i,[x,z,h]]of ryokanGardenTrees.entries())snowPine(gardenBuilder,{wood:cedarDark,green,sage:greenLight,snow},x,z,h,i*.73);
+ plantSpruces(root,ryokanGardenTrees.map(([x,z,h],i)=>({x,z,h,turn:i*.73,w:1.15})),{name:'ryokan-garden-spruces'});
 
  for(const [x,z,rx,rz]of [[-16,101,2.8,1.9],[-22,98,2.5,1.8],[-27,106,2.8,1.5],[23,112,2.2,1.5]]){for(let i=0;i<5;i++){const a=i*2.4,r=Math.sqrt(rand()),b=boulder(rockShade,x+Math.cos(a)*rx*r,.33,z+Math.sin(a)*rz*r,.6+rand()*.7,.45+rand()*.4,.5+rand()*.7);b.rotation.y=a;oval(snow,b.position.x,b.position.y+.4,b.position.z,b.scale.x*.85,.12,b.scale.z*.8);}}
 
@@ -242,7 +241,7 @@ export function buildSpaResort(api){
  const response=createOnsenResponse(root,bathWaters);moving.add(response.root);
  // Merge opaque static geometry by material while keeping water and vapour separate.
  ryokanFacadeDetails(root,{...architectureMaterials(),cedar,lightWood:cedarLight,endgrain:cedarDark,brass,snow,linen:cloth,lamp});
- root.updateMatrixWorld(true);const groups=new Map();root.traverse(o=>{if(!o.isMesh||o.userData.snowTrail||moving.has(o)||Array.isArray(o.material))return;const key=o.material.uuid;if(!groups.has(key))groups.set(key,{material:o.material,items:[]});groups.get(key).items.push(o);});
+ root.updateMatrixWorld(true);const groups=new Map();root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.userData.snowTrail||moving.has(o)||Array.isArray(o.material))return;const key=o.material.uuid;if(!groups.has(key))groups.set(key,{material:o.material,items:[]});groups.get(key).items.push(o);});
  for(const {material,items}of groups.values()){if(items.length<2)continue;const chunks={position:[],normal:[],uv:[]};let count=0;for(const o of items){let g=o.geometry.clone().applyMatrix4(o.matrixWorld);if(g.index){const old=g;g=g.toNonIndexed();old.dispose();}if(!g.attributes.normal)g.computeVertexNormals();const size=g.attributes.position.count;chunks.position.push(g.attributes.position.array);chunks.normal.push(g.attributes.normal.array);chunks.uv.push(g.attributes.uv?.array||new Float32Array(size*2));count+=size;g.dispose();o.removeFromParent();}const g=new T.BufferGeometry();for(const key of Object.keys(chunks)){const size=key==='uv'?2:3,out=new Float32Array(count*size);let at=0;for(const chunk of chunks[key]){out.set(chunk,at);at+=chunk.length;}g.setAttribute(key,new T.BufferAttribute(out,size));}g.computeBoundingSphere();mesh(g,material);}
  // Keep the approach readable: vapour originates inside the rear half of each
  // basin; warm floor light and material detail do not add any new obstacles.

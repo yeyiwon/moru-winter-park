@@ -1,3 +1,4 @@
+import {plantSpruces} from './conifer.js';
 import {finishSteps} from './startup-work.js';
 import {buildMuseumLandmark} from './museum-world.js';
 import {pathRoutes} from './path-routes.js';
@@ -63,24 +64,12 @@ export function* buildArchipelagoSteps(api){
   const canopyGeo=new THREE.SphereGeometry(1,32,24),cp=canopyGeo.attributes.position;
   for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i),r=1+.065*Math.sin(x*4+y*3)*Math.cos(z*4)+.025*Math.sin(y*8+z*3);cp.setXYZ(i,x*r,y*r,z*r);}canopyGeo.computeVertexNormals();
   const winterCapGeo=new THREE.SphereGeometry(1,12,8);
-  function boughGeometry(frost=false){const positions=[],uv=[],indices=[],steps=16;for(let i=0;i<=steps;i++){const t=i/steps,u=frost?.12+t*.83:t,w=Math.sin(u*Math.PI)*.24*(1-u*.45)*(i%2?.83:1),y=.08*Math.sin(u*Math.PI)-u*u*.1;for(let j=0;j<4;j++){const lateral=(j===0?-w:j===2?w:0)*(frost?.68:1);positions.push(u,y+(j===1?.05*(1-u):j===3?-.025:0)+(frost?.022:0),lateral);uv.push(t,j/3);}if(i<steps)for(let j=0;j<(frost?2:4);j++){const a=i*4+j,b=i*4+(j+1)%4;indices.push(a,b,a+4,b,b+4,a+4);}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();return geo;}
-  const firBough=boughGeometry(),firFrost=boughGeometry(true),treeIllumination=createTreeAtmosphere(scene,{brightness:1.4});
-  const firFoliage=M('#386c5d',.9,.02),firSnow=bridgeSnow,firGold=gold;
-  firFoliage.onBeforeCompile=shader=>{shader.vertexShader='varying vec3 vNeedlePosition;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvNeedlePosition=position;');shader.fragmentShader='varying vec3 vNeedlePosition;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.86+.22*sin(vNeedlePosition.x*13.+vNeedlePosition.y*7.+vNeedlePosition.z*11.);');};firFoliage.customProgramCacheKey=()=> 'winter-fir-needle-shading-v27';
+  const treeIllumination=createTreeAtmosphere(scene,{brightness:1.4}),firGold=gold;
   function lightTree(g,height){g.updateWorldMatrix(true,false);const p=g.getWorldPosition(new THREE.Vector3());treeIllumination.addTree({x:p.x,y:p.y,z:p.z,height});}
   function tree(parent,x,z,height,color){
     if(color!=='#77a28b'){
-      const g=new THREE.Group();g.name='illuminated-snow-fir';g.position.set(x,0,z);parent.add(g);cylinder(.055,.14,height*.94,bark,0,height*.47,0,g,12);
-      for(let tier=0;tier<11;tier++){
-       const t=tier/10,y=height*(.19+t*.73),r=height*.3*(1-t*.92);
-       for(let branch=0;branch<9;branch++){
-        const a=branch*Math.PI*2/9+tier*2.399,reach=r*(.87+.13*Math.sin(branch*3+tier)**2),mat=firFoliage;
-        rod([0,y-.045,0],[Math.cos(a)*reach*.83,y-reach*.07,Math.sin(a)*reach*.83],.012,bark,g);
-        for(const [geometry,finish]of [[firBough,mat],[firFrost,firSnow]]){const leaf=mesh(geometry,finish,0,y,0,g);leaf.scale.set(reach,reach,reach*.72);leaf.rotation.y=-a;}
-        for(const side of [-1,1])for(const row of [0,1]){const u=.28+row*.27,l=reach*(.5-row*.13),leaf=mesh(firBough,mat,Math.cos(a)*reach*u,y+reach*.02,Math.sin(a)*reach*u,g);leaf.scale.setScalar(l);leaf.rotation.y=-a+side*.68;}
-        if((tier*9+branch)%8===0&&tier<8){const px=Math.cos(a)*reach*.83,pz=Math.sin(a)*reach*.83;rod([px,y-reach*.07,pz],[px,y-reach*.07-.14,pz],.005,firGold,g);const jewel=mesh(new THREE.OctahedronGeometry(.065,0),firGold,px,y-reach*.07-.18,pz,g);jewel.scale.y=1.5;}
-       }
-      }
+      const g=new THREE.Group();g.name='illuminated-snow-fir';g.position.set(x,0,z);parent.add(g);plantSpruces(g,[{x:0,z:0,h:height,kind:Math.abs(Math.round(x*7+z*3))%3,turn:x*1.7+z*2.3}],{name:'promenade-spruce'});
+      for(let i=0;i<9;i++){const t=.16+i*.075,a=i*2.399,r=height*.235*(1-t*.93)*.92,y=height*(.1+t*.83)-.12;rod([Math.cos(a)*r,y+.1,Math.sin(a)*r],[Math.cos(a)*r,y,Math.sin(a)*r],.005,firGold,g);const jewel=mesh(new THREE.OctahedronGeometry(.065,0),firGold,Math.cos(a)*r,y-.06,Math.sin(a)*r,g);jewel.scale.y=1.5;}
       lightTree(g,height);return g;
     }
 

@@ -2,6 +2,7 @@ import {createMountainLights} from './mountain-lights.js';
 import {tileGeometry} from './mountain-tile.js';
 import {finishSteps} from './startup-work.js';
 import {mountainTrees} from './mountain-forest.js';
+import {plantSpruces,smallSpruces} from './conifer.js';
 import * as T from './vendor/three.module.js';
 import {applySnowSurface} from './snow-surface.js';
 import {alpineHeight,mountainAprons,mountainBounds,mountainDistance,skiRuns,skiRunAt,skiRunCenter,skiRunHalfWidth} from './mountain-layout.js';
@@ -11,9 +12,8 @@ const TILE=128;
 export function createMountainTerrain(parent){return finishSteps(createMountainTerrainSteps(parent));}
 export function* createMountainTerrainSteps(parent){
  const root=new T.Group();root.name='streamed-alpine-heightfield';parent.add(root);
- const material=applySnowSurface(new T.MeshStandardMaterial({vertexColors:true,roughness:.96}));
+ const material=applySnowSurface(new T.MeshStandardMaterial({vertexColors:true,roughness:.96}),{alpine:true});
  const live=new Map(),queue=[];let quality='medium',lastKey='',lastTick=-1;
- const forestGeo=new T.ConeGeometry(.36,1,7,1),forestMat=new T.MeshStandardMaterial({color:'#568080',roughness:1}),capMat=new T.MeshStandardMaterial({color:'#dce9f0',roughness:1}),dummy=new T.Object3D();
 
 
  // Coarse tiles merge into one draw; its index list excludes resident detail tiles.
@@ -32,7 +32,7 @@ export function* createMountainTerrainSteps(parent){
  const fairyLights=createMountainLights(root,litTrees);
  const byKey=new Map(ranges.map(t=>[t.key,t]));let wanted=new Set(),worker=null,pending=null,generation=0,disposed=false;
  if(typeof Worker!=='undefined'){try{worker=new Worker(new URL('./mountain-worker.js',import.meta.url),{type:'module'});worker.onmessage=event=>{const task=pending;pending=null;if(disposed||!task||task.generation!==generation||!wanted.has(task.tile.key))return;const data=event.data,g=new T.BufferGeometry();for(const name of ['position','normal','color'])g.setAttribute(name,new T.BufferAttribute(data[name],3));g.setIndex(new T.BufferAttribute(data.index,1));install(task.tile,g);};worker.onerror=()=>{worker.terminate();worker=null;if(pending&&wanted.has(pending.tile.key))queue.unshift(pending.tile);pending=null;};}catch{worker=null;}}
- function install(tile,geometry){if(live.has(tile.key)){geometry.dispose();return;}const m=new T.Mesh(geometry,material);m.name='alpine-detail-'+tile.key;m.userData.skiTerrain=true;m.receiveShadow=true;root.add(m);const trees=mountainTrees(tile.x,tile.z);for(const [mat,top]of [[forestMat,false],[capMat,true]]){if(!trees.length)continue;const forest=new T.InstancedMesh(forestGeo,mat,trees.length*3);forest.name='streamed-snow-firs';let i=0;for(const tree of trees)for(let tier=0;tier<3;tier++){const height=tree.h*(.8-tier*.19);dummy.position.set(tree.x,tree.y+tree.h*(.35+tier*.21)+(top?.07:0),tree.z);dummy.rotation.y=tree.turn;dummy.scale.set(height*(top?.92:1),height*(top?.9:1),height*(top?.92:1));dummy.updateMatrix();forest.setMatrixAt(i++,dummy.matrix);}forest.computeBoundingSphere();forest.castShadow=true;m.add(forest);}live.set(tile.key,m);refresh();}
+ function install(tile,geometry){if(live.has(tile.key)){geometry.dispose();return;}const m=new T.Mesh(geometry,material);m.name='alpine-detail-'+tile.key;m.userData.skiTerrain=true;m.receiveShadow=true;root.add(m);const trees=mountainTrees(tile.x,tile.z);if(trees.length)plantSpruces(m,trees.map(t=>({...t,w:1.12})),{detail:.3,name:'streamed-snow-firs'});live.set(tile.key,m);refresh();}
 
  // Instance buffers belong to each streamed tile; its geometry/material stay shared.
  function releaseTile(mesh){for(const child of mesh.children)if(child.isInstancedMesh)child.dispose();mesh.removeFromParent();mesh.geometry.dispose();}
@@ -48,5 +48,5 @@ export function* createMountainTerrainSteps(parent){
   const now=performance.now();if(pending||!queue.length||now-lastTick<16)return;lastTick=now;const tile=queue.shift(),segments=quality==='low'?24:40;
   if(worker){pending={tile,generation};worker.postMessage({x:tile.x,z:tile.z,segments});}else install(tile,tileGeometry(tile.x,tile.z,segments));
  }
- return{root,update,updateLights:(t,still)=>fairyLights.update(t,still),setQuality(value){fairyLights.setQuality(value);if(value!==quality){quality=value;generation++;lastKey='';for(const m of live.values())releaseTile(m);live.clear();refresh();}},stats:()=>({resident:live.size,queued:queue.length+(pending?1:0),coarseTiles:ranges.length,illuminatedTrees:litTrees.length,worker:!!worker}),dispose(){fairyLights.dispose();disposed=true;worker?.terminate();for(const m of live.values())releaseTile(m);geo.dispose();forestGeometry.dispose();material.dispose();forestGeo.dispose();forestMat.dispose();capMat.dispose();root.removeFromParent();}};
+ return{root,update,updateLights:(t,still)=>fairyLights.update(t,still),setQuality(value){fairyLights.setQuality(value);if(value!==quality){quality=value;generation++;lastKey='';for(const m of live.values())releaseTile(m);live.clear();refresh();}},stats:()=>({resident:live.size,queued:queue.length+(pending?1:0),coarseTiles:ranges.length,illuminatedTrees:litTrees.length,worker:!!worker}),dispose(){fairyLights.dispose();disposed=true;worker?.terminate();for(const m of live.values())releaseTile(m);geo.dispose();forestGeometry.dispose();for(const crown of smallSpruces(.3))crown.dispose();material.dispose();root.removeFromParent();}};
 }

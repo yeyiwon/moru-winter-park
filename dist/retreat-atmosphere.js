@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.js';
+import {history} from './frame-history.js';
 
 const density={high:1,medium:.62,low:.28};
 const vertex=`uniform vec3 sourceOrigin;varying vec2 vUv;varying vec3 vWorld;varying vec3 vOrigin;
@@ -39,10 +40,18 @@ export function createRetreatAtmosphere(parent,{name='retreat',waters=[],vapour=
  if(vapour.length){
   const pos=[],data=[];for(let i=0;i<Math.max(...vapour.map(s=>s.count||12));i++)for(const source of vapour){if(i>=(source.count||12))continue;const a=random()*Math.PI*2,r=Math.sqrt(random())*.8;pos.push(source.x+Math.cos(a)*(source.rx||.25)*r,source.y,source.z+Math.sin(a)*(source.rz||.25)*r);data.push(random(),source.rise||1.6,source.size||1,source.opacity??.12);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('aData',new T.Float32BufferAttribute(data,4));g.computeBoundingSphere();g.boundingSphere.radius+=4;
-  const mat=material({uniforms:{time,motion},vertexShader:`uniform float time;uniform float motion;attribute vec4 aData;varying float vLife;varying float vAlpha;varying float vSeed;
-   void main(){vLife=fract(aData.x+time*.065);vAlpha=aData.w;vSeed=aData.x;vec3 p=position;p.y+=.08+vLife*aData.y;p.x+=(sin(time*.37+aData.x*17.+vLife*5.)*.23+sin(vLife*10.+aData.x*6.)*.11)*vLife;p.z+=cos(time*.29+aData.x*21.+vLife*4.)*vLife*.24;vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(aData.z*(.55+vLife*.9)*270./max(1.,-mv.z),1.,65.);gl_Position=projectionMatrix*mv;}`,
-   fragmentShader:`uniform float time;varying float vLife;varying float vAlpha;varying float vSeed;
-   void main(){vec2 p=(gl_PointCoord-.5)*2.;p.x+=sin(p.y*4.+vSeed*9.)*.12;float d=dot(p*vec2(1.,.85),p*vec2(1.,.85));float curls=.76+.24*sin(p.x*6.+sin(p.y*5.+vSeed*11.)-time*.6);float a=exp(-d*3.4)*(1.-smoothstep(.45,1.,d))*smoothstep(0.,.12,vLife)*(1.-smoothstep(.55,1.,vLife))*vAlpha*curls;gl_FragColor=vec4(.98,.93,.82,a);
+  const mat=material({uniforms:{time,motion,frameMap:history.frameMap,frameReady:history.frameReady,skyHorizon:history.skyHorizon},vertexShader:`uniform float time;uniform float motion;attribute vec4 aData;varying float vLife;varying float vAlpha;varying float vSeed;varying float vDepth;varying float vSize;
+   void main(){vLife=fract(aData.x+time*.065);vAlpha=aData.w;vSeed=aData.x;vec3 p=position;p.y+=.08+vLife*aData.y;p.x+=(sin(time*.37+aData.x*17.+vLife*5.)*.23+sin(vLife*10.+aData.x*6.)*.11)*vLife;p.z+=cos(time*.29+aData.x*21.+vLife*4.)*vLife*.24;vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(aData.z*(.7+vLife*1.25)*270./max(1.,-mv.z),1.,170.);vDepth=-mv.z;vSize=aData.z;gl_Position=projectionMatrix*mv;}`,
+   fragmentShader:`uniform float time;varying float vLife;varying float vAlpha;varying float vSeed;varying float vDepth;varying float vSize;uniform sampler2D frameMap;uniform float frameReady;uniform vec3 skyHorizon;
+   float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
+   void main(){vec2 p=(gl_PointCoord-.5)*2.;float d=dot(p,p);if(d>1.)discard;
+    // Rising wisps: noise is pulled upward and warped, then eaten away as the vapour cools.
+    vec2 q=p*vec2(1.5,1.05)+vec2(vSeed*37.,vSeed*19.+time*.16);q+=(vec2(noise(q*1.3+time*.07),noise(q*1.3+7.))-.5)*1.5;float body=noise(q)*.55+noise(q*2.3)*.3+noise(q*5.1)*.15;
+    float a=smoothstep(.22+vLife*.3,.85,body+(1.-d)*.38)*(1.-smoothstep(.35,1.,d))*smoothstep(0.,.14,vLife)*(1.-smoothstep(.45,1.,vLife))*vAlpha*.62;
+    // Fade where a puff meets rock, water or a visitor, so no hard cut shows.
+    if(frameReady>.5){float scene=texelFetch(frameMap,ivec2(gl_FragCoord.xy*.5),0).a;a*=smoothstep(0.,.35*vSize+.04,scene-vDepth);}
+    if(a<.004)discard;vec3 lit=mix(vec3(.92,.70,.46),vec3(.42,.52,.66),smoothstep(0.,.75,vLife))*.62+skyHorizon*.6;gl_FragColor=vec4(lit,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});

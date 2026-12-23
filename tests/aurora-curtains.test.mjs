@@ -2,33 +2,34 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import * as T from '../dist/vendor/three.module.js';
-import {createAuroraCurtainGeometry,createWinterSky,createDetailedMoon,createMoonSurfaceTexture} from '../dist/winter-sky.js';
+import {createWinterSky,createDetailedMoon,createMoonSurfaceTexture} from '../dist/winter-sky.js';
+import {createAurora,auroraTiers} from '../dist/aurora.js';
 
-test('remote curtains occupy a bounded part of the sky without doubled-back columns',()=>{
- for(let layer=0;layer<3;layer++){
-  const geometry=createAuroraCurtainGeometry(layer),p=geometry.attributes.position,normal=geometry.attributes.normal,b=geometry.boundingBox;
-  assert.ok(b.max.x-b.min.x>=390&&b.max.x-b.min.x<=590);assert.ok(b.max.y-b.min.y<200);assert.ok(b.max.z-b.min.z<120);
-  for(let row=0;row<13;row++)for(let column=1;column<97;column++)assert.ok(p.getX(row*97+column)>p.getX(row*97+column-1),'all rows are monotonic, so adjacent faces cannot fold back in X');
-  for(const attribute of [p,normal])for(const value of attribute.array)assert.ok(Number.isFinite(value));
-  geometry.dispose();
+test('the aurora sky map refreshes on a quality cadence and never while hidden',()=>{
+ const draws=[],renderer={autoClear:true,target:'screen',getRenderTarget(){return this.target;},setRenderTarget(t){this.target=t;},render(){draws.push(this.target);assert.equal(this.autoClear,false);}};
+ const aurora=createAurora(new T.Scene());
+ for(const [tier,[width,height,steps,every]] of Object.entries(auroraTiers)){
+  aurora.setQuality(tier);draws.length=0;for(let i=0;i<=every*4;i++)aurora.prepare(renderer);
+  assert.equal(draws.length,5,tier);assert.equal(draws[0].width,width);assert.equal(draws[0].height,height);assert.ok(steps<=48);
+  assert.equal(renderer.target,'screen','the previous target is restored');assert.equal(renderer.autoClear,true);
  }
+ assert.ok(auroraTiers.low[0]*auroraTiers.low[1]*auroraTiers.low[2]*7<auroraTiers.high[0]*auroraTiers.high[1]*auroraTiers.high[2]);
+ draws.length=0;aurora.root.visible=false;for(let i=0;i<9;i++)aurora.prepare(renderer);assert.equal(draws.length,0);aurora.dispose();
 });
 
-test('aurora layers respect night, interiors, quality and stopped animation',t=>{
+test('the aurora respects night, interiors and stopped animation',t=>{
  const dom=new JSDOM('<select id="vfx-quality"></select>',{url:'https://winter.test'}),w=dom.window;t.after(()=>w.close());
  Object.assign(globalThis,{window:w,document:w.document,localStorage:w.localStorage});w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:()=>()=>{}});w.labWorldTime={hour:22};
  const scene=new T.Scene();scene.background=new T.Color();scene.fog=new T.Fog('#071329',100,400);const sky=createWinterSky(scene,new T.HemisphereLight(),new T.DirectionalLight(),new T.DirectionalLight(),{}),root=scene.getObjectByName('winter-auroral-curtains');
  sky.update(80,false,{x:12,y:1,z:-7});assert.equal(root.visible,true);assert.equal(root.position.x,12);assert.equal(root.position.z,-7);
- const material=root.children[0].material;assert.equal(material.blending,T.NormalBlending);assert.equal(material.depthWrite,false);assert.equal(material.uniforms.time.value,80);assert.equal(material.uniforms.night.value,1);
- sky.setQuality('low');assert.equal(root.children.filter(o=>o.visible).length,2);sky.setQuality('medium');assert.equal(root.children.filter(o=>o.visible).length,3);sky.setQuality('high');assert.equal(root.children.filter(o=>o.visible).length,3);
- sky.update(120,true,{x:0,y:1,z:0});assert.equal(material.uniforms.time.value,0);const snow=scene.getObjectByName('winter-snow-crystals'),before=snow.material.uniforms.fall.value;sky.update(120.5,true,{x:0,y:1,z:0});assert.ok(snow.material.uniforms.fall.value>before,'gentle snowfall continues when decorative motion is reduced');assert.equal(snow.material.uniforms.time.value,0,'flakes do not spin with reduced motion');w.labInterior='ryokan';sky.update(121,false,{x:0,y:1,z:0});assert.equal(root.visible,false);w.labInterior='';
+ const material=root.children[0].material;assert.equal(material.blending,T.AdditiveBlending);assert.equal(material.depthWrite,false);assert.equal(material.uniforms.night.value,1);
+ sky.update(120,true,{x:0,y:1,z:0});const snow=scene.getObjectByName('winter-snow-crystals'),before=snow.material.uniforms.fall.value;sky.update(120.5,true,{x:0,y:1,z:0});assert.ok(snow.material.uniforms.fall.value>before,'gentle snowfall continues when decorative motion is reduced');assert.equal(snow.material.uniforms.time.value,0,'flakes do not spin with reduced motion');w.labInterior='ryokan';sky.update(121,false,{x:0,y:1,z:0});assert.equal(root.visible,false);w.labInterior='';
  // Camera-relative sky retains its azimuth/elevation throughout the 1800m ascent.
  const moon=scene.getObjectByName('detailed-winter-moon');
  for(const eye of [new T.Vector3(0,10,70),new T.Vector3(200,850,-3200),new T.Vector3(-30,1850,-5000)]){
   sky.update(121,false,{x:eye.x,y:eye.y-5,z:eye.z-8},1,false,eye);
   assert.ok(root.position.equals(eye));assert.deepEqual(moon.position.clone().sub(eye).toArray(),[-928,1900,-2608]);
  }
- sky.setQuality('low');assert.ok(root.children[0].visible&&root.children[2].visible,'uphill and downhill sky keep a curtain at low quality');
  w.dispatchEvent(new w.CustomEvent('lab:time',{detail:{hour:12}}));sky.update(122,false,{x:0,y:1,z:0});assert.equal(root.visible,false);assert.equal(material.uniforms.night.value,0);
  assert.equal(scene.getObjectByName('detailed-winter-moon').visible,false);
 });

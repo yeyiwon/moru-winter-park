@@ -1,3 +1,4 @@
+import {plantSpruces,smallSpruces,smallSpruceMaterial} from './conifer.js';
 import {buildWinterBench} from './winter-bench.js';
 import {createGondola} from './alpine-gondola.js';
 import {createMountainTerrainSteps} from './mountain-terrain.js';
@@ -138,23 +139,6 @@ float alpha=min(1.,core+halo*.92)*visibility;if(alpha<.003)discard;gl_FragColor=
   const label=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false});for(const side of [-1,1]){const face=mesh(new THREE.PlaneGeometry(2.4,.72),label,0,2.1,side*.087,g);if(side<0)face.rotation.y=Math.PI;}
  }
 
- // One reusable irregular fir profile: layered boughs, quiet snow shelves, varied height and lean.
- // distant: 같은 평면 윤곽(sectors)을 유지하고 세로 단면의 중간 고리만 뺀다. 90m 밖에서 차이는 1픽셀 미만이다.
- function firGeometry(snowCap=false,sectors=28,distant=false){
-  const position=[],uv=[],index=[];
-  for(let tier=0;tier<8;tier++){
-   const y=.10+tier*.115,radius=(1-y)*.4+.012,turn=tier*.47,full=snowCap?[[.12,y+.18],[.46,y+.112],[.94,y+.024],[.93,y+.009]]:[[.07,y+.185],[.43,y+.105],[1,y],[.72,y-.035],[.08,y-.045]],rows=distant?(snowCap?[full[0],full[2]]:[full[0],full[2],full[4]]):full,base=position.length/3;
-   for(let row=0;row<rows.length;row++)for(let j=0;j<=sectors;j++){
-    const a=j/sectors*Math.PI*2+turn,lobes=1+.13*Math.cos(a*7+turn)+.045*Math.sin(a*14-tier),melt=snowCap&&rows[row][0]>.9?.36*(.5-.5*Math.sin(a*5+tier*1.7))**1.5:0,r=radius*(rows[row][0]-melt)*lobes,drop=melt*.18+(row>=(distant?1:2)?.012*Math.sin(a*7+turn):0);
-    position.push(Math.cos(a)*r,rows[row][1]+drop,Math.sin(a)*r);uv.push(j/sectors,tier/8+row/rows.length/8);
-   }
-   for(let row=0;row<rows.length-1;row++)for(let j=0;j<sectors;j++){
-    const a=base+row*(sectors+1)+j,b=a+1,c=a+sectors+1,d=c+1;index.push(a,b,c,b,d,c);
-   }
-  }
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(position,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(index);geo.computeVertexNormals();return geo;
- }
- const firGeo=firGeometry(),capGeo=firGeometry(true),trunkGeo=new THREE.CylinderGeometry(.025,.045,1,7);
  // Small groups outside the fence. Keep the transfer lanes and other pistes open.
  const grove=[],dummy=new THREE.Object3D();
  for(const run of skiRuns){
@@ -170,18 +154,14 @@ float alpha=min(1.,core+halo*.92)*visibility;if(alpha<.003)discard;gl_FragColor=
      if(alpineTrees.some(t=>Math.hypot(t.x-x,t.z-alpineShift-zz)<3.4))continue;
      const y=alpineHeight(x,zz),h=3.8+n*2.2+1.4*Math.sin(seed+n);
      if(!Number.isFinite(y)||Math.abs(alpineHeight(x+1,zz)-y)>1.2)continue;
-     dummy.position.set(x,y-.6,zz);dummy.rotation.set(0,seed+n,0);dummy.scale.setScalar(h);dummy.updateMatrix();grove.push(dummy.matrix.clone());
+     dummy.position.set(x,y-.6,zz);dummy.rotation.set(0,seed+n,0);dummy.scale.set(h*1.25,h*1.1,h*1.25);dummy.updateMatrix();grove.push(dummy.matrix.clone());
     }
    }
   }
  }
  // 숲 755그루를 거리로 나눈다. 가까운 쪽은 원래 형태, groveLodDistance 밖은 단면을 줄인 형태로 그린다.
  const groveLodDistance=90,groveLod=[],grovePoint=new THREE.Vector3();let groveAt=null;
- for(const [snowCap,mat] of [[false,pine[0]],[true,bankSnow]]){
-   const near=new THREE.InstancedMesh(firGeometry(snowCap,10),mat,grove.length),far=new THREE.InstancedMesh(firGeometry(snowCap,10,true),mat,grove.length);
-   near.name='snowline-grove';far.name='snowline-grove-distant';far.count=0;
-   grove.forEach((m,i)=>near.setMatrixAt(i,m));root.add(near,far);groveLod.push({near,far});
- }
+ {const [near,far]=[.3,0].map((detail,i)=>new THREE.InstancedMesh(smallSpruces(detail)[i],smallSpruceMaterial(),grove.length));near.name='snowline-grove';far.name='snowline-grove-distant';far.count=0;grove.forEach((m,i)=>near.setMatrixAt(i,m));root.add(near,far);groveLod.push({near,far});}
  function sortGrove(x,z){
   if(groveAt&&Math.hypot(x-groveAt.x,z-groveAt.z)<12)return;
   groveAt={x,z};root.updateWorldMatrix(true,false);let n=0,f=0;
@@ -195,15 +175,16 @@ float alpha=min(1.,core+halo*.92)*visibility;if(alpha<.003)discard;gl_FragColor=
  }
  const treeLights=createTreeAtmosphere(root,{capacity:24*222,brightness:1.55});treeLights.root.name='alpine-tree-illumination';dynamic.add(treeLights.root);
  const ornamentGeo=new THREE.OctahedronGeometry(.09,0);
+ const firs=[];
  for(const tree of alpineTrees.map(p=>({...p,z:p.z-alpineShift}))){yield;
   const {x,y,z,h,turn,shade,decorated}=tree,g=place(x,z,'alpine-fir',y);g.rotation.y=turn;g.userData.forestTree={height:h,decorated};
-  const trunk=mesh(trunkGeo,timber,0,h*.36,0,g);trunk.scale.set(h,h*.72,h);
-  const b=mesh(firGeo,pine[shade],0,h*.1,0,g);b.scale.set(h,h,h);const cap=mesh(capGeo,bankSnow,0,h*.1,0,g);cap.scale.set(h,h,h);
+  firs.push({x,y,z,h,turn});
   if(decorated){
    treeLights.addTree({x,y:y+h*.04,z,height:h});
    for(let i=0;i<8;i++){const a=i*2.399,t=.24+(i%4)*.13,r=h*.39*(1-t),px=Math.cos(a)*r,pz=Math.sin(a)*r,py=h*(t+.12);rod([px,py,pz],[px,py-.16,pz],.007,brass,g);mesh(ornamentGeo,i%3?brass:windowMat,px,py-.22,pz,g);}
   }
  }
+ plantSpruces(root,firs,{detail:.3,name:'alpine-spruces'});
  // Mid-slope shoulders remain a continuous snow surface, without placed boulder lumps.
 
  // Parallel cable spans share the rider path; smoothing a separate spline here

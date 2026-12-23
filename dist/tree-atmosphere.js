@@ -24,7 +24,8 @@ export function createTreeAtmosphere(parent,{capacity=6000,brightness=1}={}){
   const dust=hero?280:32;
   for(let i=0;i<dust;i++){const t=(i*.618034)%1,a=i*2.399,r=height*.3*(1-t*.78)+.15;point(x+Math.cos(a)*r,y+height*(.17+t*.76),z+Math.sin(a)*r,i*1.37,hero?.28:.08,i%3?palette[0]:palette[1]);}
   // Open tapered arcs, rather than opaque bands, leave the foliage and guest ornaments visible.
-  const lanes=hero?3:style===2?2:1,steps=hero?144:48;
+  // The signature tree is lit bulb by bulb; sheets of light would hide its needles.
+  const lanes=hero?0:style===2?2:1,steps=hero?144:48;
   for(let lane=0;lane<lanes;lane++){
    const vertices=[];for(let i=0;i<=steps;i++){const t=i/steps,a=t*Math.PI*(hero?4.4:4)+lane*Math.PI*2/lanes,r=height*.3*(1-t*.92)+.12,h=height*(.17+t*.72),width=(hero?.43:.045)*(1-t*.7),c=new T.Color(palette[lane%2]);for(const side of [-1,1])vertices.push({p:[x+Math.cos(a)*r,y+h+side*width,z+Math.sin(a)*r],uv:[t,(side+1)/2],c:c.toArray()});}
    for(let i=0;i<steps;i++)for(const j of [i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2]){const v=vertices[j];ribbonParts.position.push(...v.p);ribbonParts.uv.push(...v.uv);ribbonParts.color.push(...v.c);ribbonParts.phase.push(lane*2.1+x*.1);ribbonParts.hero.push(hero?1:0);}
