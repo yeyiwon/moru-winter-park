@@ -1,5 +1,7 @@
 # WINTERLIGHT 운영 안내 — v58
 
+> 2026-12-24부터 **유지보수 상태**다. 기능·콘텐츠·디자인 추가는 보류하고 장애, 보안, 데이터 보존 문제만 고친다. 배포는 `main` fast-forward이며 배포 전 `npm test`, `npm run check`, `npm run build:vercel`을 통과해야 한다. 복구 방법은 [DEPLOYMENT.md](DEPLOYMENT.md)의 최신 항목에 있다.
+
 ## 주소와 권한
 
 - 공식 입구: https://moru-winter-park.vercel.app/

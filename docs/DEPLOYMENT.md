@@ -1,3 +1,19 @@
+# 최종 마무리 릴리스 운영 배포 — 2026-12-24
+
+공식 주소: **https://moru-winter-park.vercel.app/** · 기존 화면 갱신: `/refresh.html`
+
+- 운영 소스: `98f0daf0498cbcfce093bea6231cce533ee14070` (`main`, `5ffc1b2`에서 fast-forward). 2026-12-24 01:49 KST에 `release.json`이 이 SHA를 반환했다. 이후 `main`에는 문서만 더한다.
+- 프런트엔드만 변경. Sites API(`c2fbc3f`)·Cloudflare realtime·DB·환경변수는 손대지 않았다.
+- 배포 전: `npm test` 620/620, 문법 검사 395개 모듈, `build:vercel`, Vercel preview 빌드 통과.
+- 배포 후 공개 주소, 새 방문자: 입장, 실시간 연결, 걷기, 점프, 지도, 설정, 외형 저장과 재접속 후 유지, 료칸 출입, 스키, 트리. 데스크톱 15/15, 휴대폰 크기 15/15, 스크립트 오류와 HTTP 오류 0. 공개 채팅과 공동 불꽃놀이는 다른 방문자에게 보이므로 운영에서 실행하지 않았다.
+- 배포 후 기존 방문자: 이전 버전을 쓰던 브라우저는 백그라운드로 새 버전을 받고, 공원 탭을 모두 닫은 뒤 다시 열면 바뀐다. 외형은 유지됐다. 그전까지는 이전 화면이 보인다.
+- 알려진 한계: 실제 휴대폰, Safari 앱, 다중 접속 성능은 UNKNOWN. `test:budget`은 이전 운영과 같은 이유로 실패한다.
+- 복구: 이전 production `moru-winter-park-3jpz036l9-yeyiwons-projects.vercel.app`을 Vercel에서 승격한다. 소스는 태그 `production-before-2026-12-24`(`5ffc1b2`)다. DB 변경이 없어 데이터 복구는 필요 없다.
+
+[변경·측정·한계](release-2026-12-24.md).
+
+---
+
 # 검수본(snowfilm) + Graphics 1단계 운영 배포 — 2026-12-18
 
 공식 주소: **https://moru-winter-park.vercel.app/** · 기존 화면 갱신: `/refresh.html`
