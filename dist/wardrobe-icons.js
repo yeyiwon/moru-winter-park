@@ -55,6 +55,17 @@ const knitLines={
  felt:'M3 15C0 11 6 6 13 6S23 11 21 14Q19 17 4 16ZM5 16l1 3h12l1-3M12 6l1-3',
  hood:'M4 13C4 6 7 3 12 3S20 6 20 13Q20 21 12 21T4 13ZM6.5 13a5.5 5 0 1 0 11 0a5.5 5 0 1 0-11 0M10 18l-1 4m5-4 1 4',
  pom:'M4 16Q4 7 12 7T20 16M4 16h16v5H4zM10 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 17v3m4-3v3m4-3v3',
+ beanie:'M4 15V11a8 8 0 0 1 16 0v4M3 14h18v6H3zM7 15v4m3-4v4m4-4v4m3-4v4M8 6v7m4-9v9m4-7v7',
+ trapper:'M5 12V9a7 7 0 0 1 14 0v3M4 9h16v5H4zM4 14v5q0 3 3 3t2-3v-5M20 14v5q0 3-3 3t-2-3v-5',
+ bucket:'M7 5h10l2 9H5ZM5 14Q1 17 2 19q10 3 20 0 1-2-3-5M6 11h12',
+ band:'M3 10q9-6 18 0v6q-9-6-18 0ZM7 9v5m5-7v5m5-3v5',
+ muff:'M5 12V10a7 7 0 0 1 14 0v2M7 11a3 5 0 1 1 0 9 3 5 0 1 1 0-9ZM17 11a3 5 0 1 1 0 9 3 5 0 1 1 0-9Z',
+ wrap:'M3 7q9 5 18 0v5q-9 5-18 0ZM7 14v8h4v-7M7 19h4M7 22v1m2-1v1m2-1v1',
+ cowl:'M4 6q8 4 16 0l1 9q-9 6-18 0ZM8 8v10m4-9v11m4-12v10',
+ puffer:'M8 3h8l5 4v9l-3 1v5H6v-5l-3-1V7ZM12 3v19M6 9h12M6 13h12M6 17h12',
+ knitwear:'M8 3q4 3 8 0l5 4-1 9-3-1v7H7v-7l-3 1-1-9ZM7 19h10M10 8q4 2 0 4 4 2 0 4M14 8q-4 2 0 4-4 2 0 4',
+ cape:'M8 4h8l5 16q-9 4-18 0ZM8 4q4 5 8 0M12 7v14',
  velvet:'M10 11Q1 2 2 11t8 2m4-2q9-9 8 0t-8 2M10 10h4v4h-4ZM10 14l-3 7m7-7 3 7'
 };
 for(const [id,[,style]] of Object.entries(collection))if(knitLines[style])drawings[id]=knitLines[style];
+for(const tone of ['rose','ice','ember'])icons['goggles-'+tone]=icons.goggles;

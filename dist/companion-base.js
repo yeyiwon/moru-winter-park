@@ -1,4 +1,6 @@
 import {earsCovered} from './wardrobe.js';
+import {seatHeadwear,wearsPile,pileUnder} from './wear-fit.js';
+import {gearTones,goggleTones} from './knit.js';
 import {createRetreatAtmosphere} from './retreat-atmosphere.js';
 import {createFurGradient} from './fur-gradient.js';
 import {createGooglyGlasses} from './googly-glasses.js';
@@ -50,7 +52,7 @@ export function createCompanion({detail='full',lofted=false}={}){
   const density=THREE.MathUtils.clamp((Math.max(0,pixels)/220)**1.25,detail==='remote'?.28:.06,1);
   fur.count=Math.min(count,Math.max(1,Math.round(count*density)));tail.setViewDetail(pixels);
  }
- function groom(fluff,worn=''){if(lastFluff===fluff&&lastTuck===worn&&robeFit===yukata.visible)return;robeFit=yukata.visible;lastFluff=fluff;lastTuck=worn;tuck=worn?coutureTuck(worn.split(',')):null;tail.groom(fluff);
+ function groom(fluff,worn=''){if(lastFluff===fluff&&lastTuck===worn&&robeFit===yukata.visible)return;robeFit=yukata.visible;lastFluff=fluff;lastTuck=worn;const ids=worn?worn.split(','):[],suit=coutureTuck(ids),flat=ids.filter(wearsPile);tuck=ids.length?p=>(suit?suit(p):1)*(flat.length?.12+.88*pileUnder(flat,p.x,p.y,p.z):1):null;tail.groom(fluff);
   for(let i=0;i<count;i++){const f=fibres[i],eyeDistance=Math.min(Math.hypot((f.position.x-.205)/.13,(f.position.y-.075)/.15),Math.hypot((f.position.x+.205)/.13,(f.position.y-.075)/.15)),faceBlend=f.position.z>.45?1-Math.exp(-eyeDistance*eyeDistance*1.5):1;
    dummy.position.copy(f.position);dummy.quaternion.setFromUnitVectors(up,f.normal);dummy.rotateY(f.twist);
    // A continuous radial falloff avoids a rectangular shaved patch around the eyes.
@@ -103,7 +105,7 @@ export function createCompanion({detail='full',lofted=false}={}){
  const smileCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.041,-.115,.723),new THREE.Vector3(0,-.13,.727),new THREE.Vector3(.041,-.115,.723)]),reactionGeometry=facialGeometry(new THREE.TubeGeometry(smileCurve,16,.0075,8,false)),pursedGeometry=facialGeometry(new THREE.TorusGeometry(.018,.006,8,24).translate(0,-.115,.73));
  const reactions=new THREE.Mesh(reactionGeometry,[eyeMat,new THREE.MeshStandardMaterial({color:'#d9a2aa',roughness:1,transparent:true,opacity:.5,depthWrite:false})]);reactions.name='content-cheeks-smile';reactions.visible=false;shape.add(reactions);
  const knit=winterWear(shape,detail==='remote');
- const styleAccessories=createStyleAccessories({detail}),{glasses,ovalGlasses,catEyeGlasses,silverGlasses,crown,brooch,ribbon,scarf,beret}=styleAccessories;const extras=extraAccessoryIDs.map(id=>[styleAccessories[id],id]);
+ const styleAccessories=createStyleAccessories({detail}),{glasses,ovalGlasses,catEyeGlasses,silverGlasses,crown,brooch,ribbon,scarf,beret}=styleAccessories;const extras=extraAccessoryIDs.map(id=>[seatHeadwear(styleAccessories[id],id),id]);seatHeadwear(crown,'crown');
  // Retired display samples are only referenced by local review tools.
  const retiredPreview=[brooch,ribbon,beret];
  shape.add(...Object.values(styleAccessories).filter(m=>detail!=='remote'||!retiredPreview.includes(m)));
@@ -113,7 +115,7 @@ export function createCompanion({detail='full',lofted=false}={}){
  const frameMat=new THREE.MeshStandardMaterial({color:'#17151f',roughness:.3,metalness:.15});
  const goggles=new THREE.Group();goggles.name='ski-goggles';shape.add(goggles);
  // One curved panoramic lens, a shallow nose relief and a wide textile strap.
- const strap=new THREE.Mesh(new THREE.CylinderGeometry(.745,.745,.135,48,1,true),frameMat);strap.scale.z=.91;strap.position.y=.1;goggles.add(strap);
+ const strap=new THREE.Mesh(new THREE.CylinderGeometry(.778,.778,.135,48,1,true),frameMat);strap.scale.z=.91;strap.position.y=.1;goggles.add(strap);
  const goggleFrame=new THREE.MeshStandardMaterial({color:'#ece5d8',roughness:.86}),goggleLens=new THREE.MeshPhysicalMaterial({color:'#ffffff',vertexColors:true,roughness:.12,metalness:.55,clearcoat:1,clearcoatRoughness:.1});
  const lensOutline=new THREE.Shape();lensOutline.moveTo(-.53,.13);lensOutline.quadraticCurveTo(-.53,.29,-.33,.30);lensOutline.quadraticCurveTo(0,.34,.33,.30);lensOutline.quadraticCurveTo(.53,.29,.53,.13);lensOutline.quadraticCurveTo(.53,-.08,.32,-.105);lensOutline.lineTo(.13,-.115);lensOutline.quadraticCurveTo(.075,-.115,.055,-.055);lensOutline.quadraticCurveTo(0,.015,-.055,-.055);lensOutline.quadraticCurveTo(-.075,-.115,-.13,-.115);lensOutline.lineTo(-.32,-.105);lensOutline.quadraticCurveTo(-.53,-.08,-.53,.13);lensOutline.closePath();
  const lensDepth=(x,y)=>.79-.13*(x/.55)**2-.035*((y-.1)/.24)**2;
@@ -137,8 +139,7 @@ export function createCompanion({detail='full',lofted=false}={}){
  const vents=new THREE.InstancedMesh(new THREE.BoxGeometry(.042,.009,.13),paddingMat,12);helmet.add(vents);let ventIndex=0;
  for(const x of [-.36,-.18,.18,.36])for(const z of [-.22,.08,.36]){const y=.23+.72*Math.sqrt(1-(x/.79)**2-(z/.70)**2);dummy.position.set(x,y+.007,z);dummy.quaternion.setFromUnitVectors(up,new THREE.Vector3(x/(.79*.79),(y-.23)/(.72*.72),z/(.70*.70)).normalize());dummy.scale.set(1,1,1);dummy.updateMatrix();vents.setMatrixAt(ventIndex++,dummy.matrix);}
  function mergeAccessory(parts){const arrays={position:[],normal:[],uv:[]},geometry=new THREE.BufferGeometry();for(const part of parts){const g=part.index?part.toNonIndexed():part;for(const name in arrays)arrays[name].push(...g.attributes[name].array);if(g!==part)g.dispose();part.dispose();}for(const [name,values]of Object.entries(arrays))geometry.setAttribute(name,new THREE.Float32BufferAttribute(values,name==='uv'?2:3));return geometry;}
- const muffCurve=new THREE.CatmullRomCurve3(Array.from({length:33},(_,i)=>{const a=i/32*Math.PI;return new THREE.Vector3(Math.cos(a)*.76,.18+Math.sin(a)*.66,-.05);})),earmuffs=new THREE.Mesh(mergeAccessory([new THREE.TubeGeometry(muffCurve,32,.035,8,false),...[-1,1].map(side=>new THREE.SphereGeometry(1,24,16).scale(.14,.21,.18).translate(side*.73,.18,-.05))]),earVelvet);earmuffs.name='winter-earmuffs';shape.add(earmuffs);earmuffs.visible=false;
- const santa=new THREE.Group();santa.name='santa-hat';santa.position.set(0,.62,0);shape.add(santa);
+ const santa=new THREE.Group();santa.name='santa-hat';seatHeadwear(santa,'santa');shape.add(santa);
  const red=new THREE.MeshStandardMaterial({color:'#a5444b',roughness:.95}),white=new THREE.MeshStandardMaterial({color:'#f7f2e9',roughness:1});
  const hp=[],hi=[],rings=14,slices=32;
  for(let j=0;j<=rings;j++){const t=j/rings,cx=.36*t*t,cy=.58*t-.17*t*t*t,rad=.44*Math.pow(1-t,.8)+.004;for(let k=0;k<=slices;k++){const a=k/slices*Math.PI*2;hp.push(cx+Math.cos(a)*rad,cy,Math.sin(a)*rad*.83);if(j<rings&&k<slices){const n=j*(slices+1)+k;hi.push(n,n+slices+1,n+1,n+1,n+slices+1,n+slices+2);}}}
@@ -188,20 +189,22 @@ export function createCompanion({detail='full',lofted=false}={}){
  const toastWhite=new THREE.Color('#fff7e9'),toastTan=new THREE.Color('#d8a06a'),toastBrown=new THREE.Color('#8e4c28');let currentHeldItem='',lastRoast=-1,lastGesture='',gestureStartedAt=0;
  const arms=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.105,.22,5,12),velvet,2);arms.name='plush-arms';arms.frustumCulled=false;arms.castShadow=true;arms.instanceMatrix.setUsage(THREE.DynamicDrawUsage);shape.add(arms);
  const armStart=new THREE.Vector3(),armEnd=new THREE.Vector3(),armDirection=new THREE.Vector3(),inverseShape=new THREE.Matrix4(),stanceMatrix=new THREE.Matrix4(),boardBrakeMatrix=new THREE.Matrix4().makeRotationY(.55),partMatrix=new THREE.Matrix4(),partPosition=new THREE.Vector3(),partRotation=new THREE.Quaternion(),partScale=new THREE.Vector3(.18,.12,.25),yAxis=new THREE.Vector3(0,1,0);
- function armPose(index,hand,shoulderY=-.12){const side=index?1:-1;armStart.set(side*.59,shoulderY,.08);armEnd.set(...hand);armDirection.copy(armEnd).sub(armStart);const length=armDirection.length();dummy.position.copy(armStart).add(armEnd).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,armDirection.normalize());dummy.scale.set(1,length/.43,1);dummy.updateMatrix();arms.setMatrixAt(index,dummy.matrix);if(yukata.visible)yukata.poseSleeve(index,armStart,armEnd);}
+ function armPose(index,hand,shoulderY=-.12){const side=index?1:-1;armStart.set(side*.59,shoulderY,.08);armEnd.set(...hand);armDirection.copy(armEnd).sub(armStart);const length=armDirection.length();dummy.position.copy(armStart).add(armEnd).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,armDirection.normalize());dummy.scale.set(1,length/.43,1);dummy.updateMatrix();arms.setMatrixAt(index,dummy.matrix);knit.poseSleeve(index,dummy.matrix);if(yukata.visible)yukata.poseSleeve(index,armStart,armEnd);}
  function stancePose(object,target){object.matrixAutoUpdate=false;object.matrix.copy(inverseShape).multiply(target);object.matrix.decompose(object.position,object.quaternion,object.scale);object.matrixWorldNeedsUpdate=true;}
  let appearanceItems=[],relaxing=false;
  let wardrobeGear='none',equipped='none';function equip(kind=wardrobeGear){equipped=kind;skateParts.forEach(s=>s.visible=kind==='skates');skis.visible=kind==='ski';board.visible=kind==='board';boots.forEach(b=>b.visible=kind==='ski'||kind==='board');}equip();
- let roundness=0,nameHeight=.9;
+ let roundness=0,nameHeight=.9;const topBox=new THREE.Box3();
  function customize(o){
   o=readAppearance(o);const items=selectedItems(normalizeWardrobe(o.accessory));appearanceItems=items;knit.select(items);tail.select(items.includes('dino-hood')?items.filter(id=>!id.startsWith('tail-')):items);googly.root.visible=items.includes('googly-glasses');wardrobeGear=items.includes('board')?'board':items.includes('ski')?'ski':'none';equip();
   velvet.color.set(o.fur||'#f4eee5');fibreMaterial.color.copy(velvet.color);
   // Keep the grazing highlight dyed like the fibres, without a white rim or a
   // brightness threshold that abruptly changes navy, silver and pastel looks.
-  velvet.sheen=.45;velvet.sheenColor.copy(velvet.color);velvet.emissive.copy(velvet.color);fibreMaterial.emissive.copy(velvet.color);groom(o.fluff??100,items.filter(id=>coutureIDs.includes(id)).join(','));
+  velvet.sheen=.45;velvet.sheenColor.copy(velvet.color);velvet.emissive.copy(velvet.color);fibreMaterial.emissive.copy(velvet.color);groom(o.fluff??100,items.filter(id=>coutureIDs.includes(id)||wearsPile(id)).join(','));
   dye.update(o.fur||'#f4eee5',o.furTop);tail.color(o.fur||'#f4eee5');lowerVelvet.color.copy(velvet.color);lowerVelvet.emissive.copy(velvet.emissive);lowerVelvet.sheen=.45;lowerVelvet.sheenColor.copy(velvet.color);lowerFibres.color.copy(fibreMaterial.color);lowerFibres.emissive.copy(fibreMaterial.emissive);
   earVelvet.color.set(o.furTop||o.fur||'#f4eee5');earVelvet.sheen=.45;earVelvet.emissive.copy(earVelvet.color);earVelvet.sheenColor.copy(earVelvet.color);earInner.color.set(items.includes('ear-tone-cream')?'#e7c5a7':items.includes('ear-tone-lilac')?'#c1a3ce':'#d99fa9');
-  for(const [mesh,id] of [...eyewear,...extras,[goggles,'goggles'],[crown,'crown'],[beret,'beret'],[scarf,'soft-scarf'],[earmuffs,'earmuffs'],[brooch,'star'],[ribbon,'ribbon'],[santa,'santa'],[helmet,'helmet']])mesh.visible=items.includes(id);couture.select(items);
+  for(const [mesh,id] of [...eyewear,...extras,[crown,'crown'],[beret,'beret'],[scarf,'soft-scarf'],[brooch,'star'],[ribbon,'ribbon'],[santa,'santa'],[helmet,'helmet']])mesh.visible=items.includes(id);couture.select(items);
+  const tone=goggleTones[items.find(id=>Object.hasOwn(goggleTones,id))];goggles.visible=!!tone;if(tone){goggleFrame.color.set(tone[1]);goggleLens.color.set(tone[2]);}
+  skiMat.color.set(gearTones[items.find(id=>Object.hasOwn(gearTones,id))]?.[1]||'#171923');
   roundness=((o.roundness??50)-50)/500;shape.scale.set(1+roundness,1-roundness*.5,1);
   const ears=items.find(item=>earShapes[item]),hat=items.some(id=>['santa','beret','beanie','fur-hat','winter-cap'].includes(id));
   headband.userData.kind=ears&&!earsCovered(items)?ears:'';headband.visible=!!headband.userData.kind;if(ears)headband.geometry=earShapes[ears];
@@ -210,10 +213,10 @@ export function createCompanion({detail='full',lofted=false}={}){
   headband.position.set(0,hood?(ears==='bunny-ears'?.155:.129):0,hood?.08:0);
   headband.userData.fit=[headband.scale.x,headband.position.y,headband.position.z];
   // Ornaments rest on the hat instead of intersecting its crown.
-  crown.position.y=hat?.28:0;brooch.position.y=hat?.67:.48;ribbon.position.y=hat?.7:.5;styleAccessories['winter-flower'].position.y=hat?.68:.48;
+  brooch.position.y=hat?.67:.48;ribbon.position.y=hat?.7:.5;
   selectedEyeStyle=items.find(item=>item.startsWith('eyes-'))||'';styleEyes(selectedEyeStyle);updateEyeOcclusion();
-  let headTop=.8;for(const mesh of [headband,crown,beret,...extras.map(([m])=>m)])if(mesh.visible){if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();headTop=Math.max(headTop,mesh.geometry.boundingBox.max.y*mesh.scale.y+mesh.position.y);}
-  if(santa.visible)headTop=Math.max(headTop,1.15);if(helmet.visible)headTop=Math.max(headTop,.97);if(earmuffs.visible)headTop=Math.max(headTop,.94);
+  let headTop=.8;for(const mesh of [headband,crown,beret,...extras.map(([m])=>m)])if(mesh.visible){if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();mesh.updateMatrix();headTop=Math.max(headTop,topBox.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrix).max.y);}
+  if(santa.visible)headTop=Math.max(headTop,1.2);if(helmet.visible)headTop=Math.max(headTop,.97);
   headTop=Math.max(headTop,knit.top());const headScale=1-roundness*.5;nameHeight=headTop*headScale+.86*(headScale-1)+.1;
  }
  function pose({phase=0,walking=false,time=0,landing=0,still=false,look=0,mode='',lean=0,tilt=0,speed=0,brake=false,gesture='',heldItem,balloonTone=0,balloonStyle='classic',roast=0,room='',diningStartedAt=null,diningNow=null,hands=null,photoPose=''}={}){
@@ -226,7 +229,7 @@ export function createCompanion({detail='full',lofted=false}={}){
    headband.scale.x=hideKnit?.9:fit[0];
    headband.position.set(0,hideKnit?0:fit[1],hideKnit?0:fit[2]);
   }
-  if(spa!==relaxing){relaxing=spa;equip(spa?'none':wardrobeGear);}tail.pose({time,phase,walking,still,spa,yaw:group.rotation.y});googly.root.visible=!spa&&appearanceItems.includes('googly-glasses');googly.update({time,yaw:group.rotation.y,walking,phase,still});bathTowel.visible=spa;teaCup.visible=mode==='tea'||snack||['coffee','cocoa'].includes(heldItem);cupMaterial.color.set(heldItem==='coffee'?'#b7b0cd':heldItem==='cocoa'?'#ac857b':'#f0e3cd');tea.material.color.set(heldItem==='coffee'?'#4f3028':heldItem==='cocoa'?'#6c3b2a':'#976e42');santa.visible=!spa&&appearanceItems.includes('santa');helmet.visible=!spa&&appearanceItems.includes('helmet');headband.visible=!spa&&!!headband.userData.kind;for(const [mesh,id] of extras)mesh.visible=!spa&&appearanceItems.includes(id);couture.select(appearanceItems,spa,yukata.visible);couture.pose({time,walking,phase,still,yaw:group.rotation.y,mode,room});beret.visible=!spa&&appearanceItems.includes('beret');scarf.visible=!spa&&appearanceItems.includes('soft-scarf');earmuffs.visible=!spa&&appearanceItems.includes('earmuffs');goggles.visible=!spa&&appearanceItems.includes('goggles');for(const [mesh,item] of eyewear)mesh.visible=!spa&&appearanceItems.includes(item);crown.visible=!spa&&appearanceItems.includes('crown');group.rotation.x=mode==='lie'?-Math.PI/2:mode==='ski'?tilt:0;
+  if(spa!==relaxing){relaxing=spa;equip(spa?'none':wardrobeGear);}tail.pose({time,phase,walking,still,spa,yaw:group.rotation.y});googly.root.visible=!spa&&appearanceItems.includes('googly-glasses');googly.update({time,yaw:group.rotation.y,walking,phase,still});bathTowel.visible=spa;teaCup.visible=mode==='tea'||snack||['coffee','cocoa'].includes(heldItem);cupMaterial.color.set(heldItem==='coffee'?'#b7b0cd':heldItem==='cocoa'?'#ac857b':'#f0e3cd');tea.material.color.set(heldItem==='coffee'?'#4f3028':heldItem==='cocoa'?'#6c3b2a':'#976e42');santa.visible=!spa&&appearanceItems.includes('santa');helmet.visible=!spa&&appearanceItems.includes('helmet');headband.visible=!spa&&!!headband.userData.kind;for(const [mesh,id] of extras)mesh.visible=!spa&&appearanceItems.includes(id);couture.select(appearanceItems,spa,yukata.visible);couture.pose({time,walking,phase,still,yaw:group.rotation.y,mode,room});beret.visible=!spa&&appearanceItems.includes('beret');scarf.visible=!spa&&appearanceItems.includes('soft-scarf');goggles.visible=!spa&&appearanceItems.some(id=>Object.hasOwn(goggleTones,id));for(const [mesh,item] of eyewear)mesh.visible=!spa&&appearanceItems.includes(item);crown.visible=!spa&&appearanceItems.includes('crown');group.rotation.x=mode==='lie'?-Math.PI/2:mode==='ski'?tilt:0;
   if(gesture!==lastGesture){lastGesture=gesture;gestureStartedAt=time;}const gestureTime=Math.max(0,time-gestureStartedAt),carrying=!!skewerShapes[heldItem]&&mode!=='ski'&&mode!=='lift';heldSkewer.visible=carrying;
   if(carrying){if(currentHeldItem!==heldItem){currentHeldItem=heldItem;skewerMesh.geometry=skewerShapes[heldItem];lastRoast=-1;}const cooked=THREE.MathUtils.clamp(roast,0,1);if(cooked!==lastRoast){lastRoast=cooked;skewerWood.color.set(heldItem==='popcorn'?'#8b3445':heldItem==='balloon'?'#e1d7c8':'#b38b60');skewerFood.roughness=heldItem==='balloon'?.28:.78;if(heldItem==='popcorn')skewerFood.color.set('#fff0cc');else if(heldItem==='balloon')skewerFood.color.set('#d9a0ce');else if(heldItem==='candyfloss')skewerFood.color.set('#efc4d5');else if(heldItem==='icecream')skewerFood.color.set('#f1d8c5');else if(heldItem==='odeng')skewerFood.color.set('#dcb079');else skewerFood.color.copy(cooked<.5?toastWhite:toastTan).lerp(cooked<.5?toastTan:toastBrown,cooked<.5?cooked*2:(cooked-.5)*2);}}
   let sipProgress=0,blowProgress=0,eatProgress=0;bubbleWand.visible=(bubbling||heldItem==='bubble-wand')&&!spa&&mode!=='ski'&&mode!=='lift'&&!carrying;if(carrying)teaCup.visible=false;

@@ -21,20 +21,20 @@ const materials={
  wool:new THREE.MeshPhysicalMaterial({color:'#5e6878',roughness:1,sheen:.85,sheenColor:'#a9b1c0',sheenRoughness:1}),
  woolBand:new THREE.MeshStandardMaterial({color:'#4d5666',roughness:1}),
 };
-function merge(parts){
+export function merge(parts){
  const geometry=new THREE.BufferGeometry(),attributes={position:[],normal:[],uv:[]};let count=0;
  for(const material of [...new Set(parts.map(p=>p.material))].sort((a,b)=>a-b)){
   const begin=count;
   for(const part of parts){if(part.material!==material)continue;const source=part.geometry.index?part.geometry.toNonIndexed():part.geometry;
-   for(const key in attributes)attributes[key].push(...source.attributes[key].array);count+=source.attributes.position.count;
+   for(const key in attributes)for(const value of source.attributes[key].array)attributes[key].push(value);count+=source.attributes.position.count;
    if(source!==part.geometry)source.dispose();part.geometry.dispose();
   }geometry.addGroup(begin,count-begin,material);
  }
  for(const [key,values] of Object.entries(attributes))geometry.setAttribute(key,new THREE.Float32BufferAttribute(values,key==='uv'?2:3));
  geometry.computeBoundingBox();geometry.computeBoundingSphere();return geometry;
 }
-function tube(points,radius=.01,segments=24,sides=6,closed=false){return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),closed),segments,radius,sides,closed);}
-function sphere(position,scale,segments=16){return new THREE.SphereGeometry(1,segments,12).scale(...scale).translate(...position);}
+export function tube(points,radius=.01,segments=24,sides=6,closed=false){return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),closed),segments,radius,sides,closed);}
+export function sphere(position,scale,segments=16){return new THREE.SphereGeometry(1,segments,12).scale(...scale).translate(...position);}
 function extrude(shape,depth=.016,bevel=.004,curveSegments=18){return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3,curveSegments});}
 function star(radius=.15,inner=.073){const shape=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?inner:radius;i?shape.lineTo(Math.cos(a)*r,Math.sin(a)*r):shape.moveTo(Math.cos(a)*r,Math.sin(a)*r);}shape.closePath();return shape;}
 // Raised front/back facets give stars volume from the side, without a support bar.
@@ -205,7 +205,7 @@ function charmGlasses(kind){
 function horns(){const parts=[];for(const side of [-1,1]){const pts=[[side*.45,.65,-.06],[side*.54,.78,-.08],[side*.53,.93,-.1],[side*.46,1.06,-.12]],curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),g=new THREE.TubeGeometry(curve,24,.09,10);const p=g.attributes.position;for(let i=0;i<p.count;i++){const t=Math.floor(i/11)/24,c=curve.getPointAt(Math.min(1,t)),scale=Math.max(.04,1-t);p.setXYZ(i,c.x+(p.getX(i)-c.x)*scale,c.y+(p.getY(i)-c.y)*scale,c.z+(p.getZ(i)-c.z)*scale);}g.computeVertexNormals();parts.push({geometry:g,material:0});}return{geometry:merge(parts),materials:[materials.knit],name:'little-horns'};}
 function snowFlower(){
  const parts=[];for(let i=0;i<6;i++){const a=i*Math.PI/3;parts.push({geometry:sphere([0,0,0],[.035,.058,.025]).rotateZ(-a).translate(Math.sin(a)*.071,Math.cos(a)*.071,0),material:0});}
- parts.push({geometry:sphere([0,0,.025],[.034,.034,.022]),material:1});return{geometry:merge(parts),materials:[materials.knitRib,materials.silver],name:'winter-flower',position:[-.42,.48,.41],rotation:[-.2,-.4,0]};
+ parts.push({geometry:sphere([0,0,.025],[.034,.034,.022]),material:1});return{geometry:merge(parts),materials:[materials.gem,materials.gold],name:'winter-flower',scale:1.6,position:[-.45,.51,.48],rotation:[-.45,-.75,0]};
 }
 function neckPiece(kind){
  const parts=[],add=(geometry,material=0)=>parts.push({geometry,material});
@@ -321,7 +321,7 @@ function playfulAccessory(id){
   ball([-.034,-.052,.837],[.013,.018,.008],16);
   add(tube([[-.055,-.045,.816],[-.044,-.025,.818],[-.022,-.015,.82]],.0035,12,5),16);
  }else if(id==='earbuds'){
-  for(const side of [-1,1]){ball([side*.713,.15,.12],[.062,.07,.075]);add(new THREE.CapsuleGeometry(.025,.13,3,8).translate(side*.732,.04,.12));ball([side*.761,.16,.13],[.008,.022,.025],6);}
+  for(const side of [-1,1]){ball([side*.765,.15,.12],[.062,.07,.075]);add(new THREE.CapsuleGeometry(.025,.13,3,8).translate(side*.79,.04,.12));ball([side*.822,.16,.13],[.008,.022,.025],6);}
  }else if(id==='cat-headphones'){
   const outer=[],inner=[];for(let i=0;i<=32;i++){const a=i/32*Math.PI;outer.push([Math.cos(a)*.77,.16+Math.sin(a)*.72,-.025]);inner.push([Math.cos(a)*.745,.16+Math.sin(a)*.688,-.025]);}add(tube(outer,.036,32,8),11);add(tube(inner,.019,32,6),12);
   for(const side of [-1,1]){
@@ -353,10 +353,12 @@ export const extraAccessoryIDs=['heart-glasses','star-glasses','little-horns','w
 export function createStyleAccessories({detail='full'}={}){
  const level=detail==='remote'?'remote':'full';
  if(!cache.has(level))cache.set(level,{glasses:sunglasses(),ovalGlasses:sunglasses('oval'),catEyeGlasses:sunglasses('cat-eye'),silverGlasses:silverGlasses(),crown:crown(),brooch:brooch(),ribbon:ribbon(),scarf:scarf(level==='remote'),beret:beret(),...Object.fromEntries(extraAccessoryIDs.map(id=>[id,playfulIDs.includes(id)?playfulAccessory(id):id.includes('glasses')?charmGlasses(id):['beanie','fur-hat','winter-cap'].includes(id)?winterHat(id):id==='little-horns'?horns():id==='winter-flower'?snowFlower():neckPiece(id)]))});
- return Object.fromEntries(Object.entries(cache.get(level)).map(([key,spec])=>{spec.geometry.userData.shared=true;spec.materials.forEach(m=>m.userData.shared=true);const mesh=new THREE.Mesh(spec.geometry,spec.materials);mesh.name=spec.name;if(key==='glow-nose')mesh.onBeforeRender=noseBeforeRender;mesh.visible=false;mesh.castShadow=true;if(spec.glow){const glow=new THREE.Points(spec.glow.geometry,spec.glow.material);glow.name=spec.name+'-glow';mesh.add(glow);}if(spec.position)mesh.position.set(...spec.position);if(spec.rotation)mesh.rotation.set(...spec.rotation);return[key,mesh];}));
+ return Object.fromEntries(Object.entries(cache.get(level)).map(([key,spec])=>{spec.geometry.userData.shared=true;spec.materials.forEach(m=>m.userData.shared=true);const mesh=new THREE.Mesh(spec.geometry,spec.materials);mesh.name=spec.name;if(key==='glow-nose')mesh.onBeforeRender=noseBeforeRender;mesh.visible=false;mesh.castShadow=true;if(spec.glow){const glow=new THREE.Points(spec.glow.geometry,spec.glow.material);glow.name=spec.name+'-glow';mesh.add(glow);}if(spec.scale)mesh.scale.setScalar(spec.scale);if(spec.position)mesh.position.set(...spec.position);if(spec.rotation)mesh.rotation.set(...spec.rotation);return[key,mesh];}));
 }
 
 import {collection,kerchiefStyles} from './knit.js';
+import {seatHeadwear,isOuter,isScarf} from './wear-fit.js';
+import {garmentGeometry,isGarment,sleeveGeometry} from './winter-garments.js';
 const knitCache=new Map(),knitPaint=new Map();
 function snowCap(remote){
  const parts=[],add=(geometry,material=0)=>parts.push({geometry,material});
@@ -480,29 +482,36 @@ function balaclava(remote,style){
  }
  return merge(parts);
 }
+const bounds=new THREE.Box3();
 export function winterWear(shape,remote){
- const nodes=new Map();
+ const nodes=new Map(),armMatrices=[new THREE.Matrix4(),new THREE.Matrix4()];
  function select(items){
   // Only mount worn pieces. Geometry and paints remain shared across visitors.
   for(const [id,m] of nodes)if(!items.includes(id)){
    shape.remove(m);nodes.delete(id);
   }
   for(const id of items)if(Object.hasOwn(collection,id)&&!nodes.has(id))mount(id);
-  for(const m of nodes.values())m.visible=true;
+  // A scarf goes over the coat collar, not through it.
+  const coated=items.some(isOuter);for(const [id,m] of nodes){m.visible=true;if(isScarf(id)){m.scale.set(coated?1.12:1,1,coated?1.12:1);m.position.y=coated?.045:0;}}
  }
  function mount(id){
    const [,type,main,trim]=collection[id],key=type+remote;
-   if(type==='wrap')return;
    if(!knitCache.has(key)){
-    const g=type==='pom'?snowCap(remote):type==='felt'?beret().geometry.scale(1.05,1.08,1.08).rotateZ(.055).translate(0,-.074,0):['hood','kitty','bandit',...kerchiefStyles].includes(type)?balaclava(remote,type):bow();
+    const g=isGarment(type)?garmentGeometry(type,remote):type==='pom'?snowCap(remote):type==='felt'?beret().geometry.scale(1.05,1.08,1.08).rotateZ(.055).translate(0,-.074,0):['hood','kitty','bandit',...kerchiefStyles].includes(type)?balaclava(remote,type):bow();
     g.userData.shared=true;knitCache.set(key,g);
    }
    if(!knitPaint.has(id))knitPaint.set(id,[main,trim].map((color,i)=>{
-    const mat=new THREE.MeshStandardMaterial({color,roughness:.91,metalness:type==='velvet'&&i===1?.48:0});
+    const mat=new THREE.MeshStandardMaterial({color,roughness:.91,metalness:type==='velvet'&&i===1?.48:0,side:isGarment(type)?THREE.DoubleSide:THREE.FrontSide});
     mat.userData.shared=true;return mat;
    }));
    const paints=knitPaint.get(id);
-   const mesh=new THREE.Mesh(knitCache.get(key),paints);mesh.name=id;mesh.visible=false;nodes.set(id,mesh);shape.add(mesh);
+   const mesh=new THREE.Mesh(knitCache.get(key),paints);mesh.name=id;mesh.visible=false;seatHeadwear(mesh,id);nodes.set(id,mesh);shape.add(mesh);
+   if(['puffer','knitwear'].includes(type)){
+    if(!knitCache.has('sleeve')){const g=sleeveGeometry();g.userData.shared=true;knitCache.set('sleeve',g);}
+    mesh.userData.sleeves=[0,1].map(index=>{const sleeve=new THREE.Mesh(knitCache.get('sleeve'),paints);sleeve.matrixAutoUpdate=false;sleeve.matrix.copy(armMatrices[index]);mesh.add(sleeve);return sleeve;});
+   }
  }
- return {select,pose(items,hide){for(const [id,m] of nodes)m.visible=!hide&&items.includes(id)},top(){let h=0;for(const [id,m] of nodes)if(m.visible)h=Math.max(h,id.startsWith('pom-')?1.33:id.startsWith('felt-')?1.05:id.startsWith('hood-')?.94:0);return h}};
+ // Sleeves ride on the arm transform itself, so every pose keeps cloth and hand together.
+ function poseSleeve(index,matrix){armMatrices[index].copy(matrix);for(const m of nodes.values()){const sleeve=m.userData.sleeves?.[index];if(sleeve){sleeve.matrix.copy(matrix);sleeve.matrixWorldNeedsUpdate=true;}}}
+ return {select,poseSleeve,pose(items,hide){for(const [id,m] of nodes)m.visible=!hide&&items.includes(id)},top(){let h=0;for(const [id,m] of nodes)if(m.visible){m.updateMatrix();m.geometry.boundingBox||m.geometry.computeBoundingBox();h=Math.max(h,bounds.copy(m.geometry.boundingBox).applyMatrix4(m.matrix).max.y);}return h}};
 }

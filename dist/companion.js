@@ -16,6 +16,7 @@ import * as T from './vendor/three.module.js';
 import {createCompanion as original} from './companion-base.js';
 import {readAppearance,selectedItems} from './wardrobe.js';
 import {createFurGradient} from './fur-gradient.js';
+import {wearsPile,pileUnder} from './wear-fit.js';
 const {smoothstep:s,clamp}=T.MathUtils;
 function makePile(count,outdoor,remote){
  // Static local-space waves gather adjacent fibres into rounded locks.
@@ -138,9 +139,9 @@ export function createCompanion(options={}){
 
  let keyed=false,key='',look={},scarf=false,robed=false;
  function groom(){
-  const items=selectedItems(look.accessory),hat=items.find(x=>x.startsWith('pom-')||['santa','helmet','pine-cap','pumpkin-cap','ghost-cap','witch-hat','moon-cap'].includes(x));
+  const items=selectedItems(look.accessory),worn=robed?[]:items.filter(wearsPile);
   const hood=!robed&&items.some(id=>id.startsWith('hood-'));
-  const id=[look.fluff,hood,hat,robed,items.includes('dino-hood'),items.includes('goggles'),scarf].join('/');
+  const id=[look.fluff,hood,worn,robed,items.includes('dino-hood'),scarf].join('/');
   if(id===key)return;key=id;
   for(let i=0;i<max;i++){
    down.getMatrixAt(i,m);v.setFromMatrixPosition(m);
@@ -165,21 +166,9 @@ export function createCompanion(options={}){
    const face=1-s(z,.38,.60)*(1-s(Math.hypot(x*.78,y-.05),.21,.44));
    const arm=1-.84*(1-s(Math.hypot(y+.31,z-.13),.12,.34))*s(Math.abs(x),.4,.58);
    const foot=.15+.85*s(y,-.70,-.43);
-   // Fit only the footprint of the brim. Keep the temple and cheek silhouette.
-   const radius=hat==='helmet'?.64:.43;
-   let cap=1;
-   if(hat==='pumpkin-cap'&&y>0){
-    // Match the pumpkin's tapered lobes. Outside the footprint, retain full loft.
-    const rib=.93+.07*Math.cos(9*Math.atan2((z+.035)/.42,x/.47));
-    const rho=Math.hypot(x/.47,(z+.035)/.42)/rib;
-    const bottom=.962-.245*Math.sqrt(Math.max(0,1-rho*rho));
-    cap=1-.70*s(y+.185-bottom,0,.20)*(1-s(rho,.79,1));
-   }else if(hat!=='pumpkin-cap'&&hat){
-    cap=1-.82*s(y,.46,.69)*(1-s(Math.hypot(x,(z+.035)/.91),radius-.085,radius+.105));
-   }
+   const cap=worn.length?.03+.97*pileUnder(worn,x,y,z):1;
    const neckline=-.065-.125*z/Math.max(.001,Math.hypot(x*.91,z));
    const cloth=robed?.016+.984*s(y-neckline,.015,.23):1;
-   const strap=items.includes("goggles")?.04+.96*s(Math.abs(y-.09),.09,.235):1;
    // Keep the cheek loft above the knot, and tuck only fibres under the rim.
    const cheekClearance=s(y,-.43,-.15);
    const opening=.045+.955*s(z,.39-.11*cheekClearance,.58-.10*cheekClearance);
@@ -192,7 +181,7 @@ export function createCompanion(options={}){
    const eyeZone=s(z,.43,.60)*(1-s(Math.hypot(Math.abs(x)-.205,(y-.09)*.86),.064,.235));
    const cheek=.022*flank*(1-s(y,.12,.69))*s(y,-.70,-.51);
    const loft=.224-.118*crown-.109*chin+cheek+.025*flank*(1-s(y,-.43,-.12));
-   const len=loft*(1+.035*wave+.051*Math.sin(i*17.2))*(1-.93*eyeZone)*(1-.73*handZone)*foot*cap*cloth*collar*strap;
+   const len=loft*(1+.035*wave+.051*Math.sin(i*17.2))*(1-.93*eyeZone)*(1-.73*handZone)*foot*cap*cloth*collar;
    m.scale(v.set(1,len,1));mesh.setMatrixAt(i,m);
    mesh.setColorAt(i,shade.setScalar(.94+.05*wave+.045*Math.sin(33*i)));
   }

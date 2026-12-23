@@ -37,7 +37,7 @@ test('new wearables remain attached in movement, clear for bathing, and restore 
  for(const item of ['oval-sunglasses','cat-eye-sunglasses']){
   pet.customize({accessory:item+',crown,tail-cat',fur:'#e6c4de'});
   const selected=pet.group.getObjectByName(item),crown=pet.group.getObjectByName('jewel-crown'),scarf=pet.group.getObjectByName('plush-tail'),anchor=selected.position.clone();
-  assert.ok(Math.abs(pet.nameHeight-crown.geometry.boundingBox.max.y-.1)<1e-6);
+  crown.updateMatrix();assert.ok(Math.abs(pet.nameHeight-crown.geometry.boundingBox.clone().applyMatrix4(crown.matrix).max.y-.1)<1e-6,'the name clears the crown as worn');
   for(const state of [{walking:true,phase:1.2},{mode:'ski',speed:16,lean:.6},{still:true}]){
    pet.pose(state);assert.ok(selected.visible&&crown.visible&&scarf.visible);assert.ok(selected.position.equals(anchor));
    assert.equal(names.filter(name=>pet.group.getObjectByName(name).visible).length,1);

@@ -20,6 +20,41 @@ export const collection={
  'wrap-ice':['빙하 머플러','wrap','#6495bf','#e3f4ff'],
  'wrap-cream':['버터 머플러','wrap','#f4d9a8','#b36d40'],
  'velvet-wine':['와인 리본','velvet','#971c3b','#edbd72'],
- 'velvet-pine':['전나무 리본','velvet','#15665d','#f9d088']
+ 'velvet-pine':['전나무 리본','velvet','#15665d','#f9d088'],
+ 'earmuffs':['크림 귀마개','muff','#fbf5ea','#8b5b45'],
+ 'muff-rose':['로즈 귀마개','muff','#d77f97','#f4d9dc'],
+ 'muff-sky':['하늘 귀마개','muff','#7fa9cf','#e9f2f8'],
+ 'muff-cocoa':['코코아 귀마개','muff','#7b4c38','#d9b98f'],
+ 'beanie-oat':['귀리 비니','beanie','#dccbb0','#c4ab86'],
+ 'beanie-brick':['벽돌 비니','beanie','#a8452f','#8a3323'],
+ 'beanie-moss':['이끼 비니','beanie','#5f7048','#d8caa4'],
+ 'beanie-ink':['먹색 비니','beanie','#2c313b','#b9483e'],
+ 'trapper-camel':['카멜 트래퍼','trapper','#a9713f','#f1e4cf'],
+ 'trapper-navy':['네이비 트래퍼','trapper','#2d405f','#e6e1d8'],
+ 'trapper-red':['체리 트래퍼','trapper','#a12f3a','#f6ece0'],
+ 'bucket-cream':['크림 플리스 버킷','bucket','#eadfca','#b08a62'],
+ 'bucket-teal':['청록 플리스 버킷','bucket','#2f7f80','#f0dfb8'],
+ 'band-berry':['베리 헤어밴드','band','#a82e4b','#f5dcc6'],
+ 'band-ice':['빙하 헤어밴드','band','#6f9fc6','#f3f8fb'],
+ 'band-sun':['햇살 헤어밴드','band','#d9973f','#fff0cf'],
+ 'wrap-forest':['숲 머플러','wrap','#2d6a55','#e9d9ab'],
+ 'wrap-ink':['먹색 머플러','wrap','#333a48','#c9ced8'],
+ 'cowl-oat':['귀리 넥워머','cowl','#dccbb0','#c4ab86'],
+ 'cowl-rose':['로즈 넥워머','cowl','#b9647a','#f1ccd2'],
+ 'cowl-sea':['바다 넥워머','cowl','#3f6d8e','#cfe2ee'],
+ 'puffer-red':['체리 패딩','puffer','#b3303a','#f2e6d6'],
+ 'puffer-navy':['네이비 패딩','puffer','#2b3f63','#e8a24a'],
+ 'puffer-cream':['크림 패딩','puffer','#eadfcb','#9a6b48'],
+ 'puffer-pine':['전나무 패딩','puffer','#2c6655','#f0d9a6'],
+ 'knitwear-oat':['귀리 꽈배기 니트','knitwear','#dfd0b6','#cbb48f'],
+ 'knitwear-wine':['와인 꽈배기 니트','knitwear','#7f2b3f','#642031'],
+ 'knitwear-sky':['하늘 꽈배기 니트','knitwear','#7ea3c4','#dfeaf2'],
+ 'cape-ruby':['루비 털 망토','cape','#9d2536','#fbf4e8'],
+ 'cape-night':['별밤 털 망토','cape','#2e3762','#eef1f8'],
 };
-export const winterList=slot=>Object.entries(collection).filter(([,v])=>['pom','felt','hood','kitty','bandit',...kerchiefStyles].includes(v[1])===(slot==='head')).map(([id,[name]])=>[id,name]);
+const necks=['wrap','cowl','velvet'],outers=['puffer','knitwear','cape'];
+const slotOf=type=>necks.includes(type)?'neck':outers.includes(type)?'outer':'head';
+export const winterList=slot=>Object.entries(collection).filter(([,v])=>slotOf(v[1])===slot).map(([id,[name]])=>[id,name]);
+// [name, frame and strap, lens tint] and [name, equipment colour].
+export const goggleTones={goggles:['겨울 고글','#ece5d8','#ffffff'],'goggles-rose':['로즈 고글','#f3d3d8','#ff9ec0'],'goggles-ice':['빙하 고글','#dfeaf2','#8fd0ff'],'goggles-ember':['노을 고글','#2b2a2e','#ffb066']};
+export const gearTones={'gear-tone-berry':['베리','#a72f4a'],'gear-tone-ice':['빙하','#8fb9d8'],'gear-tone-pine':['전나무','#2c6b58'],'gear-tone-sun':['햇살','#d99a3c']};

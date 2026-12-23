@@ -7,7 +7,7 @@ export function windBells(scene,fx){
  function part(parent,g,m,x,y){const o=new T.Mesh(g,m);o.position.set(x,y,0);parent.add(o);return o}
  part(rack,new T.BoxGeometry(7.6,.095,.1),brass,0,0);
  for(const side of [-1,1])part(rack,new T.CylinderGeometry(.016,.016,6.5,6),brass,side*3.58,3.25);
- const shades=[0xe68564,0x8dcccb,0xedc275],names=['매화','물결','달빛'];
+ const shades=[0xe68564,0x8dcccb,0xedc275],names=['노을','물결','달빛'];
  const bells=shades.map((color,i)=>{
   const g=new T.Group();rack.add(g);g.position.x=(i-1)*2.45;
   const mat=new T.MeshStandardMaterial({color,roughness:.3,emissive:color,emissiveIntensity:.16});
