@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.js';
 // One compact buffer per effect. Coordinates are world-space.
 export function air(parent){
- const count=576, g=new T.BufferGeometry();
+ const count=900, g=new T.BufferGeometry();
  const pos=new T.BufferAttribute(new Float32Array(count*3),3),rgba=new T.BufferAttribute(new Float32Array(count*4),4);
  for(const a of [pos,rgba])a.setUsage(T.DynamicDrawUsage);
  g.setAttribute('position',pos);g.setAttribute('tint',rgba);

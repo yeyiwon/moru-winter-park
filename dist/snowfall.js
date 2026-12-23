@@ -24,11 +24,12 @@ export function createSnowfall(texture){
     // Exposure streak: where this flake was one shutter ago, in pixels, relative to the moving eye.
     vec4 before=projectionMatrix*(view+viewMatrix*vec4((relative-vec3(0.,band.z,0.))*shutter,0.));
     vec2 travel=d>.5&&before.w>.3?(gl_Position.xy/gl_Position.w-before.xy/before.w)*viewport*.5:vec2(0.);
-    float size=clamp(band.y*projectionMatrix[1][1]*viewport.y*.5/max(.4,d),1.25*viewport.y/900.,15.*viewport.y/900.),length_=min(length(travel),38.*viewport.y/900.);
+    // At speed the eye reads the slope, not the flakes: they thin out instead of filling the sky with dashes.
+    float rush=smoothstep(9.,34.,length(relative));float size=(1.-.42*rush)*clamp(band.y*projectionMatrix[1][1]*viewport.y*.5/max(.4,d),1.25*viewport.y/900.,15.*viewport.y/900.),length_=min(length(travel),mix(38.,54.,rush)*viewport.y/900.);
     gl_PointSize=size+length_;streak=length_>.01?normalize(travel)*length_/gl_PointSize:vec2(0.);grain=size/gl_PointSize;angle=seed.w*6.28+time*flutter*(seed.x-.5);
     // Fade at the eye, at the edge of the band, and with length: a streak spreads the same light.
     vec3 local=abs(p-centre)/(box*.5);float rim=1.-smoothstep(.72,1.,max(local.x,max(local.y,local.z)));
-    opacity=smoothstep(.5,2.4,d)*rim*mix(.92,.5,step(100.,box))*(box<20.?.62:1.)*pow(size/(size+length_),.8);}`,
+    opacity=smoothstep(.5,2.4,d)*rim*mix(.92,.5,step(100.,box))*(box<20.?.62:1.)*pow(size/(size+length_),.8)*mix(1.,box<20.?.30:.62,rush)*mix(1.,step(.34,seed.x),rush);}`,
   fragmentShader:`uniform sampler2D flakeMap;varying float opacity;varying vec2 streak;varying float grain;varying float angle;
    void main(){vec2 p=gl_PointCoord-.5;p.y=-p.y;vec2 h=streak*.5;float along=clamp(dot(p,h)/max(1e-5,dot(h,h)),-1.,1.);
     float r=length(p-h*along)/(grain*.5);float alpha=exp(-r*r*2.6);

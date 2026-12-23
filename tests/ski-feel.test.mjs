@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRideController} from '../dist/winter-rides.js';
 import {skiStarts,skiRunCenter,resortRides} from '../dist/resort-layout.js';
+import {createSkiCamera} from '../dist/ski-camera.js';
 import {skiTuning,skiTuningSpec} from '../dist/ski-tuning.js';
 
 const turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -41,4 +42,18 @@ test('tuning values change the ride and defaults stay inside their sliders',()=>
  for(const [id,,min,max,,value] of skiTuningSpec){assert.ok(value>=min&&value<=max,id);assert.equal(skiTuning[id],value);}
  const base=ride('main',5,()=>({push:true}),.1).p.speed;skiTuning.topSpeed=20;
  try{assert.ok(ride('main',5,()=>({push:true}),.1).p.speed<=20.5&&base>22);}finally{skiTuning.topSpeed=46;}
+});
+
+test('linked carves load the ski and give speed back at each edge change; a skid or a tap gives nothing',()=>{
+ const along=(p,wave)=>{const look=8+p.speed*.7,aim=Math.atan2(skiRunCenter(p.z+look,p.runId)-p.x,look);return Math.max(-1,Math.min(1,turn(p.course-aim)*1.2+wave));};
+ const swing=(rate,size)=>ride('main',5,(s,p)=>({push:true,steer:along(p,Math.sin(s*rate)*size)}),6);
+ const linked=swing(3.1,.85),tapped=swing(18,.5),straight=ride('main',5,(s,p)=>({push:true,steer:along(p,0)}),6);
+ const snaps=r=>r.log.filter((p,i)=>i&&p.snap>r.log[i-1].snap+.2).length;
+ assert.ok(snaps(linked)>=3,'each linked turn pays: '+snaps(linked));assert.ok(snaps(tapped)<=1,'taps earn nothing: '+snaps(tapped));assert.equal(linked.log.filter(p=>p.crash).length,0);
+ assert.ok(linked.p.speed>straight.p.speed-1.5,`carving keeps pace: ${linked.p.speed} vs ${straight.p.speed}`);
+});
+
+test('the chase camera settles on the fall line, banks into a turn and stays level with reduced motion',()=>{
+ const run=still=>{const c=createSkiCamera(55);for(let i=0;i<600;i++)c.update({mode:'ski',speed:30,lean:.8,slip:0,air:0,impact:0},1/60,still,.4);return c.state;};
+ const s=run(false);assert.ok(s.pitch>.1&&s.pitch<.3,'pitch converges: '+s.pitch);assert.ok(s.roll<-.03&&s.roll>-.12);assert.equal(run(true).roll,0);
 });
