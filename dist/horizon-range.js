@@ -5,14 +5,14 @@ const noise=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,a=u*u*(3-2
 // Ridged multifractal: each octave is weighted by the one above, so crests branch and valleys stay smooth.
 export function rangeHeight(x,z){let h=0,a=1,f=1,w=1;for(let i=0;i<4;i++){let n=1-Math.abs(2*noise(x*f+i*17,z*f)-1);n*=n*w;w=Math.min(1,n*1.9);h+=n*a;a*=.5;f*=2.03;}return h;}
 // Named summits stand behind the ski slope, whose own top is a broad shelf: they give it a skyline. Scenery only.
-const summits=[[-1.66,4000,1900,.26],[-1.30,3800,1560,.21],[-2.02,3850,1400,.22],[-.98,3650,980,.2],[-2.38,3650,900,.2],[-1.47,3500,1080,.13]];
+const summits=[[-1.62,4100,2050,.42],[-1.30,3800,1560,.21],[-2.02,3850,1400,.22],[-.98,3650,980,.2],[-2.38,3650,900,.2],[-1.47,3500,1080,.13]];
 export function massif(a,r){
  const angle=Math.atan2(Math.sin(a),Math.cos(a));let h=0;
  for(const [at,distance,height,width]of summits){
   const u=(angle-at)/width,v=(r-distance)/1250,d=Math.sqrt(u*u+v*v);if(d>=1.6)continue;
   // Concave flanks sharpened by arêtes that run down from the tip.
   const spur=.5+.5*Math.cos(Math.atan2(v,u)*3+at*9),body=Math.max(0,1-d/(1.12+.24*spur));
-  h=Math.max(h,height*Math.pow(body,1.12)*(.80+.26*rangeHeight(angle*7+3,r*.0011)));
+  h=Math.max(h,height*Math.pow(body,.94)*(.70+.40*rangeHeight(Math.cos(a)*r*.0017+3,Math.sin(a)*r*.0017)));
  }
  return h;
 }
@@ -22,7 +22,7 @@ export function createHorizonRange(scene){
  for(let i=0;i<=around;i++)for(let j=0;j<=deep;j++){const a=i/around*Math.PI*2,t=j/deep,r=near+(far-near)*t,x=Math.cos(a)*r,z=Math.sin(a)*r;
   // Lower to the south-east, so the valley opens there and the tree keeps a clear sky.
   const open=.42+.58*Math.pow(.5+.5*Math.cos(a+2.2),.8),rise=Math.sin(Math.min(1,t*1.35)*Math.PI*.5)**1.3*(1-Math.max(0,t-.82)*3);
-  const y=rangeHeight(Math.cos(a)*4.4+r*.00105+9,Math.sin(a)*4.4+r*.0009+4)*rise*open*610-14+massif(a,r);positions.push(x,y,z);heights.push(y);
+  const y=rangeHeight(x*.00118+9,z*.00118+4)*rise*open*610-14+massif(a,r)*Math.min(1,t*4.5);positions.push(x,y,z);heights.push(y);
   if(i<around&&j<deep){const k=i*(deep+1)+j;index.push(k,k+deep+1,k+1,k+1,k+deep+1,k+deep+2);}}
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setIndex(index);geometry.computeVertexNormals();
  const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{skyTop:history.skyTop,skyHorizon:history.skyHorizon,sunlight:history.sunlight,auroraGlow:history.auroraGlow},

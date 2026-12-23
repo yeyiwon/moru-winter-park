@@ -1,10 +1,19 @@
 import * as T from './vendor/three.module.js';
 import {parkLamps,parkBenches} from './park-layout.js';
 
+// A strand hanging right in front of the lens dissolves instead of slicing the visitor in half.
+function clearOfLens(material){
+ material.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying float vLens;').replace('#include <project_vertex>','#include <project_vertex>\nvLens=-mvPosition.z;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLens;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(smoothstep(2.2,4.2,vLens)<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;');
+ };
+ material.customProgramCacheKey=()=>'plaza-strand-lens-1';return material;
+}
+
 // Span real lamp posts, leaving the walking plane and portal clear.
 export function dressPlaza(scene){
  const root=new T.Group();root.name='plaza-winter-evening';scene.add(root);
- const copper=new T.MeshStandardMaterial({color:0x785137,roughness:.67});
+ const copper=clearOfLens(new T.MeshStandardMaterial({color:0x785137,roughness:.67}));
  const wire=[],bulbs=[],stars=[];
  const segment=(a,b)=>wire.push([a,b]);
  function span(a,b,drop,pendants){
@@ -32,7 +41,7 @@ export function dressPlaza(scene){
  batch('lamp-wire',new T.CylinderGeometry(.009,.009,1,5),copper,wire,([a,b])=>{
   dummy.position.lerpVectors(a,b,.5);dummy.scale.y=a.distanceTo(b);dummy.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());
  });
- const gold=new T.MeshBasicMaterial({color:0xffdf99,toneMapped:false});
+ const gold=clearOfLens(new T.MeshBasicMaterial({color:0xffdf99,toneMapped:false}));
  batch('lamp-beads',new T.SphereGeometry(.034,8,6),gold,bulbs,(p,i)=>{dummy.position.copy(p);dummy.scale.y=1.25+.2*Math.sin(i)});
  const star=new T.Shape();
  for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.049:.112;star[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}star.closePath();
@@ -40,8 +49,8 @@ export function dressPlaza(scene){
  const dots=[...bulbs,...stars.map(p=>p.clone().add(new T.Vector3(0,-.11,0)))];
  const geo=new T.BufferGeometry().setFromPoints(dots);
  const sparks=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  vertexShader:`void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(302./max(1.,-p.z),2.,69.);}`,
-  fragmentShader:`void main(){vec2 q=gl_PointCoord-.5;float a=exp(-dot(q,q)*24.);gl_FragColor=vec4(1.,.51,.14,a*.35);}`}));
+  vertexShader:`varying float vLens;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vLens=smoothstep(2.2,4.2,-p.z);gl_Position=projectionMatrix*p;gl_PointSize=clamp(302./max(1.,-p.z),2.,69.);}`,
+  fragmentShader:`varying float vLens;void main(){vec2 q=gl_PointCoord-.5;float a=exp(-dot(q,q)*24.);gl_FragColor=vec4(1.,.51,.14,a*.35*vLens);}`}));
  sparks.name='warm-festoon-glow';root.add(sparks);
  // A single soft contact pass at object footprints, independent of the real shadow map.
  const shadow=new T.ShaderMaterial({transparent:true,depthWrite:false,

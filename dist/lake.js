@@ -28,7 +28,10 @@ void main(){
  vec3 mirror=mirrored(vWorld,r,steps,grain);
  vec3 deep=vec3(.0035,.0105,.0165)+skyHorizon*.045+vec3(.012,.035,.04)*exp(-d*.5);
  vec3 color=mix(deep,mirror,fresnel);
- float glint=pow(max(dot(r,moonDirection),0.),260.);color+=vec3(.62,.72,.9)*glint*1.6*(1.-step(.5,skyHorizon.b));
+ // The moon breaks on capillary ripples too fine for the mirror: scattered chips of light around a small disc, never one white sheet.
+ vec2 q=p*7.+time*vec2(.5,-.35),chop=vec2(noise(q)-noise(q+vec2(.35,0.)),noise(q)-noise(q+vec2(0.,.35)))*.34/(1.+dist*.05);
+ vec3 rg=reflect(-v,normalize(vec3(-g.x+chop.x,1.,-g.y+chop.y)));float at=max(dot(rg,moonDirection),0.);
+ color+=vec3(.62,.72,.9)*(pow(at,2600.)*1.9+pow(at,300.)*.035)*(1.-step(.5,skyHorizon.b));
  color+=flash*fresnel*.35;
  // Thin plates of ice gather at the shore; their edges break up with noise.
  float crack=abs(noise(p*.42+4.)-.5)+abs(noise(p*1.1+9.)-.5)*.45;
