@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
-import {releaseServiceWorker,stampReleaseHTML} from '../scripts/production-assets.mjs';
+import {preloadModules,releaseServiceWorker,stampReleaseHTML} from '../scripts/production-assets.mjs';
 const source=fs.readFileSync('dist/sw.js','utf8'),files={'/index.html':'<head></head>','/app.js':'export const version=46;','/brand/logo.svg':'<svg/>','/lazy-example.js':'export const lazy=true;'};
 const worker=releaseServiceWorker(source,files),cacheName=worker.match(/const CACHE='([^']+)'/)[1],html=stampReleaseHTML(files['/index.html'],worker);
 async function install({staleJS=false,staleHTML=false,pages=[]}={}){
@@ -20,4 +20,10 @@ test('a verified update never replaces controllers beneath an open world and pre
 });
 test('unused older cohorts are collected without deleting unrelated caches',async()=>{
  const r=await install();await r.task;let active;r.events.activate({waitUntil:p=>active=p});await active;assert.deepEqual(r.deleted,['winterlight-old']);
+});
+test('every statically imported module is preloaded once with its exact address',()=>{
+ const site={'/app.js':'import{a}from"./a.js?v=2";import"./b.js";const later=()=>import("./lazy.js");','/a.js':'export*from"./deep/c.js";','/b.js':'import*as C from"./deep/c.js";','/deep/c.js':'export const c="import x from \'./no.js\'";'};
+ const out=preloadModules('<head></head><script type="module" src="app.js?v=1"></script>',name=>site[name]);
+ assert.deepEqual([...out.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['/a.js?v=2','/b.js','/deep/c.js']);
+ assert.throws(()=>preloadModules('<head></head><script type="module" src="gone.js"></script>',()=>undefined),/missing/);
 });

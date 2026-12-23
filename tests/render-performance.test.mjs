@@ -51,3 +51,9 @@ test('distance detail keeps the exact character and restores all fur in close-up
  pet.customize({accessory:'bunny-ears,eyes-heart',fur:'#e6c4de'});const camera=new T.PerspectiveCamera(50,1,.1,1000);camera.position.set(0,3,28);pet.setViewDetail(projectedCharacterHeight(camera,pet.group.position,900));assert.ok(fur.count<full/4);assert.ok(fur.count>1000);
  pet.pose({walking:true,phase:1.2});pet.setViewDetail(260);assert.equal(fur.count,full);assert.deepEqual(fur.instanceMatrix.array,matrix);assert.deepEqual(body.geometry.attributes.position.array,bodyPosition);assert.equal(pet.group.getObjectByName('plush-ear-headband').visible,true);
 });
+test('desktop gives up resolution before it gives up effects',()=>{
+ const budget=createRenderBudget({pixelRatio:2});let now=1;assert.equal(budget.settings.quality,'high');
+ while(!budget.sample(40,now))now+=40;
+ assert.equal(budget.settings.quality,'high');assert.equal(budget.settings.pixelRatio,1.25);
+ while(!budget.sample(40,now))now+=40;assert.equal(budget.settings.quality,'medium');
+});

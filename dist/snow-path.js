@@ -13,14 +13,16 @@ export function createSnowPaths({root,snow,heightAt=()=>.09,contains=()=>true,de
  };
  material.customProgramCacheKey=()=> 'compacted-snow-trail-v1';
  const walk=new T.Mesh(new T.BufferGeometry(),material);walk.name='compacted-snow-path';walk.userData.snowTrail=true;walk.receiveShadow=true;walk.renderOrder=1;root.add(walk);
- const key=(x,z)=>`${x}/${z}`;
+ const key=(x,z)=>`${x}/${z}`,known=new Map();
+ // Overlapping stamps ask about the same grid point up to dozens of times; the coastline test is the slow part.
+ const inside=(ix,iz)=>{const k=ix*65536+iz;let v=known.get(k);if(v===undefined)known.set(k,v=contains(ix*step,iz*step));return v;};
  function stamp(a,b,r){
   const feather=.65,reach=r+feather+.16,dx=b.x-a.x,dz=b.z-a.z,len2=dx*dx+dz*dz;
   for(let iz=Math.floor((Math.min(a.z,b.z)-reach)/step);iz<=Math.ceil((Math.max(a.z,b.z)+reach)/step);iz++)for(let ix=Math.floor((Math.min(a.x,b.x)-reach)/step);ix<=Math.ceil((Math.max(a.x,b.x)+reach)/step);ix++){
    const x=ix*step,z=iz*step,t=len2?Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/len2)):0;
    const distance=Math.hypot(x-a.x-dx*t,z-a.z-dz*t),edge=r+.09*Math.sin(x*1.7+z*.7)+.05*Math.sin(z*2.3-x*.4);
    const f=Math.max(0,Math.min(1,(edge+feather-distance)/feather));if(f<=0)continue;
-   if(!contains(x,z))continue;
+   if(!inside(ix,iz))continue;
    const alpha=f*f*(3-2*f),k=key(ix,iz),old=field.get(k);if(!old||alpha>old.alpha)field.set(k,{ix,iz,alpha});
   }
  }
@@ -28,8 +30,8 @@ export function createSnowPaths({root,snow,heightAt=()=>.09,contains=()=>true,de
  function* rebuildSteps(){
   const cells=new Set();for(const v of field.values())for(const [dx,dz]of [[0,0],[-1,0],[0,-1],[-1,-1]])cells.add(key(v.ix+dx,v.iz+dz));
   const pos=[],colors=[],alpha=[],uv=[],index=[],vertices=new Map();
-  function vertex(ix,iz){const k=key(ix,iz);if(vertices.has(k))return vertices.get(k);const id=vertices.size,x=ix*step,z=iz*step;vertices.set(k,id);pos.push(x,heightAt(x,z)+.012,z);alpha.push((field.get(k)?.alpha||0)*contains(x,z));const tone=.98+.02*Math.sin(x*.71+z*.43)*Math.sin(z*.93-x*.17);colors.push(tone,tone,tone);uv.push(x*.1,z*.1);return id;}
-  let count=0;for(const cell of cells){if(++count%128===0)yield;const [ix,iz]=cell.split('/').map(Number);if(![[0,0],[1,0],[0,1],[1,1]].every(([dx,dz])=>contains((ix+dx)*step,(iz+dz)*step)))continue;const a=vertex(ix,iz),b=vertex(ix+1,iz),c=vertex(ix,iz+1),d=vertex(ix+1,iz+1);index.push(a,c,b,b,c,d);}
+  function vertex(ix,iz){const k=key(ix,iz);if(vertices.has(k))return vertices.get(k);const id=vertices.size,x=ix*step,z=iz*step;vertices.set(k,id);pos.push(x,heightAt(x,z)+.012,z);alpha.push((field.get(k)?.alpha||0)*inside(ix,iz));const tone=.98+.02*Math.sin(x*.71+z*.43)*Math.sin(z*.93-x*.17);colors.push(tone,tone,tone);uv.push(x*.1,z*.1);return id;}
+  let count=0;for(const cell of cells){if(++count%128===0)yield;const [ix,iz]=cell.split('/').map(Number);if(![[0,0],[1,0],[0,1],[1,1]].every(([dx,dz])=>inside(ix+dx,iz+dz)))continue;const a=vertex(ix,iz),b=vertex(ix+1,iz),c=vertex(ix,iz+1),d=vertex(ix+1,iz+1);index.push(a,c,b,b,c,d);}
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.setAttribute('trailAlpha',new T.Float32BufferAttribute(alpha,1));geometry.setIndex(index);geometry.computeVertexNormals();geometry.computeBoundingSphere();walk.geometry.dispose();walk.geometry=geometry;
  }
  function pave(points,width=2.6){
