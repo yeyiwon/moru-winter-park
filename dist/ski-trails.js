@@ -117,7 +117,7 @@ export function createSkiTrails(scene){
         emission=Math.min(24,emission+rate*Math.min(1,speed/8)*dt*tune.powder*(budget/POWDER_LIMIT));
         for(;emission>=1;emission--){
           if(kind==='brake')throwSnow(state,{side:random()<.5?-1:1,out:1.2+2.6*pace,lift:1.1+1.7*pace,carry:.75,size:.32,life:.7,alpha:.6,spread:1.1,back:-.7});
-          else if(kind==='drift')throwSnow(state,{side:input.drift,out:2.4+5*pace,lift:1+1.5*pace,carry:.5,size:.34,life:.75,alpha:.5,spread:.8,back:.2});
+          else if(kind==='drift')throwSnow(state,{side:input.drift,out:2.4+5*pace,lift:1+1.5*pace,carry:.5,size:.42,life:.75,alpha:.4,spread:.8,back:.2});
           else if(kind==='carve')throwSnow(state,{side:outside,out:1.4+4*pace*Math.abs(lean),lift:.7+1.1*pace,carry:.3,size:.22,life:.6,alpha:.42});
           else throwSnow(state,{side:random()*2-1,out:1.1,lift:.3+.3*pace,carry:.2,size:.15,life:.45,alpha:.26,spread:.6});
         }

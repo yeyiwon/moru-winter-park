@@ -386,7 +386,7 @@ body:has(#star-tools:not([hidden])) #rotate-hint{top:calc(134px + env(safe-area-
 #ski-hint{position:fixed;z-index:22;left:50%;top:148px;transform:translateX(-50%);margin:0;max-width:88vw;color:#fff;font:600 15px/1.45 var(--ui-font);text-align:center;text-shadow:0 1px 8px #0a1a30d0;pointer-events:none}
 body:is(.studio-open,.quiz-open,.chat-typing) :is(#ski-hint,#ski-hud,#ski-again,#ski-result){visibility:hidden}
 @media(pointer:coarse){#ski-again kbd{display:none}}
-@media(max-height:500px){#ski-hud{left:calc(50% + 176px);bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%) scale(.86);transform-origin:50% 100%}#ski-hint{top:104px}#ski-again{top:calc(64px + env(safe-area-inset-top))}}
+@media(max-height:500px){#ski-hud{left:calc(50% + 176px);bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%) scale(.86);transform-origin:50% 100%}#ski-hint{top:126px}#ski-again{top:calc(64px + env(safe-area-inset-top))}}
 @media(max-width:600px) and (min-height:501px){#ski-hud{bottom:calc(208px + env(safe-area-inset-bottom))}}
 /* The star count and a passing notice no longer share one spot. */
 @media(max-height:500px){#meadow-stars{top:calc(20px + env(safe-area-inset-top))!important}}

@@ -15,7 +15,7 @@ export function createWinterFireworks(parent,{light=null}={}){
  vertexShader:`attribute vec3 velocity;attribute vec4 timing;attribute vec4 design;attribute vec3 launch;attribute float spark;attribute float arc;uniform float clock;uniform float reduced;uniform float pixelRatio;uniform float glow;varying vec3 tint;varying float alpha;
  void main(){float age=clock-timing.x-timing.y;float flight=timing.z;float kind=design.x;vec3 p=position;alpha=0.;tint=color;float size=1.;
  if(arc!=0.&&age>=0.&&age<flight){if(spark<30.){float lag=spark*.018+timing.y*.5;float u=clamp((clock-timing.x-lag)/flight,0.,1.);p=mix(launch,position,u);p.y+=arc>0.?4.*arc*u*(1.-u):(position.y-launch.y)*u*(1.-u);
- alpha=smoothstep(0.,.025,u)*exp(-lag*4.)*.3;size=mix(1.35,.5,clamp(lag/.65,0.,1.));tint=mix(color,vec3(1.,.82,.5),.45)*mix(1.,.55,clamp(lag*2.,0.,1.));}}
+ alpha=smoothstep(0.,.025,u)*exp(-lag*4.)*.5;size=mix(1.35,.5,clamp(lag/.65,0.,1.));tint=mix(color,vec3(1.,.82,.5),.45)*mix(1.,.55,clamp(lag*2.,0.,1.));}}
  else if(kind>9.5&&kind<10.5&&age>=0.&&age<flight){if(spark<18.){float lag=spark*.022;float u=clamp((age-lag)/flight,0.,1.);p=mix(launch,position,vec3(u,2.*u-u*u,u));alpha=smoothstep(0.,.02,u)*exp(-lag*6.);tint=mix(color,vec3(1.,.9,.7),.4);size=mix(1.4,.5,spark/18.);}}
  else if(age>=0.&&age<flight&&spark<1.5){float u=age/flight;p=mix(launch,position,vec3(u,2.*u-u*u,u));p.x+=sin(u*3.141593)*design.w*8.;p.z+=sin(u*3.141593)*3.;alpha=.85*exp(-timing.y*2.4);tint=mix(color,vec3(1.,.84,.55),.5);size=kind>5.5&&kind<6.5?1.7:1.2;}
  else if(age>=flight+timing.w&&age<flight+design.z){
@@ -29,12 +29,12 @@ export function createWinterFireworks(parent,{light=null}={}){
  float breakAt=.8,t1=min(t,breakAt),t2=max(0.,t-breakAt);if(kind>10.5&&kind<11.5){float m=floor(spark/7.),a2=6.2831853*fract(m*.569840291),y2=1.-2.*fract(m*.7548776662+.5);float r2=sqrt(max(0.,1.-y2*y2));p=position+velocity*((1.-exp(-t1*.9))/.9)+vec3(cos(a2)*r2,y2,sin(a2)*r2)*14.*design.y*((1.-exp(-t2*1.5))/1.5);p.y-=.5*t1*t1+1.3*t2*t2;}
  float fade=1.-smoothstep(design.z*.42,design.z,t);float twinkle=.72+.28*pow(.5+.5*sin(t*17.+spark*7.1-timing.y*12.),3.);if(kind>3.5&&kind<4.5)twinkle=.4+.6*pow(.5+.5*sin(t*19.+spark*11.7),4.);
  // Willow strands burn long and glitter along their whole length.
- if(kind>1.5&&kind<2.5){fade=1.-smoothstep(design.z*.8,design.z,t);twinkle=.42+.58*pow(.5+.5*sin(t*21.+spark*7.1+timing.y*46.),3.);}alpha=smoothstep(0.,.04,t)*fade*twinkle*exp(-timing.y*15./trail);size=mix(1.35,.5,clamp(timing.y/.13,0.,1.))*mix(1.12,.72,clamp(t/design.z,0.,1.));float lifeU=clamp(t/design.z,0.,1.);vec3 base=color;
+ if(kind>1.5&&kind<2.5){fade=1.-smoothstep(design.z*.8,design.z,t);twinkle=.42+.58*pow(.5+.5*sin(t*21.+spark*7.1+timing.y*46.),3.);}alpha=smoothstep(0.,.04,t)*fade*twinkle*exp(-timing.y*15./trail);size=mix(1.75,.6,clamp(timing.y/.13,0.,1.))*mix(1.1,.75,clamp(t/design.z,0.,1.));float lifeU=clamp(t/design.z,0.,1.);vec3 base=color;
  // About half of the peony, ring and double shells change colour together in mid-air.
  if(((kind>.5&&kind<1.5)||(kind>2.5&&kind<3.5)||(kind>7.5&&kind<8.5))&&shellRand>.5)base=mix(color,color.brg*1.08+.04,smoothstep(.36,.5,lifeU));
  tint=mix(base,vec3(1.,.82,.46),smoothstep(1.,design.z,t)*(kind>1.5&&kind<2.5?.65:kind<.5?.42:.06));tint=mix(tint,vec3(1.,.96,.86),exp(-t*6.)*.5);
  // Cooling: white-hot at the break, the salt colour at full burn, then a dim red ember.
- tint=mix(tint,vec3(.95,.3,.08),smoothstep(.62,1.,lifeU)*(kind>1.5&&kind<2.5?.35:.6))*mix(1.15,.5,smoothstep(.1,1.,lifeU));if(kind>10.5&&kind<11.5&&t>breakAt)tint=mix(tint,vec3(1.,.96,.86),exp(-t2*7.)*.85);
+ tint=mix(tint,vec3(.95,.3,.08),smoothstep(.62,1.,lifeU)*(kind>1.5&&kind<2.5?.35:.6))*mix(1.2,.6,smoothstep(.1,1.,lifeU));if(kind>10.5&&kind<11.5&&t>breakAt)tint=mix(tint,vec3(1.,.96,.86),exp(-t2*7.)*.85);
  // Chrysanthemum and glitter shells end in a crackle. Never strobes when flashes are reduced.
  if((kind<.5||(kind>3.5&&kind<4.5))&&reduced<.5){float late=smoothstep(.5,.62,lifeU),pop=step(.42,fract(sin(spark*91.7+floor(clock*22.)*7.31)*43758.5453));alpha*=mix(1.,.25+pop*1.5,late);tint=mix(tint,vec3(1.,.95,.8),pop*.22*late);}
  // The break itself: one wide soft flash at the shell centre.
@@ -45,7 +45,7 @@ export function createWinterFireworks(parent,{light=null}={}){
  // partial letter death: a quick burst opens the whole phrase, then scatters it.
  if(kind>9.5&&kind<10.5&&age>=flight){float t=clock-timing.x-flight;float opening=1.-pow(1.-clamp(t/.55,0.,1.),3.);p=position+velocity*opening;float spread=max(0.,t-.65);float fall=max(0.,t-.45);float angle=spark*2.399963;p+=vec3(cos(angle)*(5.+mod(spark,7.)),sin(angle)*1.8,sin(spark*1.7)*3.)*spread;p.y-=4.8*fall*fall;alpha=smoothstep(0.,.08,t)*(1.-smoothstep(.9,design.z,t));tint=color;size=2.;}
  alpha*=mix(1.,.38,reduced);vec4 eye=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*eye;gl_PointSize=clamp(420.*pixelRatio*design.y/max(1.,-eye.z),1.4,5.8*pixelRatio)*size*glow;if(alpha<.001)gl_Position=vec4(2.,2.,2.,1.);}`,
- fragmentShader:`uniform float glow;varying vec3 tint;varying float alpha;void main(){float r=length(gl_PointCoord-.5)*2.,q=r*glow;float core=exp(-q*q*11.),a=(core+exp(-q*q*3.)*.32+exp(-r*r*4.2)*.16*(glow-1.))*(1.-smoothstep(.72,1.,r))*alpha;if(a<.006)discard;gl_FragColor=vec4(mix(tint,vec3(1.,.97,.9),core*.3*step(1.01,glow))*1.7,a);
+ fragmentShader:`uniform float glow;varying vec3 tint;varying float alpha;void main(){float r=length(gl_PointCoord-.5)*2.,q=r*glow;float core=exp(-q*q*11.),a=(core+exp(-q*q*3.)*.32+exp(-r*r*4.2)*.16*(glow-1.))*(1.-smoothstep(.72,1.,r))*alpha;if(a<.006)discard;gl_FragColor=vec4(mix(tint,vec3(1.,.97,.9),core*.3*step(1.01,glow))*2.1,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});

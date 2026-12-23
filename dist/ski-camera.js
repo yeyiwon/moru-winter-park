@@ -11,7 +11,7 @@ export function createSkiCamera(baseFov){
    wasAir=on?ride.air:0;wasCrash=on?ride.crash:0;
    dipSpeed+=(-dip*95-dipSpeed*13)*dt;dip+=dipSpeed*dt;shake=Math.max(0,shake-dt*1.6);
    s.fov=ease(s.fov,baseFov+(still||!on?0:tune.camFov*(20*pace**1.35+(boosting?9:0))),boosting?7:3.2);
-   s.distance=ease(s.distance,on?(.62+.02*pace+(boosting?.07:0))*tune.camDistance:1,2.6);
+   s.distance=ease(s.distance,on?(.62-.13*pace+(boosting?.07:0))*tune.camDistance:1,2.6);
    s.pitch=ease(s.pitch,on?-.05-.03*pace+(ride.air>2?.06:0):0,2.6);
    s.yaw=on?ride.slip*.28:0;
    const rumble=still||!on?0:tune.camShake*(shake*.16+(boosting?.022:0)+(ride.recovery>0?.05:0)+(ride.air?0:.012*pace*pace));

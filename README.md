@@ -1,3 +1,5 @@
+> 스키 조작: 돌면서 Shift(터치는 정지 버튼) 드리프트, 놓으면 부스트, Space 점프, T 처음부터. 조정판은 `?tune=ski`. [변경과 측정](docs/quality-gameplay-upgrade.md) (개발 브랜치, 미배포)
+
 > v63 화면 품질: 불꽃놀이를 5막 공연으로 재구성(황금 버드나무 막, 크로셋, 눈 결정, 다층 피날레), 료칸 족욕탕 수면과 접지 음영, 달빛 받은 먼 설산. 실제 GPU FPS는 배포 기록 참고. [변경·측정·한계](docs/visual-revision-ryokan.md)
 
 > v62 화면 품질: 료칸에 접지 그림자·갓돌 족욕장·깊이 있는 창밖 설경, 섬과 스키장 눈에 바람결과 결정 반짝임, 불꽃 입자에 빛 번짐. 실제 GPU FPS는 UNKNOWN. [변경·측정·한계](docs/visual-revision-ryokan.md)
