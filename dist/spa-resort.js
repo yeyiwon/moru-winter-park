@@ -6,6 +6,7 @@ import {createOnsenResponse} from './onsen-response.js';
 import {ryokanGardenTrees,ryokanCanopyPosts} from './ryokan-exterior-layout.js';
 import {createOnsenWater} from './onsen-water.js';
 import {ryokanFinish} from './ryokan-finish.js';
+import {applyCliffSurface} from './snow-surface.js';
 import {plantSpruces} from './conifer.js';
 import {createSnowPaths} from './snow-path.js';
 import {createRetreatAtmosphere} from './retreat-atmosphere.js';
@@ -32,10 +33,11 @@ export function buildSpaResort(api){
  function box(w,h,d,mat,x,y,z,parent=root){const m=mesh(cube,mat,x,y,z,parent);m.scale.set(w,h,d);return m;}
  function oval(mat,x,y,z,sx,sy,sz,parent=root){const m=mesh(sphere,mat,x,y,z,parent);m.scale.set(sx,sy,sz);return m;}
  // Weathered, asymmetric basalt replaces the evenly rounded bead-like edging.
- const basalt=new T.IcosahedronGeometry(1,2),bp=basalt.attributes.position;
- for(let i=0;i<bp.count;i++){const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i),f=1+.07*Math.sin(x*7+y*5-z*3)+.04*Math.sin(z*11-y*7);bp.setXYZ(i,x*f,y*f,z*f);}
+ const basalt=new T.SphereGeometry(1,22,15),bp=basalt.attributes.position;
+ for(let i=0;i<bp.count;i++){const x=bp.getX(i),y=bp.getY(i),z=bp.getZ(i),f=(1+.07*Math.sin(x*7+y*5-z*3)+.04*Math.sin(z*11-y*7))*(1-.13*Math.max(0,Math.sin(x*2.3+1)*Math.cos(z*2.9-.6)))*Math.min(1,.92/Math.max(.01,Math.abs(x*.62+z*.55+y*.56)));bp.setXYZ(i,x*f,y*f,z*f);}
  basalt.computeVertexNormals();
- function boulder(mat,x,y,z,sx,sy,sz){const b=mesh(basalt,mat,x,y,z);b.scale.set(sx,sy,sz);return b;}
+ const boulderRock=applyCliffSurface(M('#ffffff',.9,0),{shore:false,scale:2.6,settle:.3});
+ function boulder(_,x,y,z,sx,sy,sz){const b=mesh(basalt,boulderRock,x,y,z);b.scale.set(sx,sy,sz);return b;}
  function rod(a,b,r,mat,parent=root){const v=new T.Vector3(...a),end=new T.Vector3(...b),d=end.clone().sub(v),m=mesh(new T.CylinderGeometry(r,r,d.length(),6),mat,0,0,0,parent);m.position.copy(v.add(end).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m;}
  function curve(points,r,mat){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),Math.max(24,Math.min(96,points.length)),r,6,false),mat);}
  function target(action,x,y,z,w,h,d){const m=mesh(new T.BoxGeometry(w,h,d),hitMaterial,x,y,z);m.userData={winter:true,action};interactive.push(m);moving.add(m);}

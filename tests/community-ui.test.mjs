@@ -10,7 +10,8 @@ test('report form remains usable independently of an empty decoration list',asyn
  t.after(()=>dom.window.close());const w=dom.window,context=dom.getInternalVMContext(),modules=new Map();
  w.matchMedia=()=>({matches:true});let fail=false;
  w.fetch=async()=>({ok:!fail,json:async()=>fail?{error:'재시도'}:{ok:true,notice:'',disabled:[]}});
- async function mod(file){if(modules.has(file))return modules.get(file);const m=new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file});modules.set(file,m);await m.link(s=>mod(path.resolve(path.dirname(file),s)));return m;}
+ function source(file){if(!modules.has(file))modules.set(file,new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file}));return modules.get(file);}
+ async function mod(file){const m=source(file);if(m.status==='unlinked')await m.link((s,ref)=>source(path.resolve(path.dirname(ref.identifier),s)));return m;}
  await(await mod(path.join(root,'community-ui.js'))).evaluate();
  for(const selector of ['#report-panel form']){
   const form=w.document.querySelector(selector),button=form.querySelector('button');
@@ -34,7 +35,8 @@ test('admin loads retained tools without notices or events and keeps fireworks s
   const failed=(url==='/api/admin'&&failAdmin)||(url==='/api/fireworks'&&options.method==='POST'&&failShow);
   return {ok:!failed,json:async()=>failed?{error:'연결을 확인해 주세요.'}:url==='/api/operations'?{settings:{disabled:[]},counts:[],errors:[]}:url==='/api/admin'?data:url==='/api/fireworks'?{show:null,serverTime:Date.now()}:[]};
  };
- async function mod(file){if(modules.has(file))return modules.get(file);const m=new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file});modules.set(file,m);await m.link(s=>mod(path.resolve(path.dirname(file),s)));return m;}
+ function source(file){if(!modules.has(file))modules.set(file,new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file}));return modules.get(file);}
+ async function mod(file){const m=source(file);if(m.status==='unlinked')await m.link((s,ref)=>source(path.resolve(path.dirname(ref.identifier),s)));return m;}
  await(await mod(path.join(root,'community-ui.js'))).evaluate();
  w.dispatchEvent(new w.CustomEvent('lab:access',{detail:{admin:true}}));
  w.labAdmin=true;w.document.querySelector('#studio').open=true;w.document.querySelector('#pane-social').hidden=false;w.dispatchEvent(new w.CustomEvent('lab:access',{detail:{admin:true}}));w.dispatchEvent(new w.CustomEvent('lab:settings-tab',{detail:'social'}));await new Promise(resolve=>setTimeout(resolve,15));
@@ -59,7 +61,8 @@ test('a replacement panel owns input, closes chat without losing its draft and r
  t.after(()=>dom.window.close());const w=dom.window,context=dom.getInternalVMContext(),modules=new Map();w.matchMedia=()=>({matches:true});
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.show=function(){this.open=true;};
  w.HTMLDialogElement.prototype.close=function(){if(!this.open)return;this.open=false;w.queueMicrotask(()=>this.dispatchEvent(new w.Event('close')));};
- async function mod(file){if(modules.has(file))return modules.get(file);const m=new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file});modules.set(file,m);await m.link(s=>mod(path.resolve(path.dirname(file),s)));return m;}
+ function source(file){if(!modules.has(file))modules.set(file,new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file}));return modules.get(file);}
+ async function mod(file){const m=source(file);if(m.status==='unlinked')await m.link((s,ref)=>source(path.resolve(path.dirname(ref.identifier),s)));return m;}
  const module=await mod(path.resolve('dist/panels.js'));await module.evaluate();
  const {makePanel}=module.namespace,first=makePanel('first-panel','첫 패널',''),next=makePanel('next-panel','다음 패널',''),quiz=makePanel('quiz-journal','내 지식집','');
  const input=w.document.querySelector('#chat-input');input.focus();w.document.body.classList.add('chat-typing');w.document.body.dataset.controls='ride';
@@ -75,7 +78,8 @@ test('customization boots without the removed front button and reflects confirme
  const dom=new JSDOM(fs.readFileSync(path.resolve('dist/index.html'),'utf8'),{url:'https://winter.test',runScripts:'outside-only'});
  t.after(()=>dom.window.close());const w=dom.window,context=dom.getInternalVMContext(),modules=new Map();
  const appearance={fur:'#f4eee5',furTop:null,accessory:'none',fluff:100,roundness:50};w.labAppearance=appearance;
- async function mod(file){if(modules.has(file))return modules.get(file);const m=new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file});modules.set(file,m);await m.link(s=>mod(path.resolve(path.dirname(file),s)));return m;}
+ function source(file){if(!modules.has(file))modules.set(file,new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file}));return modules.get(file);}
+ async function mod(file){const m=source(file);if(m.status==='unlinked')await m.link((s,ref)=>source(path.resolve(path.dirname(ref.identifier),s)));return m;}
  const module=await mod(path.resolve('dist/customization-ui.js'));await module.evaluate();const ui=module.namespace.createCustomizationUI(appearance,()=>{});ui.open();
  const root=w.document.querySelector('#pane-fluff'),profile=root.querySelector('.wardrobe-profile'),name=root.querySelector('#preview-name'),form=root.querySelector('#profile-form'),input=root.querySelector('#profile-name'),edit=root.querySelector('#profile-edit');
  assert.equal(root.querySelector('#preview-front'),null);assert.equal(root.querySelector('.wardrobe-actions').parentElement,root);assert.equal(profile.parentElement,root.querySelector('.fluff-stage'));
@@ -83,7 +87,7 @@ test('customization boots without the removed front button and reflects confirme
  assert.equal(profile.tagName,'DIV');assert.equal(form.hidden,true);edit.click();assert.equal(form.hidden,false);assert.equal(edit.hidden,true);assert.equal(w.document.activeElement,input);
  form.dataset.state='saved';await new Promise(resolve=>setTimeout(resolve,0));assert.equal(form.hidden,true);assert.equal(edit.hidden,false);assert.notEqual(w.document.activeElement,input);
  edit.click();input.value='작성 중인 이름';w.document.querySelector('#self-name').textContent='겨울 친구';await new Promise(resolve=>setTimeout(resolve,0));assert.equal(form.hidden,false,'a later name refresh must not collapse a reopened editor');assert.equal(input.value,'작성 중인 이름');
- root.querySelector('[data-category="head"]').click();root.querySelector('[data-accessory="cat-ears"]').click();assert.match(w.labDraftAppearance.accessory,/cat-ears/);root.querySelector('#wardrobe-cancel').click();assert.equal(w.labDraftAppearance.accessory,'none');ui.close();
+ root.querySelector('[data-category="ears"]').click();root.querySelector('[data-accessory="cat-ears"]').click();assert.match(w.labDraftAppearance.accessory,/cat-ears/);root.querySelector('#wardrobe-cancel').click();assert.equal(w.labDraftAppearance.accessory,'none');ui.close();
 });
 
 test('reopening during close animation keeps the current modal, focus and input ownership',async t=>{
@@ -92,7 +96,8 @@ test('reopening during close animation keeps the current modal, focus and input 
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.show=function(){this.open=true;};
  w.HTMLDialogElement.prototype.close=function(){if(!this.open)return;this.open=false;w.queueMicrotask(()=>this.dispatchEvent(new w.Event('close')));};
  w.HTMLDialogElement.prototype.animate=function(){let finish,reject;const animation={cancelled:false,finished:new w.Promise((resolve,fail)=>{finish=resolve;reject=fail;}),finish(){finish();},cancel(){this.cancelled=true;reject(new Error('cancelled'));}};animations.push(animation);return animation;};
- async function mod(file){if(modules.has(file))return modules.get(file);const m=new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file});modules.set(file,m);await m.link(s=>mod(path.resolve(path.dirname(file),s)));return m;}
+ function source(file){if(!modules.has(file))modules.set(file,new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file}));return modules.get(file);}
+ async function mod(file){const m=source(file);if(m.status==='unlinked')await m.link((s,ref)=>source(path.resolve(path.dirname(ref.identifier),s)));return m;}
  const module=await mod(path.resolve('dist/panels.js'));await module.evaluate();const first=module.namespace.makePanel('first','첫 패널','<input aria-label="편집">'),second=module.namespace.makePanel('second','다음 패널','<button>유지할 동작</button>');
  let closes=0;first.dialog.addEventListener('close',()=>closes++);
  first.open();first.dialog.querySelector('input').focus();first.close();assert.equal(animations.length,1);first.open();
@@ -122,7 +127,8 @@ test('admin fireworks honor corrected server-time cooldown boundaries and clear 
   const failed=action==='start'&&failStart||action==='stop'&&failStop;
   return{ok:!failed,json:async()=>({show,serverTime:base+elapsed,...(failed?{error:'공연 상태를 다시 확인해 주세요.'}:{})})};
  };
- async function mod(file){if(modules.has(file))return modules.get(file);const m=new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file});modules.set(file,m);await m.link(s=>mod(path.resolve(path.dirname(file),s)));return m;}
+ function source(file){if(!modules.has(file))modules.set(file,new vm.SourceTextModule(fs.readFileSync(file,'utf8'),{context,identifier:file}));return modules.get(file);}
+ async function mod(file){const m=source(file);if(m.status==='unlinked')await m.link((s,ref)=>source(path.resolve(path.dirname(ref.identifier),s)));return m;}
  await(await mod(path.resolve('dist/community-ui.js'))).evaluate();
  const flush=()=>new Promise(resolve=>setImmediate(resolve));
  const tick=value=>{elapsed=value;for(const [id,timer]of [...timers])if(timer.due<=elapsed){timers.delete(id);timer.callback();}};

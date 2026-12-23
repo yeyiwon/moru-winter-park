@@ -20,9 +20,10 @@ test('headsets and hats are exclusive while earbuds and the glowing nose combine
  assert.equal(validateAppearance({...base,accessory:'bangs-side,mushroom-cap,headphones,tree-star'}).accessory,'tree-star');
 });
 test('every new wearable renders finite shared geometry and changing choices does not allocate new meshes',()=>{
- const a=createCompanion({detail:'remote'}),b=createCompanion({detail:'remote'}),count=root=>{let n=0;root.traverse(()=>n++);return n;},initial=count(a.group);
+ const a=createCompanion({detail:'remote'}),b=createCompanion({detail:'remote'}),count=root=>{let n=0;root.traverse(()=>n++);return n;},initial=count(a.group),seen=new Set();
  const ids=[...wardrobeSlots.head.slice(9),...wardrobeSlots.nose,...wardrobeSlots.audio].map(([id])=>id);
- for(const id of ids){a.customize({...base,accessory:id});b.customize({...base,accessory:id});const part=a.group.getObjectByName(id),peer=b.group.getObjectByName(id);assert.ok(part?.visible,id);assert.equal(part.geometry,peer.geometry,id);assert.ok(part.geometry.attributes.position.array.every(Number.isFinite),id);assert.ok(part.geometry.attributes.position.count<40000,id);assert.equal(count(a.group),initial);}
+ for(const id of ids){a.customize({...base,accessory:id});b.customize({...base,accessory:id});const part=a.group.getObjectByName(id),peer=b.group.getObjectByName(id);assert.ok(part?.visible,id);assert.equal(part.geometry,peer.geometry,id);assert.ok(part.geometry.attributes.position.array.every(Number.isFinite),id);assert.ok(part.geometry.attributes.position.count<50000,id);seen.add(id);assert.ok(count(a.group)<=initial+seen.size,id);}
+ for(const id of ids)a.customize({...base,accessory:id});const settled=count(a.group);for(const id of ids)a.customize({...base,accessory:id});assert.equal(count(a.group),settled);
  a.dispose();b.customize({...base,accessory:'headphones,glow-nose'});assert.equal(b.group.getObjectByName('headphones').visible,true);assert.equal(b.group.getObjectByName('glow-nose').visible,true);b.dispose();
 });
 

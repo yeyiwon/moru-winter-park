@@ -20,7 +20,7 @@ function sprigTexture(){
 }
 let map;const texture=()=>map===undefined?(map=sprigTexture()):map;
 /** Boughs in real units: `radius(t)` is the canopy reach at whorl t, `size` the length of one sprig. */
-export function spruceGeometry({height=32,base=3,rise=height*.79,radius=t=>height*.286*(1-t*.94),whorls=30,perWhorl=15,size=1.25,trunk=[.42,.05],seed=591,droop=1,core=true,boughs=true}={}){
+export function spruceGeometry({height=32,base=3,rise=height*.79,radius=t=>height*.286*(1-t*.94),whorls=30,perWhorl=15,size=1.25,trunk=[.42,.05],seed=591,droop=1,core=true,boughs=true,sparse=false}={}){
  let s=seed;const rand=()=>{s=s*16807%2147483647;return(s-1)/2147483646;};
  const position=[],normal=[],uv=[],bough=[],index=[],V=T.Vector3,up=new V(0,1,0),n=new V();
  const vertex=(p,nx,ny,nz,u,v,reach,shade,phase)=>{position.push(p.x,p.y,p.z);normal.push(nx,ny,nz);uv.push(u,v);bough.push(reach,shade,phase);return position.length/3-1;};
@@ -40,6 +40,7 @@ export function spruceGeometry({height=32,base=3,rise=height*.79,radius=t=>heigh
    const at=u=>new V(ca*R0*u,y+R0*(pitch*u+curl*u*u*u),sa*R0*u),along=u=>new V(ca,pitch+curl*3*u*u,sa).normalize();
    if(boughs)limb(at(0),at(.7),Math.max(.012*height/32,R0*.012),R0*.004,3,.3,phase);
    // Leading boughs are shorter than a full sprig: shrink it, or it starts behind the trunk.
+   if(sparse){sprig(at(.06),along(.35),R0*1.02,1,.86,phase,(rand()-.5)*.5);continue;}
    const steps=Math.max(2,Math.round(R0*.86/(size*.36))),tuft=Math.min(size,R0*1.1+size*.3);
    for(let i=0;i<=steps;i++){
     const u=.12+.88*i/steps,p=at(Math.max(0,Math.min(1,u)-tuft*.55/R0*(i===steps?1:.3))),d=along(u),shade=.28+.72*u;
@@ -52,7 +53,7 @@ export function spruceGeometry({height=32,base=3,rise=height*.79,radius=t=>heigh
  }
  // Leader.
  const top=new V(0,base+rise,0),tip=height*.985-top.y;for(let i=0;i<9;i++){const a=i*2.399,u=i/9;sprig(new V(0,top.y+tip*u*.8,0),new V(Math.cos(a)*(.8-u*.5),.75,Math.sin(a)*(.8-u*.5)).normalize(),Math.min(size,tip*.55)*(1-u*.35),.25,.9,a,0);}
- if(core){const c=new T.ConeGeometry(radius(0)*.2,rise*.95,9,1,true),p=c.attributes.position,m=c.attributes.normal,first=position.length/3;for(let i=0;i<p.count;i++)vertex(new V(p.getX(i),p.getY(i)+base+rise*.49,p.getZ(i)),m.getX(i),m.getY(i),m.getZ(i),BARK+.012,.5,0,.4,0);for(const i of c.index.array)index.push(first+i);c.dispose();}
+ if(core){const c=new T.ConeGeometry(radius(0)*(sparse?.5:.2),rise*.95,sparse?6:9,1,true),p=c.attributes.position,m=c.attributes.normal,first=position.length/3;for(let i=0;i<p.count;i++)vertex(new V(p.getX(i),p.getY(i)+base+rise*.49,p.getZ(i)),m.getX(i),m.getY(i),m.getZ(i),BARK+.012,.5,0,.4,0);for(const i of c.index.array)index.push(first+i);c.dispose();}
  // Outer sprigs draw first, so the depth test rejects most of the shaded needles behind them.
  const order=Array.from({length:index.length/3},(_,i)=>i).sort((a,b)=>bough[index[b*3]*3]-bough[index[a*3]*3]||a-b),sorted=order.flatMap(i=>[index[i*3],index[i*3+1],index[i*3+2]]);
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('bough',new T.Float32BufferAttribute(bough,3));g.setIndex(sorted);return g;
@@ -82,15 +83,16 @@ if(needles>.5&&diffuseColor.a<.42&&(spine<.4||!gl_FrontFacing))discard;
 float gap=diffuseColor.a-.5;
 // Fine snow edges only where a pixel can show them; far crowns keep the broad drift.
 float lump=treeNoise(vTreeWorld*${(2.6/scale).toFixed(3)})*.52+.24;if(mip<3.5)lump+=treeNoise(vTreeWorld*${(9/scale).toFixed(3)})*.28-.14;if(mip<1.8)lump+=treeNoise(vTreeWorld*${(31/scale).toFixed(3)})*.2-.1;
+float clump=mip<2.6?treeNoise(vTreeWorld*${(5.2/scale).toFixed(3)}+4.)-.5:0.;lump+=clump*.42;
 treeSnow=needles*${snow.toFixed(2)}*smoothstep(.47,.57,lump*.8+spine*.36+vBough.y*.1-.17)*smoothstep(-.1,.25,(gl_FrontFacing?1.:-1.));
-diffuseColor.a=max(diffuseColor.a,treeSnow*smoothstep(.5,.75,spine+lump*.75-.42+gap*.34)*step(.02,vMapUv.y)*step(vMapUv.y,.93));
+diffuseColor.a=max(diffuseColor.a,treeSnow*smoothstep(.54,.76,spine+lump*.62-.42+gap*.5)*step(.02,vMapUv.y)*step(vMapUv.y,.93));
 // Foliage opens in front of the lens instead of fading as one block.
 {float d=distance(cameraPosition,vTreeWorld);diffuseColor.a*=step(treeHash(vec3(gl_FragCoord.xy,1.)),smoothstep(.6,2.4,d));}
 diffuseColor.rgb*=.8+.5*treeNoise(vTreeWorld*${(1.1/scale).toFixed(3)}+vBough.z);
 // Light fades towards the trunk where outer boughs cover the inner ones.
-diffuseColor.rgb*=mix(.30,1.12,vBough.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.86,.93)*mix(.55,1.,vBough.y),treeSnow);}
+diffuseColor.rgb*=mix(.30,1.12,vBough.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.86,.95)*mix(.5,1.,vBough.y)*(.74+.3*spine+clump*.5),treeSnow);}
 #endif`)
-  .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,treeSnow*.45));')
+  .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,treeSnow*.45));{float roll=(vMapUv.x/.940-.5)*treeSnow;normal=normalize(normal+normalize(dFdx(vViewPosition)*dFdx(vMapUv.x)+dFdy(vViewPosition)*dFdy(vMapUv.x)+1e-6)*-roll*1.1);};')
   .replace('#include <opaque_fragment>',`${garland?`{float turn=(vTree.y-${garland.base.toFixed(3)})/${garland.rise.toFixed(3)}*${garland.turns.toFixed(3)},a=(atan(vTree.z,vTree.x)-${garland.phase.toFixed(3)})/6.2831853,ring=floor(turn-a+.5)+a,t=clamp(ring/${garland.turns.toFixed(3)},0.,1.);
 float bulb=t*${(garland.count-1).toFixed(1)},near=(bulb-floor(bulb+.5))/${((garland.count-1)/garland.turns).toFixed(3)}*6.2831853,r=mix(${garland.radius[0].toFixed(3)},${garland.radius[1].toFixed(3)},t);
 vec3 gap=vec3((turn-ring)*${(garland.rise/garland.turns).toFixed(3)},near*r,length(vTree.xz)-r);float d2=dot(gap,gap);
@@ -98,16 +100,30 @@ outgoingLight+=diffuseColor.rgb*vec3(1.,.60,.26)*treeGlow*(.34/(d2+.035)*exp(-d2
 // Snow scatters a little of the lamps and sky through itself.
 outgoingLight+=diffuseColor.rgb*vec3(.02,.028,.042)*treeSnow;
 #include <opaque_fragment>`);};
- m.customProgramCacheKey=()=>'spruce-3-'+[snow,sway,scale,JSON.stringify(garland)].join('/');
+ m.customProgramCacheKey=()=>'spruce-4-'+[snow,sway,scale,JSON.stringify(garland)].join('/');
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:m.alphaTest,side:T.DoubleSide});depth.onBeforeCompile=patch;depth.customProgramCacheKey=()=>'spruce-depth-'+[sway,scale].join('/');m.userData.depth=depth;
  return m;
 }
 // Three silhouettes at unit height, shared by gardens, promenades and the ski village.
-const crowns=[],tiers=[{whorls:15,perWhorl:9,size:.115},{whorls:12,perWhorl:6,size:.205},{whorls:6,perWhorl:5,size:.32,boughs:false}];
-export function smallSpruces(detail=1){const key=detail>.5?0:detail>.1?1:2;return crowns[key]||=[591,1871,4409].map((seed,i)=>spruceGeometry({height:1,base:[.1,.14,.08][i],rise:[.83,.79,.85][i],radius:t=>[.235,.2,.265][i]*(1-t*.93),...tiers[key],trunk:[.017,.005],seed,core:true}));}
+const crowns=[],tiers=[{whorls:15,perWhorl:9,size:.115},{whorls:12,perWhorl:6,size:.205},{whorls:6,perWhorl:5,size:.32,boughs:false},{whorls:9,perWhorl:8,size:.3,boughs:false,sparse:true}];
+export function smallSpruces(detail=1){const key=detail>.5?0:detail>.1?1:detail>=0?2:3;return crowns[key]||=[591,1871,4409].map((seed,i)=>spruceGeometry({height:1,base:[.1,.14,.08][i],rise:[.83,.79,.85][i],radius:t=>[.235,.2,.265][i]*(1-t*.93),...tiers[key],trunk:[.017,.005],seed,core:true}));}
 let shared;export function smallSpruceMaterial(){return shared||=spruceMaterial({snow:1.05,sway:1.1,scale:.16});}
 /** Collects {x,y,z,h,turn} and returns instanced trees; `lights` are optional. */
 export function plantSpruces(parent,trees,{detail=1,name='spruce-grove',cast=true}={}){
  const kinds=smallSpruces(detail),material=smallSpruceMaterial(),o=new T.Object3D(),meshes=[];
  kinds.forEach((geometry,k)=>{const list=trees.filter((p,i)=>(p.kind??i%3)===k);if(!list.length)return;const mesh=new T.InstancedMesh(geometry,material,list.length);list.forEach((p,i)=>{o.position.set(p.x,p.y||0,p.z);o.rotation.set(0,p.turn??(p.x*1.7+p.z*2.3),0);const w=p.w||1;o.scale.set(p.h*w,p.h,p.h*w);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});mesh.name=name;mesh.castShadow=cast;mesh.receiveShadow=true;mesh.customDepthMaterial=material.userData.depth;mesh.userData.cameraIgnore=true;mesh.computeBoundingSphere();parent.add(mesh);meshes.push(mesh);});return meshes;
+}
+/** A forest that spends its needles by distance: `sort(x,z)` re-deals every tree between three crowns. */
+export function forestSpruces(parent,matrices,{name,near=70,far=190,cast=true}={}){
+ const material=smallSpruceMaterial(),point=new T.Vector3(),tiers=[.3,0,-1].map((detail,level)=>smallSpruces(detail).map((geometry,k)=>{
+  const mesh=new T.InstancedMesh(geometry,material,matrices.filter((_,i)=>i%3===k).length);mesh.name=name+['','-mid','-distant'][level];
+  // Far crowns fall outside the moon shadow box, so they never need a depth pass.
+  mesh.castShadow=cast&&!level;mesh.receiveShadow=!level;mesh.customDepthMaterial=material.userData.depth;mesh.userData.cameraIgnore=true;parent.add(mesh);return mesh;}));
+ let at=null;
+ function sort(x,z){
+  if(at&&Math.hypot(x-at.x,z-at.z)<12)return;at={x,z};parent.updateWorldMatrix(true,false);const count=tiers.map(()=>[0,0,0]);
+  matrices.forEach((m,i)=>{point.setFromMatrixPosition(m).applyMatrix4(parent.matrixWorld);const d=Math.hypot(point.x-x,point.z-z),level=d<near?0:d<far?1:2;tiers[level][i%3].setMatrixAt(count[level][i%3]++,m);});
+  tiers.forEach((row,level)=>row.forEach((mesh,k)=>{mesh.count=count[level][k];mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null;}));
+ }
+ sort(0,0);return{sort,meshes:tiers.flat()};
 }

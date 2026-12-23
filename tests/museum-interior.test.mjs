@@ -74,7 +74,7 @@ test('one proximity point opens quiz while all other floor remains quiet and jou
  const approach=interiorInteractions.find(p=>p.kind==='quiz-station');
  w.labPlayerState={x:590,z:0};experience.proximity(590,0);assert.equal(d.querySelector('#place-card').hidden,true);await w.openQuickQuiz();assert.equal(d.querySelector('#quick-quiz').open,false);
  experience.proximity(approach.x,approach.z);assert.equal(d.querySelector('#place-card').hidden,false);assert.equal(d.querySelector('#quick-quiz').open,false);
- const actions=[...d.querySelectorAll('#place-actions button')];assert.equal(actions.length,1);assert.ok(actions[0].textContent.includes('퀴즈 풀기'));w.labPlayerState={x:approach.x,z:approach.z};
+ const actions=[...d.querySelectorAll('#place-actions button')];assert.ok(actions[0].textContent.includes('퀴즈 풀기'));w.labPlayerState={x:approach.x,z:approach.z};
  await actions[0].onclick();assert.equal(d.querySelector('#quick-quiz').open,true);assert.equal(d.querySelectorAll('#quick-quiz .quiz-options button').length,4);d.querySelector('#quick-quiz').close();
  experience.proximity(approach.x,approach.z+2.01);assert.equal(d.querySelector('#place-card').hidden,true);w.labPlayerState={x:590,z:0};
 

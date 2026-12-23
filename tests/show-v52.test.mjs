@@ -108,12 +108,12 @@ test('finale retains its full layered layout on every quality and frees the exis
   show.update(age*1000);
   const g=show.root.geometry,buffer=g.attributes.position.array,{design,timing}=g.attributes;
   const expected=score.filter(s=>age>=s.at&&age<s.at+s.flight+Math.max(s.life,6)+.15);
-  const starts=new Set(Array.from({length:g.drawRange.count},(_,i)=>timing.getX(i)));
+  const starts=new Set(Array.from({length:g.instanceCount},(_,i)=>timing.getX(i)));
   for(const shell of expected)assert.ok([...starts].some(at=>Math.abs(at-shell.at)<.00001),'late finale shell was dropped');
-  assert.ok(g.drawRange.count<=360*6*24);
-  assert.ok(Array.from({length:g.drawRange.count},(_,i)=>design.getX(i)).every(kind=>kind!==10));
+  assert.ok(g.instanceCount<=360*24);
+  assert.ok(Array.from({length:g.instanceCount},(_,i)=>design.getX(i)).every(kind=>kind!==10));
   show.update((age+.1)*1000);assert.equal(g.attributes.position.array,buffer);
-  show.update(track.duration*1000);assert.equal(g.drawRange.count,0);show.dispose();
+  show.update(track.duration*1000);assert.equal(g.instanceCount,0);show.dispose();
  }
 });
 

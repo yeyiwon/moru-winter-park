@@ -8,7 +8,7 @@ test('head and expression slots coexist, replace peers, and preserve helmet auto
   const look=toggleItem(toggleItem('bunny-ears,eyes-flat,ribbon','eyes-goofy'),'bear-ears');
   assert.deepEqual(selectedItems(look),['eyes-goofy','bear-ears']);
   const equipped=normalizeWardrobe(`${look},helmet,goggles,board`);
-  assert.ok(equipped.includes('helmet'));assert.ok(!equipped.includes('bear-ears'));assert.ok(equipped.includes('eyes-goofy'));
+  assert.ok(equipped.includes('helmet'));assert.ok(equipped.includes('bear-ears'));assert.ok(equipped.includes('eyes-goofy'));
   assert.equal(normalizeWardrobe('santa,helmet,sunglasses,goggles,ski,board'),'helmet,goggles,board');
   assert.equal(toggleItem('eyes-flat','eyes-flat'),'none');assert.equal(toggleItem('cat-ears,eyes-round','none'),'none');
 });

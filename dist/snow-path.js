@@ -2,6 +2,7 @@ import {finishSteps} from './startup-work.js';
 import * as T from './vendor/three.module.js';
 
 // Every branch writes into one field, so junctions are a union rather than stacked strips.
+// `contains` may return a 0..1 cover so a trail thins out before the shore instead of ending in a row of cut cells.
 export function createSnowPaths({root,snow,heightAt=()=>.09,contains=()=>true,deferBuild=false}){
  const samples=[],field=new Map(),step=.45;
  root.userData.snowPathSamples=samples;
@@ -27,7 +28,7 @@ export function createSnowPaths({root,snow,heightAt=()=>.09,contains=()=>true,de
  function* rebuildSteps(){
   const cells=new Set();for(const v of field.values())for(const [dx,dz]of [[0,0],[-1,0],[0,-1],[-1,-1]])cells.add(key(v.ix+dx,v.iz+dz));
   const pos=[],colors=[],alpha=[],uv=[],index=[],vertices=new Map();
-  function vertex(ix,iz){const k=key(ix,iz);if(vertices.has(k))return vertices.get(k);const id=vertices.size,x=ix*step,z=iz*step;vertices.set(k,id);pos.push(x,heightAt(x,z)+.012,z);alpha.push(field.get(k)?.alpha||0);const tone=.98+.02*Math.sin(x*.71+z*.43)*Math.sin(z*.93-x*.17);colors.push(tone,tone,tone);uv.push(x*.1,z*.1);return id;}
+  function vertex(ix,iz){const k=key(ix,iz);if(vertices.has(k))return vertices.get(k);const id=vertices.size,x=ix*step,z=iz*step;vertices.set(k,id);pos.push(x,heightAt(x,z)+.012,z);alpha.push((field.get(k)?.alpha||0)*contains(x,z));const tone=.98+.02*Math.sin(x*.71+z*.43)*Math.sin(z*.93-x*.17);colors.push(tone,tone,tone);uv.push(x*.1,z*.1);return id;}
   let count=0;for(const cell of cells){if(++count%128===0)yield;const [ix,iz]=cell.split('/').map(Number);if(![[0,0],[1,0],[0,1],[1,1]].every(([dx,dz])=>contains((ix+dx)*step,(iz+dz)*step)))continue;const a=vertex(ix,iz),b=vertex(ix+1,iz),c=vertex(ix,iz+1),d=vertex(ix+1,iz+1);index.push(a,c,b,b,c,d);}
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.setAttribute('trailAlpha',new T.Float32BufferAttribute(alpha,1));geometry.setIndex(index);geometry.computeVertexNormals();geometry.computeBoundingSphere();walk.geometry.dispose();walk.geometry=geometry;
  }

@@ -9,7 +9,7 @@ const solid=[],all=[];castle.root.traverse(o=>{if(o.isMesh||o.isPoints)all.push(
 test('the new castle is a detailed main landmark within its geometry and material budget',()=>{
  let triangles=0,meshes=0;const materials=new Set();
  for(const o of all){materials.add(o.material);if(o.isMesh){meshes++;triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}for(const attribute of Object.values(o.geometry.attributes))for(const n of attribute.array)assert.ok(Number.isFinite(n));}
- assert.ok(meshes<=9);assert.ok(triangles<270000);assert.ok(materials.size<8);
+ assert.ok(meshes<=9);assert.ok(triangles<270000);assert.ok(materials.size<9);
  const box=new T.Box3().setFromObject(castle.root),size=box.getSize(new T.Vector3());
  assert.ok(size.y>43&&size.y<46);assert.ok(size.x>33&&size.x<37);assert.deepEqual(castle.root.scale.toArray(),[1,1,1]);
  assert.ok(castleTowers.length>=9);assert.equal(castle.root.position.z,castleLayout.z);

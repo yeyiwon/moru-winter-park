@@ -16,11 +16,15 @@ export function buildParkGarden(scene){
   if(edge>-.45)continue;
   stones.push([x,z]);
  }
+ // Worn granite sunk into the packed snow: snow creeps over each rim, so no two show the same outline.
  const material=new T.MeshStandardMaterial({color:'#ffffff',roughness:.86,metalness:0});
- material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 stoneP;').replace('#include <begin_vertex>','#include <begin_vertex>\nstoneP=position;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 stoneP;').replace('#include <color_fragment>','#include <color_fragment>\nfloat grain=fract(sin(dot(floor(stoneP.xz*180.),vec2(12.9898,78.233)))*43758.5453); diffuseColor.rgb*=.91+grain*.15;');};material.customProgramCacheKey=()=> 'park-cut-granite-v57';
- const dummy=new T.Object3D(),color=new T.Color(),outline=new T.Shape();
- [[-.45,-.12],[-.28,-.32],[.13,-.35],[.43,-.16],[.46,.12],[.19,.31],[-.21,.33],[-.44,.15]].forEach(([x,z],i)=>i?outline.lineTo(x,z):outline.moveTo(x,z));outline.closePath();
- const geo=new T.ExtrudeGeometry(outline,{depth:.035,bevelEnabled:true,bevelThickness:.012,bevelSize:.025,bevelSegments:1,steps:1});geo.rotateX(-Math.PI/2);
+ material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 stoneP;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 stoneW=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nstoneW=instanceMatrix*stoneW;\n#endif\nstoneP=vec4((modelMatrix*stoneW).xyz,length(position.xz)*2.1);');s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec4 stoneP;float stoneHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float stoneNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(stoneHash(i),stoneHash(i+vec2(1.,0.)),f.x),mix(stoneHash(i+vec2(0.,1.)),stoneHash(i+vec2(1.,1.)),f.x),f.y);}`).replace('#include <color_fragment>',`#include <color_fragment>
+float grain=stoneNoise(stoneP.xz*60.),patchy=stoneNoise(stoneP.xz*3.1)*.6+stoneNoise(stoneP.xz*11.)*.4;diffuseColor.rgb*=.42+grain*.16+patchy*.16;
+float cover=smoothstep(.62,.98,stoneP.w+patchy*.75-.22);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.80,.88),cover);`);};material.customProgramCacheKey=()=> 'park-cut-granite-v58';
+ const dummy=new T.Object3D(),color=new T.Color();
+ const geo=new T.CylinderGeometry(.43,.5,.05,22,3);{const p=geo.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),r=1+.09*Math.sin(a*2+.7)+.05*Math.sin(a*3-1.1)+.025*Math.sin(a*5);p.setX(i,p.getX(i)*r);p.setZ(i,p.getZ(i)*r*.76);}geo.computeVertexNormals();}
  const batch=new T.InstancedMesh(geo,material,stones.length);batch.name='park-stone-walkways';batch.receiveShadow=true;
  stones.forEach(([x,z],i)=>{dummy.position.set(x,surfaceHeight(x,z)+.014,z);dummy.rotation.set(0,(random(i,41)-.5)*1.1,0);dummy.scale.set(.8+random(i,7)*.4,1,.8+random(i,19)*.35);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);batch.setColorAt(i,color.set(['#b3b5b0','#c7c1b3','#aab1b4','#bebdb5'][i%4]));});scene.add(batch);
 

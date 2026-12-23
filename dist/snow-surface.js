@@ -8,7 +8,7 @@ const ALPINE=`float px=max(length(dFdx(vSnowWorld.xz)),length(dFdy(vSnowWorld.xz
 float steep=1.-slopeN.y,cragScale=smoothstep(.05,.2,steep);
 {vec2 q=vSnowWorld.xz+vec2(vSnowWorld.y*.45,-vSnowWorld.y*.3);float e=max(1.2,px*1.4),h=crag(q,px);ridge=vec2(crag(q+vec2(e,0.),px)-h,crag(q+vec2(0.,e),px)-h)/e*9.;
 float tree=smoothstep(.45,.62,dot(diffuseColor.rgb,vec3(.3,.5,.2)));
-rockMask=smoothstep(.13,.21,steep+(h-.55)*.38)*tree;
+rockMask=smoothstep(.10,.26,steep+(h-.55)*.46)*tree;
 // Beds of darker and paler stone; snow keeps to their ledges.
 float beds=snowNoise(vec2(vSnowWorld.y*.21+snowNoise(q*.03)*5.,q.x*.006)),ledge=smoothstep(.62,.8,snowNoise(vec2(vSnowWorld.y*.55+h*4.,q.y*.03)))*(1.-smoothstep(.25,.7,px*.5));
 vec3 stone=mix(vec3(.10,.112,.13),vec3(.25,.255,.265),beds*.65+h*.35);
@@ -43,7 +43,8 @@ float r=snowHash(id);vec3 facet=normalize(vec3(snowHash(id+7.3)-.5,.55,snowHash(
 float spark=pow(max(dot(facet,toEye),0.),90.)*step(.82,r)*(1.-smoothstep(.15,.5,length(fract(cell)-.5)));
 outgoingLight*=1.+spark*9.*aa*snowMask*snowGlint;}
 // Cold skylight keyed to the slope gives distant snowfields their form at night instead of one flat silhouette.
-{vec3 nw=normalize((vec4(normal,0.)*viewMatrix).xyz);snowSky=vec3(.030,.047,.082)*(.25+.75*max(dot(nw,normalize(vec3(-.35,.72,.58))),0.))*snowMask;outgoingLight+=snowSky;
+{vec3 nw=normalize((vec4(normal,0.)*viewMatrix).xyz);float form=.25+.75*max(dot(nw,normalize(vec3(-.35,.72,.58))),0.);
+${alpine?'float cut=max(dot(nw,normalize(vec3(-.78,.34,.52))),0.);form=mix(form,.10+1.25*cut*cut,.62);snowSky=vec3(.046,.070,.116)*form*mix(.36,1.,snowMask)*mix(1.,.72+.56*snowHeight,.8);':'snowSky=vec3(.030,.047,.082)*form*snowMask;'}outgoingLight+=snowSky;
 if(tideAmount>0.)outgoingLight=outgoingLight*(1.-.32*tideAmount*snowMask)+silkSnow(vSnowWorld.xz)*snowMask*tideAmount;
 float reach=1.-smoothstep(45.,210.,length(vSnowWorld.xz-vec2(0.,-72.)));
 outgoingLight+=diffuseColor.rgb*festivalLight*reach*snowMask*max(0.,dot(nw,normalize(vec3(.1,.9,-.55))));}
@@ -51,25 +52,33 @@ outgoingLight+=diffuseColor.rgb*festivalLight*reach*snowMask*max(0.,dot(nw,norma
   // Haze hides far terrain; let moonlit slopes still read through it so the mountain keeps its shape.
   .replace('#include <fog_fragment>','#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.rgb+=snowSky*.6*fogFactor;\n#endif');
  };
- material.customProgramCacheKey=()=>'snow-surface-4-'+relief+'-'+glint+'-'+alpine;
+ material.customProgramCacheKey=()=>'snow-surface-5-'+relief+'-'+glint+'-'+alpine;
  return material;
 }
 
-// Lake cliffs: bedded stone with frost on anything that faces up.
-export function applyCliffSurface(material){
+// Lake cliffs and boulders: bedded, cracked stone. Snow lies wherever a face looks up; vertex red marks packed snow.
+export function applyCliffSurface(material,{shore=true,scale=1,settle=0}={}){
  material.onBeforeCompile=shader=>{
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCliff;').replace('#include <project_vertex>','#include <project_vertex>\nvCliff=(modelMatrix*vec4(transformed,1.)).xyz;');
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCliff;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 cliffPoint=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ncliffPoint=instanceMatrix*cliffPoint;\n#endif\nvCliff=(modelMatrix*cliffPoint).xyz;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vCliff;float cliffHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float cliffNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 o=vec2(0.,1.);return mix(mix(mix(cliffHash(i),cliffHash(i+o.yxx),f.x),mix(cliffHash(i+o.xyx),cliffHash(i+o.yyx),f.x),f.y),mix(mix(cliffHash(i+o.xxy),cliffHash(i+o.yxy),f.x),mix(cliffHash(i+o.xyy),cliffHash(i+1.),f.x),f.y),f.z);}
-float cliffShape(vec3 p){return cliffNoise(p*vec3(.35,1.5,.35))*.6+cliffNoise(p*vec3(1.4,3.6,1.4))*.28+cliffNoise(p*6.)*.12;}
-float cliffHeight=0.;`).replace('#include <color_fragment>',`#include <color_fragment>
-cliffHeight=cliffShape(vCliff);float rime=smoothstep(.5,.66,cliffNoise(vCliff*vec3(.9,.35,.9))+cliffHeight*.35-(-vCliff.y)*.1);
-diffuseColor.rgb=mix(vec3(.085,.098,.118),vec3(.27,.29,.32),cliffHeight*cliffHeight*1.7);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.79,.86),rime*.85);
-// Water line stays dark and wet, with an ice foot just above it.
-diffuseColor.rgb*=mix(.35,1.,smoothstep(-3.2,-2.3,vCliff.y));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6,.74,.82),smoothstep(-2.75,-2.95,vCliff.y+cliffHeight*.5)*.5);`)
+float cliffPx=0.;float cliffShape(vec3 p){p*=${scale.toFixed(2)};float h=cliffNoise(p*vec3(.7,2.1,.7))*.46+(1.-abs(cliffNoise(p*vec3(1.9,3.1,1.9)+7.)*2.-1.))*.3;if(cliffPx<.09)h+=cliffNoise(p*7.3)*.15;if(cliffPx<.03)h+=cliffNoise(p*23.)*.09;return h;}
+float cliffHeight=0.,cliffSnow=0.;`).replace('#include <color_fragment>',`float cliffPacked=0.;
+#ifdef USE_COLOR
+cliffPacked=vColor.r;
+#endif
+cliffPx=max(length(dFdx(vCliff)),length(dFdy(vCliff)));cliffHeight=cliffShape(vCliff);
+{vec3 up=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz);float crack=smoothstep(.10,.02,abs(cliffNoise(vCliff*vec3(1.2,.5,1.2)*${scale.toFixed(2)}+3.)-.5)+cliffPx*.3),bed=cliffNoise(vec3(vCliff.x*.05,vCliff.y*2.6*${scale.toFixed(2)},vCliff.z*.05));
+vec3 stone=mix(vec3(.075,.085,.10),vec3(.30,.31,.325),clamp(cliffHeight*1.25-.28+bed*.22,0.,1.));stone=mix(stone,stone*vec3(1.16,1.02,.86),cliffNoise(vCliff*.5+11.)*.7);stone*=1.-.6*crack;
+float frost=cliffNoise(vCliff*vec3(2.6,1.4,2.6));cliffSnow=max(cliffPacked,smoothstep(${(.36+settle).toFixed(2)},${(.60+settle).toFixed(2)},up.y+(cliffHeight-.5)*.55+(frost-.5)*.3));
+stone=mix(stone,vec3(.46,.53,.60),smoothstep(.62,.82,frost)*.35);
+${shore?`// The splash zone is dark and wet; above it an ice foot creeps over the rubble.
+float water=vCliff.y+3.2;stone*=mix(.38,1.,smoothstep(.1,1.0,water+cliffHeight*.4));float foot=smoothstep(.62,.18,water-frost*.45);stone=mix(stone,vec3(.42,.58,.68),foot*.72);cliffSnow*=smoothstep(.0,.5,water);`:''}
+diffuseColor.rgb=mix(stone,vec3(.78,.85,.92)*(.9+.14*frost),cliffSnow);}`)
+  .replace('#include <roughnessmap_fragment>',`float roughnessFactor=mix(.86-.3*cliffHeight,.95,cliffSnow);${shore?'roughnessFactor*=mix(.42,1.,smoothstep(.1,.9,vCliff.y+3.2));':''}`)
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{float e=.12,far=1.-smoothstep(40.,120.,length(vViewPosition));if(far>0.){vec3 g=vec3(cliffShape(vCliff+vec3(e,0.,0.)),cliffShape(vCliff+vec3(0.,e,0.)),cliffShape(vCliff+vec3(0.,0.,e)))-cliffHeight;normal=normalize(normal-(viewMatrix*vec4(g/e,0.)).xyz*.55*far);}}`);
+{float e=.05+cliffPx,far=1.-smoothstep(45.,130.,length(vViewPosition));if(far>0.){vec3 g=vec3(cliffShape(vCliff+vec3(e,0.,0.)),cliffShape(vCliff+vec3(0.,e,0.)),cliffShape(vCliff+vec3(0.,0.,e)))-cliffHeight;normal=normalize(normal-(viewMatrix*vec4(g/e,0.)).xyz*mix(.34,.05,cliffSnow)*far);}}`);
  };
- material.customProgramCacheKey=()=>'lake-cliff-1';return material;
+ material.customProgramCacheKey=()=>'cliff-2-'+[shore,scale,settle];return material;
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {createFireworkScore,fireworkPatterns,fireworkConfig} from '../dist/firework-score.js';
-import {createWinterFireworks} from '../dist/winter-fireworks.js';
+import {createWinterFireworks,starFlight} from '../dist/winter-fireworks.js';
 import {encodeActivity,decodeActivity,activityGestures} from '../dist/activity-state.js';
 import {sparklerEntrance} from '../dist/park-layout.js';import {canStandAt} from '../dist/movement.js';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
@@ -14,8 +14,8 @@ test('seeded show has five distinct patterns, overlaps, depth and a bounded fina
  const score=createFireworkScore(42);assert.deepEqual(score,createFireworkScore(42));assert.notDeepEqual(score,createFireworkScore(43));assert.deepEqual([...new Set(score.map(s=>s.pattern))].sort(),fireworkPatterns.slice(0,6).sort());assert.ok(score.every(s=>s.at+s.flight+s.life<fireworkConfig.duration));assert.ok(new Set(score.map(s=>s.z)).size>10);assert.ok(score.some((s,i)=>i&&s.at-score[i-1].at<1));assert.equal(fireworkConfig.auto,false);
 });
 test('show uses fixed buffers, late-join clock, lower mobile density and clears the draw at finish',()=>{
- const scene=new T.Scene(),show=createWinterFireworks(scene),state={id:'test',startsAt:1000,seed:42,state:'playing'};show.setShow(state);show.update(31000);assert.equal(show.root.material.uniforms.clock.value,30);assert.equal(show.root.visible,true);const buffer=show.root.geometry.attributes.position.array,full=show.root.geometry.drawRange.count;assert.ok([...buffer].every(Number.isFinite));
- show.setQuality('low');show.update(32000);assert.ok(show.root.geometry.drawRange.count<full);assert.equal(show.root.geometry.attributes.position.array,buffer);show.update(33000,{interior:true});assert.equal(show.root.visible,false);assert.equal(show.root.geometry.drawRange.count,0);show.update(100000);assert.equal(show.active,false);show.setShow({...state,state:'stopped'});show.update(4000);assert.equal(show.root.visible,false);show.dispose();assert.equal(scene.children.length,0);
+ const scene=new T.Scene(),show=createWinterFireworks(scene),state={id:'test',startsAt:1000,seed:42,state:'playing'};show.setShow(state);show.update(31000);assert.equal(show.root.material.uniforms.clock.value,30);assert.equal(show.root.visible,true);const buffer=show.root.geometry.attributes.position.array,full=show.root.geometry.instanceCount;assert.ok([...buffer].every(Number.isFinite));
+ show.setQuality('low');show.update(32000);assert.ok(show.root.geometry.instanceCount<full);assert.equal(show.root.geometry.attributes.position.array,buffer);show.update(33000,{interior:true});assert.equal(show.root.visible,false);assert.equal(show.root.geometry.instanceCount,0);show.update(100000);assert.equal(show.active,false);show.setShow({...state,state:'stopped'});show.update(4000);assert.equal(show.root.visible,false);show.dispose();assert.equal(scene.children.length,0);
 });
 test('sparkler activity synchronizes as an item and the unchanged kiosk entrance is walkable',()=>{
  for(const gesture of ['', 'wave']){const encoded=encodeActivity({heldItem:'sparkler',gesture});assert.ok(activityGestures.includes(encoded));assert.deepEqual(decodeActivity(encoded),{heldItem:'sparkler',gesture});}
@@ -38,10 +38,10 @@ test('embers finish in the sky with short tapered tails instead of long vertical
  const scene=new T.Scene(),show=createWinterFireworks(scene);show.setShow({id:'tail-test',seed:42,startsAt:0,state:'playing'});
  const {position,velocity,timing,design}=show.root.geometry.attributes;
  let sampled=0,lowest=Infinity;
- for(let age=0;age<74;age+=.5){show.update(age*1000);const count=show.root.geometry.drawRange.count;
+ for(let age=0;age<74;age+=.5){show.update(age*1000);const count=show.root.geometry.instanceCount;
   assert.ok(count<=position.count,'fixed pool must contain every live shell');
-  for(let i=0;i<count;i+=10){const t=design.getZ(i),willow=design.getX(i)===2,drag=willow?.75:.85+.35*(Math.floor(i/6)*.618%1);
-   const reach=(1-Math.exp(-t*drag))/drag,height=position.getY(i)+velocity.getY(i)*(willow?1:1.18*drag/.75)*reach-(willow?5.5:6.2/drag)*(t-reach);lowest=Math.min(lowest,height);
+  for(let i=0;i<count;i+=2){const t=design.getZ(i),fly=starFlight(design.getX(i),show.root.geometry.attributes.spark.getX(i));
+   const open=1-Math.exp(-t*fly.rate),height=position.getY(i)+velocity.getY(i)*fly.reach*open-fly.fall*(t-open/fly.rate);lowest=Math.min(lowest,height);
    assert.ok(height>10,'embers must extinguish before descending into the park: '+height+' '+design.getX(i));assert.ok(t<=5.601);sampled++;
   }
  }
@@ -209,13 +209,13 @@ test('finale retains all overlapping shells, and peers reconstruct identical low
  const a=createWinterFireworks(new T.Scene()),b=createWinterFireworks(new T.Scene()),state={id:'same-show',seed:91,startsAt:0,state:'playing'};
  a.setShow(state);b.setShow(state);b.setQuality('low');a.update(67050);b.update(67050);
  const score=createFireworkScore(91),live=score.filter(s=>67.05>=s.at&&67.05<s.at+s.flight+6.15).length;
- assert.equal(live,17);assert.equal(a.root.geometry.drawRange.count,live*360*6);assert.equal(b.root.geometry.drawRange.count,live*96*6);
+ assert.equal(live,17);assert.equal(a.root.geometry.instanceCount,live*360);assert.equal(b.root.geometry.instanceCount,live*96);
  for(const attribute of ['position','velocity','timing','design','color']){
   const x=a.root.geometry.attributes[attribute],y=b.root.geometry.attributes[attribute];
-  for(let shell=0;shell<live;shell++)assert.deepEqual(x.array.slice(shell*2160*x.itemSize,(shell*2160+576)*x.itemSize),y.array.slice(shell*576*y.itemSize,(shell+1)*576*y.itemSize));
+  for(let shell=0;shell<live;shell++)assert.deepEqual(x.array.slice(shell*360*x.itemSize,(shell*360+96)*x.itemSize),y.array.slice(shell*96*y.itemSize,(shell+1)*96*y.itemSize));
  }
  const buffers=Object.values(a.root.geometry.attributes).map(v=>v.array);
- for(let i=1;i<=6;i++){a.setShow({...state,id:'again-'+i,startsAt:i*100000});a.update(i*100000+67050);a.update(i*100000+74000);assert.equal(a.root.geometry.drawRange.count,0);assert.equal(a.castle.uniforms.showPower.value,0);Object.values(a.root.geometry.attributes).forEach((v,j)=>assert.equal(v.array,buffers[j]));}
+ for(let i=1;i<=6;i++){a.setShow({...state,id:'again-'+i,startsAt:i*100000});a.update(i*100000+67050);a.update(i*100000+74000);assert.equal(a.root.geometry.instanceCount,0);assert.equal(a.castle.uniforms.showPower.value,0);Object.values(a.root.geometry.attributes).forEach((v,j)=>assert.equal(v.array,buffers[j]));}
  a.dispose();b.dispose();
 });
 

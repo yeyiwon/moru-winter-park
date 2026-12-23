@@ -2,6 +2,7 @@ import {mergePaintedGeometry} from './mesh-batch.js';
 import * as T from './vendor/three.module.js';
 import {castleLayout,castleTowers} from './castle-layout.js';
 import {createCastleAtmosphere} from './castle-atmosphere.js';
+import {wallCoordinates,applyMasonry,applySlate,windowSpill} from './castle-masonry.js';
 
 const C={stone:'#eee4cf',shadow:'#b7c9d6',snow:'#f5f6f1',gold:'#dfbd78',silver:'#d4e5ef',roof:'#183c65',roofRidge:'#5a88aa',warm:'#ffdaa0',ice:'#b7edff'};
 const V=(...a)=>new T.Vector3(...a);
@@ -14,21 +15,26 @@ export function buildCastle(){
  const root=new T.Group();root.name='winter-palace';root.position.set(castleLayout.x,0,castleLayout.z);root.userData={keepGroup:true,dynamic:true,landmark:'castle'};
  const time={value:0},batches=new Map(),transform=new T.Object3D();
  const materials={
-  stone:new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.72,metalness:.025}),
+  stone:applyMasonry(new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.8,metalness:0})),
   metal:new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.32,metalness:.68}),
-  roof:new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.34,metalness:.35}),
-  light:new T.ShaderMaterial({vertexColors:true,toneMapped:false,uniforms:{time},vertexShader:`varying vec3 vColor;varying vec3 vP;void main(){vColor=color;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform float time;varying vec3 vColor;varying vec3 vP;void main(){float glow=1.55+.28*pow(.5+.5*sin(vP.y*.25+vP.x*.14-time*.19),4.);gl_FragColor=vec4(vColor*glow,1.);
+  roof:applySlate(new T.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.4,metalness:.22})),
+  light:new T.ShaderMaterial({vertexColors:true,toneMapped:false,uniforms:{time},vertexShader:`attribute vec4 wall;varying vec3 vColor;varying vec3 vP;varying vec3 vPane;void main(){vColor=color;vP=position;vPane=vec3(uv,wall.x);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform float time;varying vec3 vColor;varying vec3 vP;varying vec3 vPane;float paneHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}void main(){float glow=1.55+.28*pow(.5+.5*sin(vP.y*.25+vP.x*.14-time*.19),4.);vec3 c=vColor*glow;
+if(vPane.z>.5){// A lit hall behind leaded quarries: hand-blown panes differ, the lamp hangs low, the reveal shades the edge.
+vec2 q=vPane.xy,d=vec2(q.x+q.y*.7,q.x-q.y*.7)*3.4,id=floor(d),f=abs(fract(d)-.5);float w=max(fwidth(d.x),fwidth(d.y)),room=paneHash(floor(vP.xz*.7+vP.y*.13));
+float lamp=exp(-dot(q-vec2(0.,1.15),q-vec2(0.,1.15))*.42),pane=mix(1.,.74+.42*paneHash(id),1.-smoothstep(.4,1.4,w)),lead=mix(1.,.45,smoothstep(.5-.03-w*.6,.5,max(f.x,f.y))*(1.-smoothstep(.25,.9,w)));
+c*=mix(vec3(1.,.72,.42),vec3(1.,.93,.80),lamp)*(.42+.72*lamp+.22*room)*pane*lead;}
+gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`}),
  };
- let showRegion=4;
- function add(g,color='stone',finish='stone',position=[0,0,0],rotation=[0,0,0]){transform.position.set(...position);transform.rotation.set(...rotation);transform.updateMatrix();g.applyMatrix4(transform.matrix);if(!batches.has(finish))batches.set(finish,[]);batches.get(finish).push({g,color:new T.Color(C[color]||color),region:finish==='roof'?3:finish==='metal'&&![6,7].includes(showRegion)?9:showRegion});}
+ let showRegion=4;const lit=[];
+ function add(g,color='stone',finish='stone',position=[0,0,0],rotation=[0,0,0]){transform.position.set(...position);transform.rotation.set(...rotation);transform.updateMatrix();g.applyMatrix4(transform.matrix);const kind=finish==='roof'?3:color==='stone'?1:color==='shadow'?2:0,wall=['stone','roof'].includes(finish)?wallCoordinates(g,kind,g):finish==='light'&&new Float32Array(g.attributes.position.count*4).fill(g.type==='ShapeGeometry'?1:0);if(!batches.has(finish))batches.set(finish,[]);batches.get(finish).push({g,wall,color:new T.Color(C[color]||color),region:finish==='roof'?3:finish==='metal'&&![6,7].includes(showRegion)?9:showRegion});}
  const box=(w,h,d,color,x,y,z,finish='stone')=>add(new T.BoxGeometry(w,h,d),color,finish,[x,y,z]);
  function window(x,y,z,w,h,yaw=0){
   const previousRegion=showRegion;showRegion=5;
   const shape=archShape(w,h),outline=shape.getPoints(9).map(p=>V(p.x,p.y,.09));
-  const matrix=new T.Matrix4().makeTranslation(x,y,z).multiply(new T.Matrix4().makeRotationY(yaw));
+  const matrix=new T.Matrix4().makeTranslation(x,y,z).multiply(new T.Matrix4().makeRotationY(yaw));lit.push({matrix,w,h});
   // A deep stone reveal and slender leaded panes keep lit openings architectural at close range.
   const surround=archShape(w+.22,h+.18),opening=new T.Path(shape.getPoints(9));surround.holes.push(opening);
   add(new T.ExtrudeGeometry(surround,{depth:.16,steps:1,curveSegments:9,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:1}).applyMatrix4(matrix),'snow');
@@ -84,7 +90,6 @@ export function buildCastle(){
   const {x,z,r,base,height:h,roof:rh}=t;
   add(new T.CylinderGeometry(r,r*1.055,h,24),'stone','stone',[x,base+h/2,z]);
   for(const y of [base+.3,base+h*.38,base+h*.72,base+h-.2]){add(new T.CylinderGeometry(r*1.085,r*1.085,.24,24),'snow','stone',[x,y,z]);add(ring(r*1.09,.033),'gold','metal',[x,y-.14,z]);}
-  for(let j=0;j<8;j++){const a=j*Math.PI/4;box(.13,h*.88,.14,'shadow',x+Math.sin(a)*(r+.025),base+h*.49,z+Math.cos(a)*(r+.025));}
   const start=base+(h>10?2.2:1.25),step=h>10?4.2:2.6;
   for(let y=start;y<base+h-1.8;y+=step)for(let j=0;j<4;j++){const a=j*Math.PI/2;window(x+Math.sin(a)*(r+.045),y,z+Math.cos(a)*(r+.045),r*.52,Math.min(2.4,r*1.6),a);}
   for(let j=0;j<16;j++){const a=j*Math.PI/8,px=x+Math.sin(a)*r*1.04,pz=z+Math.cos(a)*r*1.04;
@@ -112,8 +117,6 @@ export function buildCastle(){
    add(pathTube([[-.45,0,0],[-.45,-.8,0],[0,-1.4,0],[.45,-.8,0],[.45,0,0],[-.45,0,0]],.027,24).translate(x,11.9,1.66),'gold','metal');
    for(let k=0;k<6;k++){const a=k*Math.PI/3;add(rod([x,11.25,1.69],[x+Math.cos(a)*.27,11.25+Math.sin(a)*.27,1.69],.021),'ice','light');}
   }
-  // Broken stone courses and pilaster capitals break up the blank box-shaped wing facades.
-  for(let row=0;row<21;row++){const y=.65+row*.56;for(let col=0;col<5;col++){const x=side*8.05-3.2+col*1.45+(row%2)*.32;if(Math.abs(x-side*8.05)>3.3)continue;box(.78,.022,.014,'shadow',x,y,1.213);}}
 
   for(const z of [-2.1,-5.5,-8.3])for(const y of [2,6.5,9.6])window(side*11.62,y,z,.8,2.1,side*Math.PI/2);
   parapet(side*8.05,1.35,7.1,12.8);parapet(side*8.05,-9.75,7.1,12.8);
@@ -183,8 +186,9 @@ export function buildCastle(){
  }
 
  for(const [kind,parts]of batches){
-  const geometry=mergePaintedGeometry(parts.map(p=>({geometry:p.g,color:p.color})));const regions=new Float32Array(geometry.attributes.position.count);let offset=0;for(const part of parts){const count=part.g.attributes.position.count;regions.fill(part.region,offset,offset+count);offset+=count;part.g.dispose();}geometry.setAttribute('showRegion',new T.BufferAttribute(regions,1));const object=new T.Mesh(geometry,materials[kind]);object.name='winter-palace-'+kind;object.castShadow=kind!=='light';object.receiveShadow=kind!=='light';root.add(object);
+  const geometry=mergePaintedGeometry(parts.map(p=>({geometry:p.g,color:p.color})));const regions=new Float32Array(geometry.attributes.position.count);let offset=0;for(const part of parts){const count=part.g.attributes.position.count;regions.fill(part.region,offset,offset+count);offset+=count;part.g.dispose();}geometry.setAttribute('showRegion',new T.BufferAttribute(regions,1));if(parts[0].wall){const wall=new Float32Array(regions.length*4);let at=0;for(const part of parts){wall.set(part.wall,at);at+=part.wall.length;}geometry.setAttribute('wall',new T.BufferAttribute(wall,4));}const object=new T.Mesh(geometry,materials[kind]);object.name='winter-palace-'+kind;object.castShadow=kind!=='light';object.receiveShadow=kind!=='light';root.add(object);
  }
+ root.add(windowSpill(lit));
  const atmosphere=createCastleAtmosphere(root,castleTowers);
  function update(t,still=false,{quality,player}={}){if(!still&&Number.isFinite(t))time.value=t;atmosphere.update(t,still,{quality,player});}
  return{root,dimensions:castleLayout,atmosphere,update,setQuality:atmosphere.setQuality,dispose(){atmosphere.dispose();root.traverse(o=>{if(o.isMesh)o.geometry.dispose();});Object.values(materials).forEach(m=>m.dispose());root.removeFromParent();}};

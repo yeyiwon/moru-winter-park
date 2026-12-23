@@ -25,7 +25,7 @@ test('marshmallow stays in hand, toasts at the fire, survives walking and can be
  e.proximity(-53,-163+alpineShift);click();assert.equal(e.heldItem,'odeng');assert.equal(e.gesture,'');e.useHeldItem();assert.equal(e.gesture,'eat');e.update(3,{});assert.equal(e.heldItem,'');
 });
 test('physical gates offer both equipment choices and stopping skis never teleports down',t=>{
- const app=setup(t),{e}=app;for(const gate of skiStarts){e.proximity(gate.x,gate.z);assert.equal(document.querySelector('#place-name').textContent,gate.name);assert.equal(document.querySelectorAll('#place-actions button').length,2);}
+ const app=setup(t),{e}=app;for(const gate of skiStarts){e.proximity(gate.x,gate.z);assert.equal(document.querySelector('#place-name').textContent,gate.name);assert.equal(document.querySelectorAll('#place-actions button').length,gate.id==='easy'?4:2);}
  const before=courseStart('advanced');e.proximity(before.x,before.z);app.click();const waiting=e.update(2,{});assert.ok(['main','advanced'].includes(waiting.runId));assert.equal(waiting.x,before.x);assert.equal(waiting.z,before.z);assert.equal(waiting.speed,0);document.querySelector('#stop-ride').click();assert.equal(app.trips,0);assert.equal(e.rides.mode,'');
 });
 test('resting has no countdown and movement stands up',t=>{
@@ -38,7 +38,7 @@ test('portable items replace each other, bubbles keep blowing while walking, and
 
 test('expired shared lift seats return the rider safely and release their reservation',async t=>{
  const app=setup(t);let releases=0;window.reserveRide=async()=>({kind:'lift',cabin:1,seat:0,startedAt:Date.now()});window.releaseRide=()=>releases++;
- app.e.show('ski');app.click();await new Promise(r=>setTimeout(r,0));assert.equal(app.e.rides.mode,'lift');
+ app.e.show('ski');[...document.querySelectorAll('#place-actions button')].find(b=>b.textContent.includes('리프트 타기')).click();await new Promise(r=>setTimeout(r,0));assert.equal(app.e.rides.mode,'lift');
  window.dispatchEvent(new CustomEvent('lab:ride-expired',{detail:'lift'}));assert.equal(app.e.active,false);assert.equal(app.trips,1);assert.equal(releases,1);
  window.dispatchEvent(new CustomEvent('lab:ride-expired',{detail:'lift'}));assert.equal(app.trips,1);
 });
@@ -59,7 +59,7 @@ test('bubble hold survives walking and releases on E up, touch cancel, blur, pan
 
 test('leaving during an outstanding boarding request never reboards the player',async t=>{
  const app=setup(t);let resolveClaim,releases=0;window.reserveRide=()=>new Promise(resolve=>resolveClaim=resolve);window.releaseRide=()=>releases++;
- app.e.show('ski');app.click();app.e.cancel();resolveClaim({kind:'lift',cabin:1,seat:0,startedAt:Date.now()});await new Promise(r=>setTimeout(r,0));
+ app.e.show('ski');[...document.querySelectorAll('#place-actions button')].find(b=>b.textContent.includes('리프트 타기')).click();app.e.cancel();resolveClaim({kind:'lift',cabin:1,seat:0,startedAt:Date.now()});await new Promise(r=>setTimeout(r,0));
  assert.equal(app.e.active,false);assert.equal(releases,1);assert.equal(app.trips,0);
 });
 
@@ -79,7 +79,7 @@ test('ski completion zeros motion, returns gear and leaves no repeat-ride UI',t=
  assert.ok(p.finished);assert.equal(p.speed,0);assert.equal(p.mode,'');assert.equal(e.active,false);assert.equal(returns,1);assert.equal(e.lifecycle.state,'Idle');
  for(const selector of ['#place-card','#ride-hud','#ski-controls'])assert.equal(document.querySelector(selector).hidden,true);
  assert.equal(document.querySelector('#ride-label').textContent,'');e.proximity(p.x,p.z);assert.equal(document.querySelector('#place-card').hidden,true);
- e.proximity(liftLayout.x,-185+alpineShift);assert.equal(document.querySelector('#place-card').hidden,false);click();assert.equal(e.rides.mode,'lift');
+ e.proximity(liftLayout.x,-185+alpineShift);assert.equal(document.querySelector('#place-card').hidden,false);[...document.querySelectorAll('#place-actions button')].find(b=>b.textContent.includes('리프트 타기')).click();assert.equal(e.rides.mode,'lift');
 });
 test('dismissed facility prompts stay hidden until leaving, including after seated actions',async t=>{
  const {e,click}=setup(t);window.reserveRide=async(kind,id)=>({kind,cabin:benches.find(b=>b.id===id).cabin,seat:0,startedAt:Date.now()});e.proximity(392,9);click();await Promise.resolve();assert.equal(e.active,true);e.update(.1,{x:1});e.proximity(392,9);assert.equal(document.querySelector('#place-card').hidden,true);e.proximity(400,12);e.proximity(392,9);assert.equal(document.querySelector('#place-card').hidden,false);

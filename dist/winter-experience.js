@@ -38,7 +38,7 @@ export function createWinterExperience(winter,companion,travel){
  }
  bubbleControl.onpointerdown=e=>{e.preventDefault();e.stopPropagation();bubbleControl.setPointerCapture?.(e.pointerId);blow(true);};for(const event of ['pointerup','pointercancel','lostpointercapture'])bubbleControl.addEventListener(event,e=>{e.stopPropagation();blow(false);});
  for(const event of ['blur','lab:pause','lab:open','pagehide'])window.addEventListener(event,()=>blow(false));document.addEventListener('visibilitychange',()=>blow(false));window.addEventListener('keyup',e=>{if(e.code==='KeyE')blow(false);});
- let sparklerSoundTime=0;let approach=null,exitPending=false;let reservation=null,boarding=false,boardingEpoch=0;let winterBorrowed=false;let parkRide='',parkSeat=0;let place=null,rest=null,lastMode='',anchor=null,actionKeys=[],gesture='',gestureTime=0,heldItem='',balloonTone=-1,balloonStyle='classic',roast=0,position={x:0,z:0},finishEating=false,seatSignature='';
+ let sparklerSoundTime=0;let approach=null,exitPending=false,stayAboard=false,departed=false;let reservation=null,boarding=false,boardingEpoch=0;let winterBorrowed=false;let parkRide='',parkSeat=0;let place=null,rest=null,lastMode='',anchor=null,actionKeys=[],gesture='',gestureTime=0,heldItem='',balloonTone=-1,balloonStyle='classic',roast=0,position={x:0,z:0},finishEating=false,seatSignature='';
 
  const parkActivities=[{id:'plaza-fireworks',name:'불꽃놀이',x:parkGuideLayout.plaza.x,z:parkGuideLayout.plaza.z+2.2,r:2.8},{id:'sparkler',name:'스파클러 부스',...sparklerEntrance,r:3},{id:'popcorn',name:'팝콘 부스',...stallEntrance('popcorn'),r:3},{id:'bubbles',name:'풍선 부스',x:balloonCart.x,z:balloonCart.z+2.6,r:3},{id:'icecream',name:'아이스크림 부스',...stallEntrance('candy'),r:3},{id:'coffee',name:'카페',...stallEntrance('waffle'),r:3},];
  function act(kind,duration=5){blow(false);lifecycle.enter(place||{id:kind,...position});lifecycle.activate();gesture=kind;gestureTime=duration;window.labSound?.(kind);card.hidden=true;}
@@ -90,7 +90,9 @@ export function createWinterExperience(winter,companion,travel){
  async function stop(){
   if(approach){cancel();return;}
   if(rides.mode==='lift'&&rides.routeKind==='gondola'){
-   if(exitPending||!reservation||!canExitGondola(reservation,serverNow()))return;
+   if(exitPending||!reservation)return;
+   // The doors open for three seconds only, so leaving is decided on the way up, not in that window.
+   if(!canExitGondola(reservation,serverNow())){stayAboard=!stayAboard;return;}
    exitPending=true;try{reservation=await window.exitGondola();}catch(error){window.labToast?.(error.message);}finally{exitPending=false;}return;
   }if(gesture){clearGesture();endUI();return;}if(parkRide){const destination=parkRide;cancel();travel(destination,false);return;}
   if(['ski','summit'].includes(rides.mode)){cancel();companion.equip();window.dispatchEvent(new Event('lab:stand'));return;}
@@ -100,7 +102,7 @@ export function createWinterExperience(winter,companion,travel){
  async function start(kind,gear,atEntry=false,guide=false){
   if(boarding)return;
   if(kind==='gondola'&&!atEntry){approach={...position,y:alpineHeight(position.x,position.z)+.86,yaw:0,waiting:false};hideActions();hud.hidden=false;stopButton.disabled=false;stopButton.textContent='탑승 취소';return;}const epoch=boardingEpoch;
-  if(['lift','upperlift','ridgelift','gondola'].includes(kind)&&window.reserveRide){boarding=true;try{const claim=await window.reserveRide(kind);if(epoch!==boardingEpoch){window.releaseRide?.();return;}reservation=claim;if(kind==='gondola')approach=null;}catch(error){if(kind==='gondola'&&error.code==='station_closed'&&approach){approach.waiting=true;return;}approach=null;window.labToast?.(error.message);document.querySelector('#place-description').textContent=error.message;return;}finally{boarding=false;}}
+  if(['lift','upperlift','ridgelift','gondola'].includes(kind)&&window.reserveRide){boarding=true;try{const claim=await window.reserveRide(kind);if(epoch!==boardingEpoch){window.releaseRide?.();return;}reservation=claim;if(kind==='gondola'){approach=null;stayAboard=departed=false;}}catch(error){if(kind==='gondola'&&error.code==='station_closed'&&approach){approach.waiting=true;return;}approach=null;window.labToast?.(error.message);document.querySelector('#place-description').textContent=error.message;return;}finally{boarding=false;}}
   spa.stop();rest=null;clearGesture();clearItem();
   {winterBorrowed=true;window.dispatchEvent(new CustomEvent('lab:equip-winter',{detail:{gear}}));companion.equip(gear||companion.gear);if(!companion.winterReady){cancel();return;}}
   // Proximity is sampled at 10 Hz; equipment changes must use the current feet position.
@@ -274,7 +276,7 @@ export function createWinterExperience(winter,companion,travel){
     const final={...result,mode:'',speed:0,lean:0,tilt:0,brake:false,launched:false,drift:0,boost:0,crash:0};cancel();return final;
    }
    if(result?.mode&&result.mode!=='summit')exitControl.show(place?.kind==='aquarium'||place?.kind==='view'?'aquarium':place?.kind==='footbath'?'footbath':result.mode);else if(['warm','roast'].includes(gesture))exitControl.show(gesture);
-   if(rides.mode==='lift'&&rides.routeKind==='gondola'){stopButton.textContent='내리기';stopButton.disabled=exitPending||!reservation||!canExitGondola(reservation,frameNow);label.textContent=result?.transition==='boarding'?'자리로 이동 중':result?.transition==='exiting'?'승강장으로 내리는 중':result?.arrived?(result.station==='base'?'하단 베이스 · 문이 열렸어요':'구름정상 · 문이 열렸어요'):'구름정상 곤돌라';}
+   if(rides.mode==='lift'&&rides.routeKind==='gondola'){const open=!!reservation&&canExitGondola(reservation,frameNow);departed||=!result?.arrived&&!result?.transition;if(open&&departed&&!stayAboard)stop();stopButton.textContent=open?'내리기':stayAboard?'다음 역에서 내리기':'내리지 않고 계속 타기';stopButton.disabled=exitPending||!reservation||!!result?.transition;label.textContent=result?.transition==='boarding'?'자리로 이동 중':result?.transition==='exiting'?'승강장으로 내리는 중':result?.arrived?(result.station==='base'?'하단 베이스 · 문이 열렸어요':'구름정상 · 문이 열렸어요'):stayAboard?'구름정상 곤돌라 · 한 바퀴 둘러보는 중':'구름정상 곤돌라 · 도착하면 내려요';}
    return result;
   }
  };

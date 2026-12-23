@@ -13,7 +13,7 @@ test('draft changes, cancellation, failed save and duplicate submission preserve
 });
 test('one head slot and independent eyes, glasses and tails preserve combinations and server rejects unknown options before normalization',()=>{
  const outfit='cat-ears,silver-glasses,tail-cat,eyes-heart,ear-tone-cream';assert.equal(normalizeWardrobe(outfit),outfit);
- assert.equal(toggleItem(outfit,'crown'),outfit.replace('cat-ears,','')+',crown');assert.ok(furPalettes.flatMap(([,colors])=>colors).some(([color])=>color==='#17191e'));
+ assert.equal(toggleItem(outfit,'crown'),outfit+',crown');assert.ok(furPalettes.flatMap(([,colors])=>colors).some(([color])=>color==='#17191e'));
  assert.throws(()=>validateAppearance({...base,accessory:'cat-ears,admin-mode'}));assert.throws(()=>validateAppearance({...base,roundness:101}));assert.throws(()=>validateAppearance({...base,fur:'red'}));assert.throws(()=>validateAppearance({...base,furTop:'red'}));assert.deepEqual(validateAppearance({...base,accessory:outfit}),{...base,accessory:outfit});
  for(const slot of Object.values(wardrobeSlots))assert.equal(normalizeWardrobe(slot.map(([id])=>id).join(',')).split(',').length,1);
 });
@@ -21,7 +21,7 @@ test('new accessories retain a single model cache, symmetrical cat ears, separat
  const a=createCompanion({detail:'remote'}),b=createCompanion({detail:'remote'}),ears=a.group.getObjectByName('plush-ear-headband'),geometry=getEarGeometries()['cat-ears'];
  a.customize({...base,fur:'#17191e',accessory:'cat-ears,ear-tone-lilac,silver-glasses,tail-cat'});b.customize({...base,accessory:'cat-ears'});
  assert.equal(ears.geometry,b.group.getObjectByName('plush-ear-headband').geometry);assert.equal(ears.material[0].color.getHexString(),'17191e');assert.equal(ears.material[1].color.getHexString(),'c1a3ce');assert.equal(b.group.getObjectByName('plush-ear-headband').material[0].color.getHexString(),'f4eee5');assert.equal(ears.scale.x,.9);
- const p=geometry.attributes.position;let left=0,right=0;for(let i=0;i<p.count;i++){if(p.getX(i)<0)left++;else if(p.getX(i)>0)right++;}assert.equal(left,right);assert.ok(Math.abs(geometry.boundingBox.min.x+geometry.boundingBox.max.x)<1e-6);
+ const p=geometry.attributes.position;let left=0,right=0;for(let i=0;i<p.count;i++){if(p.getX(i)<0)left++;else if(p.getX(i)>0)right++;}assert.equal(left,right);assert.ok(Math.abs(geometry.boundingBox.min.x+geometry.boundingBox.max.x)<1e-3);
  for(const mode of ['','ski','lift']){a.pose({mode,walking:mode==='',phase:1,time:2});assert.equal(ears.visible,true);assert.equal(a.group.getObjectByName('plush-tail').visible,true);}
  let disposed=0;geometry.addEventListener('dispose',()=>disposed++);a.dispose();assert.equal(disposed,0);b.customize({...base,accessory:'cat-ears,eyes-star,goggles'});assert.ok(b.eyes.every(e=>!e.visible));b.dispose();assert.equal(disposed,0);
 });

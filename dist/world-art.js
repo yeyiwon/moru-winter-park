@@ -46,7 +46,7 @@ export function* buildArchipelagoSteps(api){
      const d=start+span*j/count,p=at(d,side*bridgeHalfWidth),post=mesh(new THREE.BoxGeometry(.18,1.14,.18),edgeMaterial,p.x,p.y+.57,p.z);post.rotation.y=yaw;
      cylinder(.16,.19,.12,bridgeStone,p.x,p.y+.13,p.z,scene,8);cylinder(.14,.14,.055,gold,p.x,p.y+1.17,p.z,scene,8);
      if(j%5===0||j===count)bridgeLantern(p,yaw);
-     else{const cap=ball(bridgeSnow,p.x,p.y+1.22,p.z,.145);cap.scale.y=.35;}
+     else{const cap=ball(bridgeSnow,p.x,p.y+1.19,p.z,.15);cap.scale.y=.075+.03*((j*7)%5)/5;cap.rotation.z=((j*3)%5-2)*.05;}
      if(j<count){const q=at(start+span*(j+1)/count,side*bridgeHalfWidth),mid=p.clone().lerp(q,.5),v=q.clone().sub(p);
       for(const h of [.28,.85]){const pts=[p.clone().add(new THREE.Vector3(0,h,0)),mid.clone().add(new THREE.Vector3(0,h-.05,0)),q.clone().add(new THREE.Vector3(0,h,0))];mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.035,6,false),edgeMaterial);}
       const lo=mid.clone().add(new THREE.Vector3(0,.33,0)),hi=mid.clone().add(new THREE.Vector3(0,.89,0)),left=mid.clone().addScaledVector(v,-.25).add(new THREE.Vector3(0,.6,0)),right=mid.clone().addScaledVector(v,.25).add(new THREE.Vector3(0,.6,0));for(const [u,w]of [[lo,left],[left,hi],[hi,right],[right,lo]])rod(u.toArray(),w.toArray(),.022,gold);
@@ -83,7 +83,7 @@ export function* buildArchipelagoSteps(api){
   // The old clock, gear wheels and decorative boats are intentionally removed.
   // Designed promenades and planted borders replace random grass and pebble rings.
   const soil=M('#2a3938',1),bedStone=M('#606771',.8);
-  const promenade=createSnowPaths({root:scene,stone:[M('#a3adae',1,0),M('#adb6b4',1,0),M('#a7afac',1,0)],snow:bridgeSnow,heightAt:surfaceHeight,contains:(x,z)=>landforms.some(form=>landDistance(x,z,form)<-.25),deferBuild:true});
+  const promenade=createSnowPaths({root:scene,stone:[M('#a3adae',1,0),M('#adb6b4',1,0),M('#a7afac',1,0)],snow:bridgeSnow,heightAt:surfaceHeight,contains:(x,z)=>Math.max(0,Math.min(1,(-.25-Math.min(...landforms.map(form=>landDistance(x,z,form))))/2.2)),deferBuild:true});
   // Keep the original blurred snow-path material; only connect its authored routes.
   for(const route of pathRoutes){promenade(route.points,route.width);yield;}
 

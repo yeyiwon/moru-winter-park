@@ -87,7 +87,7 @@ export function createFireworkScore(seed=1,musicId){
   const run=track.accents.filter(at=>at>crownAt+.9&&at<finalAt-1.1);
   for(let n=0;n<4&&run.length;n++){const pick=Math.floor(n*(run.length-1)/3);if(n&&pick===Math.floor((n-1)*(run.length-1)/3))continue;ending(run[pick],n%2?'chrysanthemum':'peony',[-62,24,-20,58][n],96+n%2*22,accents[(n+1)%3],1.15,1.9,3.2);}
   for(const [n,x]of [-76,-38,0,38,76].entries()){
-   ending(finalAt,'chrysanthemum',x,170-Math.abs(x)*.7,accents[n%3],n===2?1.85:1.6,3,4.6);
+   ending(finalAt+Math.abs(n-2)*.14,'chrysanthemum',x,170-Math.abs(x)*.7,accents[n%3],n===2?1.85:1.6,3,4.6,finalAt);
   }
   for(const side of [-1,1])ending(finalAt,'willow',side*56,126,'#ffdb9a',1.5,2.9,5.6);
   for(const [n,x]of [-66,-22,22,66].entries())ending(finalAt+.2+n*.1,'glitter',x,82-Math.abs(x)*.2,'#e7edff',.95,2.1,4,finalAt);

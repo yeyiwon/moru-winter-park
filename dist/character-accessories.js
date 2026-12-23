@@ -441,8 +441,9 @@ function balaclava(remote,style){
  loop(angle,.047,0);if(style!=='kitty')loop(angle+.123,.006,1);
  for(let i=0;i<n;i++){
   const a=i*2*Math.PI/n;
-  const row=Array.from({length:9},(_,j)=>point(a+.05*Math.sin(j*.32),angle+.13+j*.13,.002));
-  add(tube(row,.004,10,4));
+  // Ribs run on to the back of the head; stopping halfway left a bald, moulded-looking cap behind.
+  const row=Array.from({length:9},(_,j)=>point(a+.05*Math.sin(j*.32),angle+.13+j*.225,.002));
+  add(tube(row,.004,remote?10:16,4));
   add(tube([point(a,angle-.045,.034),point(a,angle,.047),point(a,angle+.046,.034)],.009,4,4));
  }
  if(style==='bandit'||kerchiefStyles.includes(style)){
