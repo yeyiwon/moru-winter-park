@@ -10,11 +10,11 @@ export function createSkiCamera(baseFov){
    if(on&&wasAir&&!ride.air)dipSpeed-=(2.2+5*ride.impact)*tune.camShake;if(on&&ride.crash&&!wasCrash)shake=1;
    wasAir=on?ride.air:0;wasCrash=on?ride.crash:0;
    dipSpeed+=(-dip*95-dipSpeed*13)*dt;dip+=dipSpeed*dt;shake=Math.max(0,shake-dt*1.6);
-   s.fov=ease(s.fov,baseFov+(still||!on?0:tune.camFov*(20*pace**1.35+(boosting?9:0)+3*(ride.snap||0))),boosting?7:3.2);
+   s.fov=ease(s.fov,baseFov+(still||!on?0:tune.camFov*(17*pace**1.35+(boosting?7:0)+3*(ride.snap||0))),boosting?7:3.2);
    s.distance=ease(s.distance,on?(.62-.13*pace+(boosting?.07:0))*tune.camDistance:1,2.6);
    grade=ease(grade,on?Math.max(-.1,Math.min(.62,slope)):0,ride?.air>0?1.2:2.4);trim=ease(trim,on?-.03-.03*pace+(ride.air>2?.06:0):0,2.6);s.pitch=trim+grade*.62;
    // Bank into the turn like a chase pilot: the horizon answers the edge before the heading does.
-   s.roll=ease(s.roll,on&&!still&&!ride.air?-(ride.lean*.075*pace+(ride.drift||0)*.05)*tune.camShake:0,ride?.drift?5:4);
+   s.roll=ease(s.roll,on&&!still&&!ride.air?-(ride.lean*.045*pace+(ride.drift||0)*.035)*tune.camShake:0,ride?.drift?5:4);
    s.yaw=on?ride.slip*.28-ride.lean*.05*pace:0;
    const rumble=still||!on?0:tune.camShake*(shake*.16+(boosting?.022:0)+(ride.recovery>0?.05:0)+(ride.air?0:.012*pace*pace));
    s.x=rumble*Math.sin(clock*47)*Math.sin(clock*31+1);s.y=(still?0:dip)+rumble*Math.sin(clock*53+2);

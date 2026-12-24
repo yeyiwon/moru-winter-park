@@ -33,16 +33,21 @@ export function sampleCableRide(route,elapsed){
  else{p=sampleRide(route,0);const a=smooth((t-returnAt-travel)/turn)*Math.PI,c=Math.cos(p.yaw),s=Math.sin(p.yaw);p.x-=c*6*(1+Math.cos(a))+s*6*Math.sin(a);p.z+=s*6*(1+Math.cos(a))-c*6*Math.sin(a);p.yaw+=Math.PI+a;}
  return {...p,arrived:arrived&&doors>=.99,doors,station,cycle,dwellRemaining:station==='base'?dwell-t:station==='summit'?topAt+topDwell-t:0};
 }
-// grip: how fast the direction of travel follows the edges (1/s). A drift lowers it, so the skis point
-// into the bend while the rider keeps sliding outward.
-export const skiPhysics={ski:{drag:.0030,friction:.035,turn:1.36,edgeResponse:10,brake:17,maxSpeed:56,grip:8},board:{drag:.0031,friction:.032,turn:1.18,edgeResponse:4.6,brake:16,maxSpeed:56,grip:5.6}};
+// turn: rad/s at a standstill, easing with speed. grip: how fast travel follows the edges (1/s); a drift lowers it,
+// so the rider points into the bend and keeps sliding outward. Skis are quick on edge and fastest in linked
+// carves; the board is slower to roll over but slides wider, charges sooner and flies higher.
+export const skiPhysics={ski:{drag:.0030,friction:.035,turn:2.25,edgeResponse:11,brake:15,maxSpeed:50,grip:9,drift:2.3,charge:1,jump:1,carve:1},board:{drag:.0031,friction:.032,turn:2.1,edgeResponse:7.5,brake:14,maxSpeed:48,grip:6.8,drift:2.15,charge:1.3,jump:1.18,carve:.7}};
+// Heavier than life: a kicker is about two seconds of flight, short enough to stay in charge of the landing.
+const AIR_GRAVITY=17;
 // Holding a drift stores one of two boosts; letting go releases it.
 export const driftTiers=[[.75,.8],[1.7,1.5]];
+// Where the run goes from here, keeping the rider's own line across it.
+const flowAngle=(z,id,look)=>Math.atan2(skiRunCenter(z+look,id)-skiRunCenter(z,id),look);
 const trackAngle=(z,id)=>Math.atan2(skiRunCenter(z+5,id)-skiRunCenter(z-5,id),10);
 export function createRideController(routes){
- let lane=0,mode='',elapsed=0,last=null,speed=0,x=0,z=0,heading=0,launched=false,steer=0,recovery=0,runId='main',activeRoute='',crossed=false,equipment='ski',air=0,vertical=0,jumpHeld=false,checkpoint=null,checkpointTime=0,landing=0;
- let origin=null,course=0,drift=0,charge=0,boost=0,carve=0,crash=0,spin=0,impact=0,load=0,snap=0;
- function reset(){lane=speed=steer=recovery=air=vertical=landing=drift=charge=boost=carve=crash=spin=impact=load=snap=0;course=heading;launched=crossed=jumpHeld=false;}
+ let mode='',elapsed=0,last=null,speed=0,x=0,z=0,heading=0,launched=false,steer=0,recovery=0,runId='main',activeRoute='',crossed=false,equipment='ski',air=0,vertical=0,jumpHeld=false,checkpoint=null,checkpointTime=0,landing=0;
+ let origin=null,course=0,drift=0,charge=0,boost=0,carve=0,crash=0,spin=0,impact=0,load=0,snap=0,pop=0;
+ function reset(){pop=speed=steer=recovery=air=vertical=landing=drift=charge=boost=carve=crash=spin=impact=load=snap=0;course=heading;launched=crossed=jumpHeld=false;}
  function summitPose(){const route=routes[activeRoute],[x,y,z]=last?.station==='base'&&route.baseExit?route.baseExit:route.exit;mode='summit';last={x,y:y+.86,z,yaw:0,arrivalYaw:route.arrivalYaw??.6};return {...last,mode};}
  return{get mode(){return mode;},get equipment(){return equipment;},get routeKind(){return activeRoute;},get arrived(){return mode==='lift'&&last?.arrived;},syncElapsed(seconds){if(mode==='lift')elapsed=Math.max(0,seconds);},
   disembark(pose){if(mode!=='lift'||!last?.arrived&&!pose)return null;if(pose){mode='summit';last={...pose,mode,arrivalYaw:pose.yaw};return last;}return summitPose();},
@@ -60,8 +65,10 @@ export function createRideController(routes){
    dt=clamp(dt,0,120);
    if(mode==='lift'){elapsed+=dt;last=sampleCableRide(routes[activeRoute],elapsed);if(last.arrived&&activeRoute!=='gondola')return summitPose();return {...last,mode,routeKind:activeRoute};}
    const model=skiPhysics[equipment],finish=skiArrival.finishZ;let remaining=dt;
-   if(input.jump&&!jumpHeld&&air===0&&launched){const slope=alpineHeight(x,z)-alpineHeight(x+Math.sin(heading),z+Math.cos(heading));vertical=4.3-speed*slope/Math.sqrt(1+slope*slope);air=.001;}jumpHeld=!!input.jump;
-   while(remaining>0){const step=Math.min(.025,remaining);remaining-=step;if(launched&&!crossed)elapsed+=step;recovery=Math.max(0,recovery-step);landing=Math.max(0,landing-step*4);
+   // A jump pressed just before a lip is kept for it instead of being spent on the way up.
+   if(input.jump&&!jumpHeld)pop=.45;
+   if(input.jump&&!jumpHeld&&air===0&&launched&&!skiJumps.some(j=>{const p=skiJumpCoordinates(j,x,z);return p.along>-.45*speed&&p.along<0&&Math.abs(p.side)<j.width/2;})){const slope=alpineHeight(x,z)-alpineHeight(x+Math.sin(heading),z+Math.cos(heading));pop=0;vertical=5.8*model.jump-speed*slope/Math.sqrt(1+slope*slope);air=.001;}jumpHeld=!!input.jump;
+   while(remaining>0){const step=Math.min(.025,remaining);remaining-=step;if(launched&&!crossed)elapsed+=step;recovery=Math.max(0,recovery-step);landing=Math.max(0,landing-step*4);pop=Math.max(0,pop-step);
     const guided=input.guide==='easy';
     if(input.push||guided&&!input.brake)launched=true;
     const oldX=x,oldZ=z,oldGround=alpineHeight(x,z),slope=air>0?0:oldGround-alpineHeight(x+Math.sin(course),z+Math.cos(course)),manual=crash>0?0:clamp(input.steer||0,-1,1);
@@ -72,16 +79,19 @@ export function createRideController(routes){
     }
     // The touch brake doubles as the drift button: it only brakes while the stick is centred.
     const braking=!!input.brake||crossed||!!input.handbrake&&!drift&&Math.abs(manual)<.3;
-    let turn=manual;
-    if(guided&&!crossed){
-     // Hold a lateral line through bends. Never queue a turn while stopped or airborne.
-     const look=6+.55*speed,limit=Math.min(3.1,.42*skiRunHalfWidth(z+look,'easy'));
-     const axis=Math.sign(manual)*Math.max(0,Math.abs(manual)-.08)/.92;
-     if(!braking&&air===0)lane-=axis*step*Math.min(speed*.52, equipment==='board'?3.6:4.6);
-     lane=clamp(lane,-limit,limit);
-     const aim=Math.atan2(skiRunCenter(z+look,'easy')+lane-x,look);
-     turn=clamp(angle(heading-aim+drift*.5)*4,-1,1);
-    }else if(drift)turn=drift*(.92+.48*drift*manual);
+    // With no key held the skis settle on the direction of the run, never on its middle: the line is the rider's.
+    // Heading out of the piste is resisted before the net, and a drift may use more of the width.
+    // Someone already heading for a kicker is lined up with it; its place beside the net is no reason to turn them away.
+    const ramp=skiJumps.find(j=>{const p=skiJumpCoordinates(j,x,z);return p.along>-110&&p.along<12&&Math.abs(p.side)<j.width*1.4&&Math.abs(angle(course-j.yaw))<.9;});
+    const look=6+.6*speed,flow=ramp?Math.atan2(ramp.x+Math.sin(ramp.yaw)*30-x,ramp.z+Math.cos(ramp.yaw)*30-z):flowAngle(z,runId,look);let turn=drift?drift*(.9+.55*drift*manual):manual;
+    if(!crossed&&!crash&&air===0){
+     turn+=clamp(angle(heading-flow)*2.6,-1,1)*Math.max(0,1-Math.abs(manual)*2)*(drift?0:guided?1:.8);
+     // At a fork the net to respect is the one of whichever run lies ahead, so every branch stays a free choice.
+     const px=x+Math.sin(course)*speed*.75,pz=z+Math.cos(course)*speed*.75,share=id=>(px-skiRunCenter(pz,id))/skiRunHalfWidth(pz,id);
+     const side=skiRuns.filter(r=>r.id===runId||pz>=r.startZ&&pz<=r.finish).map(r=>share(r.id)).reduce((a,b)=>Math.abs(b)<Math.abs(a)?b:a);
+     const guard=clamp((Math.abs(side)-(drift?.7:.68))/.3,0,1);if(guard&&!ramp)turn=turn*(1-guard*.85)+Math.sign(side)*guard*1.15;
+    }
+    turn=clamp(turn,-1.45,1.45);
     steer+=((Math.abs(turn)<.04?0:turn)-steer)*(1-Math.exp(-step*model.edgeResponse));
     // Arcade gravity and stronger launch help keep the compact course near one minute.
     // Gravity still follows the terrain; braking and optional ramp bypasses remain under player control.
@@ -91,37 +101,38 @@ export function createRideController(routes){
     carve+=((air>0||drift||braking?0:Math.abs(steer)*clamp((speed-5)/12,0,1))-carve)*(1-Math.exp(-step*7));
     // Holding an edge loads the ski and tightens the arc; rolling onto the other edge gives that load back
     // as speed. Linked turns are therefore faster than a straight schuss, which is the whole fun of carving.
-    snap=Math.max(0,snap-step*2.2);const gripped=air===0&&!drift&&!braking&&!crash&&!crossed;
-    if(Math.sign(steer)===-Math.sign(load)&&Math.abs(steer)>.12){if(gripped&&Math.abs(load)>.4){snap=Math.abs(load);speed+=2.6*snap*tune.carve;}load=0;}
-    load=gripped&&carve>.18?load+(Math.sign(steer)-load)*(1-Math.exp(-step*1.7*Math.abs(steer))):load*Math.exp(-step*3);
-    const scrub=speed*Math.sin(slip)**2*(drift?.16:.4),limit=guided?Math.min(boost>0?24:18,tune.topSpeed):Math.min(model.maxSpeed,tune.topSpeed+(boost>0?8*tune.boost:0));
+    snap=Math.max(0,snap-step*2.2);const gripped=Math.abs(manual)>.1&&air===0&&!drift&&!braking&&!crash&&!crossed;
+    if(Math.sign(steer)===-Math.sign(load)&&Math.abs(steer)>.12){if(gripped&&Math.abs(load)>.3){snap=Math.abs(load);speed+=2.6*snap*tune.carve*model.carve;}load=0;}
+    load=gripped&&carve>.18?load+(Math.sign(steer)-load)*(1-Math.exp(-step*3*Math.abs(steer))):load*Math.exp(-step*3);
+    const scrub=speed*Math.sin(slip)**2*(drift?.16:.4),limit=guided?Math.min(boost>0?25:19,tune.topSpeed):Math.min(model.maxSpeed,tune.topSpeed+(boost>0?12*tune.boost:snap*4));
     speed=launched?clamp(speed+(gravity+push+thrust+carve*.9*tune.carve-model.friction*tune.friction-model.drag*speed*speed-scrub-(crash>0?speed*1.6:0)-(braking?(crossed?Math.max(model.brake,speed*speed/(2*Math.max(.5,finish-z))):model.brake):0))*step,0,Math.max(limit,speed-9*step)):0;
-    heading=angle(heading-steer*step*model.turn*tune.turn*(drift?1.3:1+(.16*carve+.30*Math.abs(load))*tune.carve)/(1+speed*.045)*(air>0?.25:1));
+    heading=angle(heading-steer*step*model.turn*tune.turn*(drift?1.25:1+(.12*carve+.24*Math.abs(load))*tune.carve*model.carve)/(1+speed*.05)*(air>0?.25:1));
     // In the air the skis turn but the flight path does not.
-    if(air===0)course=angle(course+angle(heading-course)*(1-Math.exp(-step*(drift?2.1/tune.driftHold:model.grip/tune.inertia))));
-    if(drift)charge+=step*(.45+1.3*Math.min(.7,Math.abs(slip)));
+    if(air===0)course=angle(course+angle(heading-course)*(1-Math.exp(-step*(drift?model.drift/tune.driftHold:model.grip/tune.inertia))));
+    if(drift)charge+=step*model.charge*(.45+1.3*Math.min(.7,Math.abs(slip)));
     // Drift held in the air is a spin; let go and it settles on the nearest full turn.
     if(air>0){if(input.drift&&air>.35)spin+=step*8.5*(manual<0?1:-1);else spin+=(Math.round(spin/(2*Math.PI))*2*Math.PI-spin)*(1-Math.exp(-step*9));}
     const travel=speed*step/Math.sqrt(1+slope*slope),nx=x+Math.sin(course)*travel,nz=z+Math.cos(course)*travel;
     if(launched){if(onPiste(nx,nz)&&summitPositionValid(nx,nz)){x=nx;z=nz;runId=skiRunAt(x,z).id;}
      else{
-      // The piste edge is a soft bank: glance off it along the run, or tumble when hitting it square on.
+      // The piste edge is a soft bank: it turns the rider back along the run and always lets go of them.
       const along=trackAngle(z,runId),inward=Math.sign(skiRunCenter(z,runId)-x)||1,hit=Math.abs(Math.sin(angle(course-along)))*speed;
-      if(hit>15&&!crash&&air===0&&!guided){crash=1.15;speed*=.5;drift=charge=boost=0;}
-      speed*=Math.exp(-step*(1.4+hit*.09));recovery=.2;
-      const out=angle(along+inward*.16),slideX=x+Math.sin(out)*speed*step*.6,slideZ=z+Math.cos(out)*speed*step*.6;
+      if(hit>27&&!crash&&air===0&&!guided){crash=.8;speed*=.6;drift=charge=boost=0;}
+      speed*=Math.exp(-step*Math.min(2.2,hit*.12));recovery=.2;
+      const out=angle(along+inward*.3),shift=Math.max(1.5,speed*.5)*step,slideX=x+Math.sin(out)*speed*step*.8+inward*shift,slideZ=z+Math.cos(out)*speed*step*.8;
       if(onPiste(slideX,slideZ)&&summitPositionValid(slideX,slideZ)){x=slideX;z=slideZ;runId=skiRunAt(x,z).id;}
-      else if(speed>.5&&onPiste(x+inward*.05,z))x+=inward*.05;
-      const bend=1-Math.exp(-step*6);heading=angle(heading+angle(out-heading)*bend);course=angle(course+angle(out-course)*bend);
+      // Where two runs merge there is a wedge outside both: a step towards the middle is always allowed there.
+      else if(summitPositionValid(x+inward*shift,z))x+=inward*shift;
+      const bend=1-Math.exp(-step*9);heading=angle(heading+angle(out-heading)*bend);course=angle(course+angle(out-course)*bend);
      }
     }
     // Crossing a kicker lip launches once; slow/braking riders can roll over it.
     if(air===0&&speed>10&&!braking)for(const jump of skiJumps){if(Math.abs(z-jump.z)>3)continue;const a=skiJumpCoordinates(jump,oldX,oldZ),b=skiJumpCoordinates(jump,x,z);if(a.along<0&&b.along>=0&&Math.abs(b.side)<jump.width/2-1.5){const down=(mountainGroundHeight(x-Math.sin(course),z-Math.cos(course))-mountainGroundHeight(x+Math.sin(course),z+Math.cos(course)))/2;
      // Carry the downhill velocity through take-off; an absolute upward impulse
      // on a steep piste sent riders tens of metres above the safe landing zone.
-     const takeoffSlope=down-2*jump.height/jump.length;vertical=Math.min(7,4+speed*.07)-speed*takeoffSlope/Math.sqrt(1+takeoffSlope*takeoffSlope);air=.001;break;}}
+     const takeoffSlope=down-2*jump.height/jump.length;const popped=pop>0;pop=0;vertical=(Math.min(8,4.6+speed*.09)+(popped?2.4:0))*model.jump-speed*takeoffSlope/Math.sqrt(1+takeoffSlope*takeoffSlope);air=.001;break;}}
     // Integrate height in world space, so a falling slope does not drag airborne skiers down.
-    if(air>0||vertical){vertical-=9.81*step;air+=vertical*step+oldGround-alpineHeight(x,z);if(air<=0){
+    if(air>0||vertical){vertical-=AIR_GRAVITY*step;air+=vertical*step+oldGround-alpineHeight(x,z);if(air<=0){
       const turns=Math.round(Math.abs(spin)/(2*Math.PI)),off=Math.abs(angle(spin));impact=clamp((-vertical-speed*.25)/9,.15,1);air=vertical=spin=0;landing=1;
       // A finished spin earns a boost; landing sideways only costs speed.
       if(off>.9)speed*=.72;else{speed*=.985;if(turns)boost=Math.max(boost,.7+.4*Math.min(2,turns));}

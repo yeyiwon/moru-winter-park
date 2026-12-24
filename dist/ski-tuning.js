@@ -1,7 +1,7 @@
 // Live ski feel. Every value is a plain number read each step, so a slider changes the ride at once.
 // 1 is the authored feel for every multiplier. Open the panel with ?tune=ski.
 export const skiTuningSpec=[
- ['topSpeed','최고 속도',20,56,1,46,'m/s'],
+ ['topSpeed','최고 속도',20,50,1,36,'m/s'],
  ['accel','가속도',.4,2,.05,1],
  ['turn','회전 반응',.5,2,.05,1],
  ['inertia','관성',.4,2.5,.05,1],

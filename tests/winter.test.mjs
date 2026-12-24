@@ -22,7 +22,7 @@ test('ski input changes the line and braking reduces speed without leaving the s
  assert.ok(a.x>b.x+2);assert.ok(d.speed<c.speed);for(const p of [a,b,c,d])assert.ok(Math.abs(p.y-alpineHeight(p.x,p.z)-.88/Math.cos(p.tilt))<1e-6);
 });
 
-test('ski waits for a deliberate push and does not follow the route center automatically',()=>{const r=createRideController(routes);r.start('lift');r.update(45);r.start('ski',courseStart());const waiting=r.update(10);assert.equal(waiting.speed,0);assert.ok(waiting.z<routes.lift.exit[2]);let p;for(let i=0;i<160;i++)p=r.update(.05,{push:true});assert.ok(Math.abs(p.x-waiting.x-Math.tan(waiting.heading)*(p.z-waiting.z))<.01);assert.ok(p.z>waiting.z);assert.ok(Math.abs(p.x-skiCenter(p.z))>.01);});
+test('ski waits for a deliberate push, then eases along the run without snapping to its center',()=>{const r=createRideController(routes);r.start('lift');r.update(45);r.start('ski',courseStart());const waiting=r.update(10);assert.equal(waiting.speed,0);assert.ok(waiting.z<routes.lift.exit[2]);let p;for(let i=0;i<160;i++)p=r.update(.05,{push:true});assert.ok(p.z>waiting.z);assert.ok(Math.abs(p.x-skiCenter(p.z))<skiHalfWidth(p.z)*.8,'stays on the open snow with no steering');assert.ok(Math.abs(p.x-skiCenter(p.z))>.01);});
 
 test('the summit has a broad launch terrace before voluntary departure',()=>{for(const x of [-10,0,10])for(const dz of [-2,0,2])assert.ok(Math.abs(alpineHeight(peakSummit.x+x,peakSummit.z+dz)-peakSummit.height)<.1);const r=createRideController(routes);r.start('upperlift');r.syncElapsed(routes.upperlift.duration);const a=r.update(0);let p;for(let i=0;i<20;i++)p=r.update(.05,{x:-1,z:0});assert.ok(p.x<a.x-2);r.start('ski');const launch=r.update(0);assert.equal(launch.x,p.x);assert.equal(launch.z,p.z);});
 

@@ -6,6 +6,8 @@ import {skiTuning as tune} from './ski-tuning.js';
 
 const TRACK_LIMIT=1536,LIFETIME=12,SPACING=.42;
 const powderBudget={high:640,medium:380,low:160},POWDER_LIMIT=powderBudget.high;
+// Snow thrown by a drift takes on aurora light as the drift is stored: green first, then warm lamplight.
+const NONE=[0,0,0],PALE=[.8,.9,1],CHARGED=[null,[.35,1.5,.95],[1.8,1.15,.4]];
 const clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value));
 
 export function createSkiTrails(scene){
@@ -41,22 +43,25 @@ export function createSkiTrails(scene){
 #include <colorspace_fragment>
 }`});
   const tracks=new T.InstancedMesh(geometry,material,TRACK_LIMIT);tracks.name='temporary-ski-tracks';tracks.frustumCulled=false;tracks.instanceMatrix.setUsage(T.DynamicDrawUsage);tracks.visible=false;scene.add(tracks);
-  const powderGeometry=new T.PlaneGeometry(1,1),powderLook=new T.InstancedBufferAttribute(new Float32Array(POWDER_LIMIT*3),3),powderFlow=new T.InstancedBufferAttribute(new Float32Array(POWDER_LIMIT*3),3);
-  for(const [name,attribute]of [['powderLook',powderLook],['powderFlow',powderFlow]]){attribute.setUsage(T.DynamicDrawUsage);powderGeometry.setAttribute(name,attribute);}
+  const powderGeometry=new T.PlaneGeometry(1,1),powderLook=new T.InstancedBufferAttribute(new Float32Array(POWDER_LIMIT*3),3),powderFlow=new T.InstancedBufferAttribute(new Float32Array(POWDER_LIMIT*3),3),powderTint=new T.InstancedBufferAttribute(new Float32Array(POWDER_LIMIT*3),3);
+  for(const [name,attribute]of [['powderLook',powderLook],['powderFlow',powderFlow],['powderTint',powderTint]]){attribute.setUsage(T.DynamicDrawUsage);powderGeometry.setAttribute(name,attribute);}
   // Thrown snow is a torn sheet of grains, not a ball of steam: each card lies along its own flight, frays
   // into grains at the trailing end and is lit from above.
-  const powderMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,
-    vertexShader:`attribute vec3 powderLook;attribute vec3 powderFlow;varying vec2 coord;varying vec3 look;varying float near;varying float up;varying float grainScale;
-      void main(){look=powderLook;vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float size=length(instanceMatrix[0].xyz);
-       vec2 flow=(viewMatrix*vec4(powderFlow,0.)).xy;float pace=length(flow);vec2 along=pace>.05?flow/pace:vec2(0.,1.),side=vec2(along.y,-along.x);float stretch=1.+min(2.6,pace*.34);
+  const riderFlow={value:new T.Vector3()};
+  const powderMaterial=new T.ShaderMaterial({uniforms:{riderFlow},transparent:true,depthWrite:false,
+    vertexShader:`uniform vec3 riderFlow;attribute vec3 powderLook;attribute vec3 powderFlow;attribute vec3 powderTint;varying vec3 glow;varying vec2 coord;varying vec3 look;varying float near;varying float up;varying float grainScale;
+      void main(){look=powderLook;glow=powderTint;vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float size=length(instanceMatrix[0].xyz);
+       // The camera rides along, so a streak follows the motion relative to it, as projected on the screen.
+       vec3 v=(viewMatrix*vec4(powderFlow-riderFlow,0.)).xyz;vec2 flow=v.xy-center.xy*(v.z/min(-1.,center.z));float pace=length(flow);vec2 along=pace>.05?flow/pace:vec2(0.,1.),side=vec2(along.y,-along.x);float stretch=1.+min(1.7,pace*.16);
        coord=position.xy*2.;grainScale=size;vec2 offset=side*position.x*size*2./sqrt(stretch)+along*position.y*size*2.*stretch;up=offset.y/max(.05,size*stretch);center.xy+=offset;near=smoothstep(2.4,6.,-center.z);gl_Position=projectionMatrix*center;coord.y*=stretch;}`,
-    fragmentShader:`varying vec2 coord;varying vec3 look;varying float near;varying float up;varying float grainScale;
+    fragmentShader:`varying vec3 glow;varying vec2 coord;varying vec3 look;varying float near;varying float up;varying float grainScale;
       float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
       void main(){vec2 p=coord;float r=length(vec2(p.x,p.y*.42));if(r>1.)discard;
        vec2 q=vec2(p.x*2.6,p.y*1.15)+look.y*61.;float tear=.6*noise(q)+.4*noise(q*2.7+8.),grain=noise(p*vec2(15.,11.)*(.6+grainScale*1.6)+look.y*173.);
        float sheet=smoothstep(.10+look.z*.50,.62+look.z*.34,(1.-r)*.95+tear*.66-.22),body=sheet*mix(.42,1.,smoothstep(.34+look.z*.2,.66,grain));
        vec3 color=mix(vec3(.30,.40,.60),vec3(.86,.93,1.),clamp(.42+up*.32+tear*.38,0.,1.));
+       color=mix(color,glow*(.35+tear),.62*step(.01,glow.g));
        gl_FragColor=vec4(color,body*look.x*near);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -64,7 +69,7 @@ export function createSkiTrails(scene){
   const powder=new T.InstancedMesh(powderGeometry,powderMaterial,POWDER_LIMIT);powder.name='ski-turn-powder';powder.frustumCulled=false;powder.visible=false;powder.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(powder);const crystals=air(scene);
   const particles=Array.from({length:POWDER_LIMIT},()=>({age:2,life:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,radius:0,seed:0,alpha:0}));
   const matrix=new T.Matrix4(),right=new T.Vector3(),forward=new T.Vector3(),up=new T.Vector3(0,1,0),scale=new T.Vector3();
-  let previous=null,trackCursor=0,powderCursor=0,emission=0,trackCount=0,powderCount=0,lastTime=0,seed=193,budget=POWDER_LIMIT,wasAir=0,wasCrash=0,wasSnap=0,tier='';
+  let previous=null,trackCursor=0,powderCursor=0,emission=0,trackCount=0,powderCount=0,lastTime=0,seed=193,budget=POWDER_LIMIT,wasAir=0,wasCrash=0,wasSnap=0,wasBoost=0,tier='';
   const random=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};
   const onSnow=(x,z)=>mountainDistance(x,z-alpineShift)<-1;
 
@@ -79,10 +84,10 @@ export function createSkiTrails(scene){
     births.setX(trackCursor,time);strengths.setXY(trackCursor,a.press,b.press);trackCursor=(trackCursor+1)%TRACK_LIMIT;
   }
   // side: +1 throws to the rider's left. out/lift in m/s; carry is the share of travel speed kept.
-  function throwSnow(state,{side,out,lift,carry,size,life,alpha=.6,spread=.4,back=.35}){
+  function throwSnow(state,{side,out,lift,carry,size,life,alpha=.6,spread=.4,back=.35,tint=null}){
     const p=particles[powderCursor];powderCursor=(powderCursor+1)%budget;
     const c=state.course,rx=Math.cos(c),rz=-Math.sin(c),fx=Math.sin(c),fz=Math.cos(c),j=.55+random()*.9,w=(random()-.5)*spread,lag=back+random()*(.5+state.speed*.05);
-    p.age=0;p.life=life*(.65+random()*.7);p.seed=random();p.alpha=alpha;p.radius=size*(.6+random()*.8);
+    p.tint=tint;p.age=0;p.life=life*(.65+random()*.7);p.seed=random();p.alpha=alpha;p.radius=size*(.6+random()*.8);
     p.x=state.x+rx*side*.34-fx*lag+w*rx;p.z=state.z+rz*side*.34-fz*lag+w*rz;p.y=alpineHeight(p.x,p.z)+.05;
     p.vx=rx*side*out*j+fx*state.speed*carry+w*2;p.vz=rz*side*out*j+fz*state.speed*carry+w*2;p.vy=lift*(.5+random()*.8);
   }
@@ -92,11 +97,11 @@ export function createSkiTrails(scene){
     setQuality(quality){budget=powderBudget[quality]||powderBudget.medium;powder.count=budget;if(powderCursor>=budget)powderCursor=0;for(let i=budget;i<POWDER_LIMIT;i++)particles[i].age=particles[i].life;},
     update(input){
       if(input.quality&&input.quality!==tier){tier=input.quality;this.setQuality(tier);}
-      const {x,z,yaw=0,time=0,active=false,still=false}=input,dt=clamp(Number.isFinite(input.dt)?input.dt:0,0,.1),speed=clamp(input.speed||0,0,40),lean=clamp(input.lean||0,-1,1),gear=input.gear==='board'||input.gear==='snowboard'?'board':'ski';
+      const {x,z,yaw=0,time=0,active=false,still=false}=input,dt=clamp(Number.isFinite(input.dt)?input.dt:0,0,.1),speed=clamp(input.speed||0,0,50),lean=clamp(input.lean||0,-1,1),gear=input.gear==='board'||input.gear==='snowboard'?'board':'ski';
       const course=input.course??yaw,slip=input.slip||0,airborne=input.air>0;
       if(time<lastTime){births.array.fill(-99);births.needsUpdate=true;for(const p of particles)p.age=p.life;reset();}lastTime=time;uniforms.time.value=time;
       const placed=active&&!still&&Number.isFinite(x)&&Number.isFinite(z)&&Number.isFinite(yaw)&&onSnow(x,z),riding=placed&&!airborne&&speed>.8;
-      const state={x,z,course,speed};
+      const state={x,z,course,speed};riderFlow.value.set(Math.sin(course)*speed,0,Math.cos(course)*speed);
       if(placed&&wasAir&&!airborne){
         // Landing: a ring of snow, sized by the vertical impact.
         const power=input.impact??.4,n=Math.round((14+34*power)*tune.powder);
@@ -105,7 +110,9 @@ export function createSkiTrails(scene){
       if(placed&&input.crash>0&&!wasCrash)for(let i=0;i<Math.round(46*tune.powder);i++)throwSnow(state,{side:random()*2-1,out:4,lift:4.2,carry:.7,size:.5,life:1.1,alpha:.7,spread:2,back:-.6});
       // The edge change that pays back a carve kicks a short fan off both skis.
       if(riding&&input.snap>wasSnap+.2)for(let i=0;i<Math.round(26*input.snap*tune.powder);i++)throwSnow(state,{side:i%2?1:-1,out:3.4,lift:2.2,carry:.65,size:.3,life:.55,alpha:.8,spread:.5,back:.1});
-      wasSnap=input.snap||0;wasAir=airborne&&placed;wasCrash=placed?input.crash||0:0;
+      // A stored drift let go: the light it gathered bursts off both edges.
+      if(riding&&input.boost>wasBoost+.2)for(let i=0;i<Math.round(34*tune.powder);i++)throwSnow(state,{side:i%2?1:-1,out:5.5,lift:2.6,carry:.85,size:.3,life:.8,alpha:.7,spread:.8,back:-.2,tint:CHARGED[input.boost>1?2:1]});
+      wasBoost=input.boost||0;wasSnap=input.snap||0;wasAir=airborne&&placed;wasCrash=placed?input.crash||0:0;
       if(!riding)reset();
       if(!riding&&!trackCount&&!powderCount)return;
       if(riding){
@@ -124,7 +131,7 @@ export function createSkiTrails(scene){
         emission=Math.min(24,emission+rate*Math.min(1,speed/8)*dt*tune.powder*(budget/POWDER_LIMIT));
         for(;emission>=1;emission--){
           if(kind==='brake')throwSnow(state,{side:random()<.5?-1:1,out:1.2+2.6*pace,lift:1.1+1.7*pace,carry:.75,size:.32,life:.7,alpha:.6,spread:1.1,back:-.7});
-          else if(kind==='drift')throwSnow(state,{side:input.drift,out:3+6*pace,lift:1.6+2.6*pace,carry:.7,size:.44,life:.66,alpha:.8,spread:.7,back:.1});
+          else if(kind==='drift')throwSnow(state,{side:input.drift,out:3+6*pace,lift:1.3+1.9*pace,carry:.7,size:.4,life:.66,alpha:.8,spread:.7,back:.1,tint:CHARGED[input.charge]});
           else if(kind==='carve')throwSnow(state,{side:outside,out:2+5*pace*Math.abs(lean),lift:1+2*pace*Math.abs(lean),carry:.6,size:.27,life:.52,alpha:.75,back:.15});
           else throwSnow(state,{side:random()*2-1,out:1.1,lift:.3+.3*pace,carry:.2,size:.15,life:.45,alpha:.26,spread:.6});
         }
@@ -133,15 +140,15 @@ export function createSkiTrails(scene){
       powderCount=0;
       for(let i=0;i<budget;i++){
         const p=particles[i];p.age+=dt;if(p.age>=p.life||still){powderLook.setX(i,0);continue;}
-        const drag=Math.exp(-dt*2.2);p.vx*=drag;p.vz*=drag;p.vy=p.vy*Math.exp(-dt*1.1)-8.4*dt;powderFlow.setXYZ(i,p.vx,p.vy,p.vz);
+        const drag=Math.exp(-dt*2.2);p.vx*=drag;p.vz*=drag;p.vy=p.vy*Math.exp(-dt*1.1)-8.4*dt;powderFlow.setXYZ(i,p.vx,p.vy,p.vz);powderTint.setXYZ(i,...(p.tint||NONE));
         p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
         const life=p.age/p.life,floor=alpineHeight(p.x,p.z);if(p.y<floor+.04){p.y=floor+.04;p.vy=0;}
         // Heavier grains outrun the cloud that carries them.
-        if(p.age<.7)for(let j=1;j<=2;j++){const t=p.age,k=j*.6,gy=p.y+.25*k+t*(p.vy*.35*k+.7)-2.4*t*t;if(gy>floor)crystals.push(p.x+p.vx*t*.55*k+(p.seed-.5)*j*.5,gy,p.z+p.vz*t*.55*k+(p.seed*7%1-.5)*j*.5,.8,.9,1,(1-life)*.85);}
+        const [cr,cg,cb]=p.tint||PALE;if(p.age<.7)for(let j=1;j<=(p.tint?4:2);j++){const t=p.age,k=j*.6,gy=p.y+.25*k+t*(p.vy*.35*k+.7)-2.4*t*t;if(gy>floor)crystals.push(p.x+p.vx*t*.55*k+(p.seed-.5)*j*.5,gy,p.z+p.vz*t*.55*k+(p.seed*7%1-.5)*j*.5,cr,cg,cb,(1-life)*(p.tint?1.5:.85));}
         const radius=p.radius*(.6+life*1.0);matrix.makeScale(radius,radius,radius);matrix.setPosition(p.x,p.y+radius*.2,p.z);powder.setMatrixAt(i,matrix);
         powderLook.setXYZ(i,p.alpha*Math.min(1,p.age*14)*(1-life)**1.15,p.seed,life);powderCount++;
       }
-      crystals.flush();powder.visible=powderCount>0;powder.instanceMatrix.needsUpdate=true;powderLook.needsUpdate=powderFlow.needsUpdate=true;
+      crystals.flush();powder.visible=powderCount>0;powder.instanceMatrix.needsUpdate=true;powderLook.needsUpdate=powderFlow.needsUpdate=powderTint.needsUpdate=true;
     }
   };
 }
