@@ -177,7 +177,7 @@ export function buildFerrisWheel(){
  const M=v=>v/d.scale,floor=.12-d.center.y,at=(x,y,z)=>[M(x),M(floor+y),M(z)];
  for(let j=0;j<11;j++)court.add(new T.BoxGeometry(M(7.2),M(.008),M(.035)),'navy','paint',at(0,.026,7+j*.5));
  for(const side of [-1,1]){
-  for(let j=0;j<5;j++){const z=ferrisRail.from+j*(ferrisRail.to-ferrisRail.from)/4;court.add(rod(at(side*ferrisRail.x,0,z),at(side*ferrisRail.x,1.02,z),M(.045)),'silver');court.add(new T.SphereGeometry(M(.085),10,8),'gold','metal',at(side*ferrisRail.x,1.08,z));court.add(new T.CylinderGeometry(M(.12),M(.15),M(.07),12),'stone','paint',at(side*ferrisRail.x,.03,z));}
+  for(let j=0;j<3;j++){const z=ferrisRail.from+j*(ferrisRail.to-ferrisRail.from)/2;court.add(rod(at(side*ferrisRail.x,0,z),at(side*ferrisRail.x,1.02,z),M(.045)),'silver');court.add(new T.SphereGeometry(M(.085),10,8),'gold','metal',at(side*ferrisRail.x,1.08,z));court.add(new T.CylinderGeometry(M(.12),M(.15),M(.07),12),'stone','paint',at(side*ferrisRail.x,.03,z));}
   for(const y of [.38,.70,1.0])court.add(rod(at(side*ferrisRail.x,y,ferrisRail.from),at(side*ferrisRail.x,y,ferrisRail.to),M(y===1?.04:.022)),y===1?'gold':'silver');
   court.add(rod(at(side*ferrisRail.x,1.045,ferrisRail.from+.12),at(side*ferrisRail.x,1.045,ferrisRail.to-.12),M(.035)),'snow','paint');
   court.add(rod(at(side*ferrisRail.x,0,ferrisRail.to),at(side*ferrisRail.x,3.3,ferrisRail.to),M(.085)),'silver');court.add(new T.CylinderGeometry(M(.16),M(.22),M(.34),14),'blue','paint',at(side*ferrisRail.x,.17,ferrisRail.to));
@@ -211,11 +211,11 @@ export function buildFerrisWheel(){
   const a=i/120*TAU,r=d.radius-(i%2?.27:0);glowPositions.push(Math.cos(a)*r,Math.sin(a)*r,z);
   const color=new T.Color(i%2?colors.warm:colors.cool);glowColors.push(color.r,color.g,color.b);
  }
- for(let i=0;i<24;i++)for(let k=0;k<9;k++){const a=i/24*TAU,r=.95+k*.5,color=new T.Color(i%2?colors.warm:colors.cool).multiplyScalar(.6);glowPositions.push(Math.cos(a)*r,Math.sin(a)*r,.40);glowColors.push(color.r,color.g,color.b);}
+ for(let i=0;i<24;i++)for(let k=0;k<9;k++){const a=i/24*TAU,r=.95+k*.5,color=new T.Color(i%2?colors.warm:colors.cool).multiplyScalar(.8);glowPositions.push(Math.cos(a)*r,Math.sin(a)*r,.40);glowColors.push(color.r,color.g,color.b);}
  const glowGeometry=new T.BufferGeometry();glowGeometry.setAttribute('position',new T.Float32BufferAttribute(glowPositions,3));glowGeometry.setAttribute('color',new T.Float32BufferAttribute(glowColors,3));
  const glowMaterial=new T.ShaderMaterial({uniforms:{time:illuminationTime},transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,vertexColors:true,
-  vertexShader:`uniform float time;varying vec3 vColor;varying float shine;void main(){vColor=color;shine=.64+.36*pow(.5+.5*sin(position.x*.7+position.y*.8-time*.35),6.);vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(850./max(1.,-p.z),2.,18.);gl_Position=projectionMatrix*p;}`,
-  fragmentShader:`varying vec3 vColor;varying float shine;void main(){vec2 p=gl_PointCoord-.5;float core=exp(-dot(p,p)*80.);float halo=exp(-dot(p,p)*14.)*.22;float rays=exp(-abs(p.x)*75.)*exp(-abs(p.y)*7.)+exp(-abs(p.y)*75.)*exp(-abs(p.x)*7.);float a=(core+halo+rays*.25)*shine;if(a<.01)discard;gl_FragColor=vec4(vColor,a);
+  vertexShader:`uniform float time;varying vec3 vColor;varying float shine;void main(){vColor=color;shine=.64+.36*pow(.5+.5*sin(position.x*.7+position.y*.8-time*.35),6.);vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(1250./max(1.,-p.z),2.,18.);gl_Position=projectionMatrix*p;}`,
+  fragmentShader:`varying vec3 vColor;varying float shine;void main(){vec2 p=gl_PointCoord-.5;float core=exp(-dot(p,p)*80.);float halo=exp(-dot(p,p)*14.)*.22;float rays=exp(-abs(p.x)*75.)*exp(-abs(p.y)*7.)+exp(-abs(p.y)*75.)*exp(-abs(p.x)*7.);float a=(core+halo+rays*.25)*shine;if(a<.01)discard;gl_FragColor=vec4(vColor*1.35,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});

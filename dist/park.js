@@ -393,7 +393,7 @@ let animationFrame;function animate(now){animationFrame=requestAnimationFrame(an
   tide.tideAmount.value=.34*Math.min(1,age/3,Math.max(0,(74-age)/5));
  }
  fantasy.update({time,dt,still:still(),reduceFlash:document.body.classList.contains('reduce-flash'),camera,peers:visitors.effectStates(),player:{...window.labPlayerState,id:'self',speed:window.labPlayerState.speed||Math.hypot(velocity.x,velocity.y),jump,accessory:window.labAppearance?.accessory,emote:experience.gesture}});
- localLights.update(dt,camera,target);shadowElapsed+=dt;if(shadowElapsed>=renderBudget.settings.shadowInterval){shadowCasters.update(camera,time,330);renderer.shadowMap.needsUpdate=true;shadowElapsed=0;}renderer.info.reset?.();if(!activeInterior&&!window.labWorldCovered)winterSky.prepare(renderer);lake.update(time,still(),festivalLight.value);
+ localLights.update(dt,camera,target);shadowElapsed+=dt;if(shadowElapsed>=renderBudget.settings.shadowInterval){shadowCasters.update(camera,time,330);renderer.shadowMap.needsUpdate=true;shadowElapsed=0;}renderer.info.reset?.();if(!activeInterior&&!window.labWorldCovered)winterSky.prepare(renderer);lake.update(time,still(),festivalLight.value,camera.position);
  // The guide map hides the whole view: the world keeps its time, rides included, but draws nothing until it is seen again.
  if(!window.labWorldCovered){if(glowPass)glowPass.render(scene,camera,{mist:activeInterior?0:1});else renderer.render(scene,camera);}booth.frame();backgroundDirty=false;window.labLoading?.complete('frame',canvas);frameMetrics.end(wasPaused?0:raw,now);if(!wasPaused&&frame>10&&renderBudget.sample(raw,now))applyRenderBudget();wasPaused=false;
  }

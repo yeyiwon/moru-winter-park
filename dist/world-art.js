@@ -8,6 +8,7 @@ import {buildConnectedTerrain} from './connected-terrain.js';
 import {createTreeAtmosphere} from './tree-atmosphere.js';
 import {createSnowPaths} from './snow-path.js';
 import {createAuroraLandmarks} from './aurora-landmarks.js';
+import {bridgeMaterial,buildBridge,createBridgeBuilder} from './bridge-model.js';
 import * as THREE from './vendor/three.module.js';
 import {islands,landforms,landDistance,bridges,bridgeHalfWidth,bridgeHeight,exhibits,surfaceHeight} from './world-layout.js';
 
@@ -22,11 +23,10 @@ export function* buildArchipelagoSteps(api){
   const grain=noiseTexture();
   buildConnectedTerrain(scene);yield;
   // Bowed timber and warm stone share the exact walking profile used by navigation.
-  const deckMaterial=M('#927657',.88,0),edgeMaterial=M('#675340',.88,0),bridgeSnow=M('#e2e9e6',1,0),bridgeStone=M('#cbbba7',.94,0),bridgeRose=M('#edb7c5',.84,0);
+  const edgeMaterial=M('#675340',.88,0),bridgeSnow=M('#e2e9e6',1,0),bridgeStone=M('#a3adae',1,0);
   const lanternGlass=new THREE.MeshStandardMaterial({color:'#fff0cb',emissive:'#ffbd74',emissiveIntensity:.6,roughness:.35,metalness:.04});
-  const plankShape=new THREE.Shape();plankShape.moveTo(-3.53,-.065);plankShape.lineTo(3.53,-.065);plankShape.quadraticCurveTo(3.6,-.065,3.6,-.015);plankShape.lineTo(3.6,.015);plankShape.quadraticCurveTo(3.6,.065,3.53,.065);plankShape.lineTo(-3.53,.065);plankShape.quadraticCurveTo(-3.6,.065,-3.6,.015);plankShape.lineTo(-3.6,-.015);plankShape.quadraticCurveTo(-3.6,-.065,-3.53,-.065);
   lanternGlass.userData.lightingTheme='personal';
-  const plankGeo=new THREE.ExtrudeGeometry(plankShape,{depth:.32,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:1,curveSegments:3});plankGeo.translate(0,0,-.16);const planks=[];
+  const timberwork=bridgeMaterial();
   function bridgeLantern(p,yaw){
    const g=new THREE.Group();g.position.copy(p);g.rotation.y=yaw;g.userData.lampGlow=[{y:1.72,floor:.02,radius:2.5,power:7,range:8}];scene.add(g);
    cylinder(.105,.16,.13,gold,0,1.23,0,g,10);cylinder(.035,.06,.22,gold,0,1.38,0,g,8);
@@ -37,18 +37,19 @@ export function* buildArchipelagoSteps(api){
   }
   for(const [a,b] of bridges){yield;const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len,start=a.r-1,end=len-b.r+1;
    const at=(d,side=0)=>new THREE.Vector3(a.x+ux*d+uz*side,bridgeHeight(a.x+ux*d,a.z+uz*d),a.z+uz*d-ux*side),yaw=Math.atan2(ux,uz),span=end-start;
-   for(let d=start;d<end;d+=.35){const p=at(d);planks.push({p,yaw,tilt:Math.cos((d-start)/span*Math.PI)*Math.min(.7,span*.025)*Math.PI/span});}
+   {const body=mesh(buildBridge(a,b),timberwork);body.name='bridge-timberwork';body.castShadow=body.receiveShadow=true;}
+   const rail=createBridgeBuilder(),across=new THREE.Vector3(uz,0,-ux);
    const count=Math.max(2,Math.ceil(span/1.75));
    for(const side of [-1,1]){
-    const handrail=[],snowRail=[];for(let j=0;j<=count*3;j++){const p=at(start+span*j/(count*3),side*bridgeHalfWidth);handrail.push(p.clone().add(new THREE.Vector3(0,1.06,0)));snowRail.push(p.clone().add(new THREE.Vector3(0,1.115,0)));}
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(handrail),count*4,.07,7,false),edgeMaterial);mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(snowRail),count*4,.022,5,false),bridgeSnow);
+    const cap=[];for(let j=0;j<=count*6;j++)cap.push(at(start+span*j/(count*6),side*bridgeHalfWidth).add(new THREE.Vector3(0,1.125,0)));
+    rail.ridge(cap,across,.21,.10,side*3+span);
+    for(let j=0;j<count;j++){const p=at(start+span*j/count,side*bridgeHalfWidth),q=at(start+span*(j+1)/count,side*bridgeHalfWidth);for(const [h,w,t]of [[1.075,.22,.10],[.86,.075,.11],[.27,.075,.11]]){const lift=new THREE.Vector3(0,h,0);rail.beam(p.clone().add(lift),q.clone().add(lift),across,w,t);}}
     for(let j=0;j<=count;j++){
-     const d=start+span*j/count,p=at(d,side*bridgeHalfWidth),post=mesh(new THREE.BoxGeometry(.18,1.14,.18),edgeMaterial,p.x,p.y+.57,p.z);post.rotation.y=yaw;
-     cylinder(.16,.19,.12,bridgeStone,p.x,p.y+.13,p.z,scene,8);cylinder(.14,.14,.055,gold,p.x,p.y+1.17,p.z,scene,8);
+     const d=start+span*j/count,p=at(d,side*bridgeHalfWidth),foot=p.clone();foot.y-=.45;rail.beam(foot,p.clone().add(new THREE.Vector3(0,1.16,0)),across,.19,.19);
+     cylinder(.14,.14,.05,gold,p.x,p.y+1.185,p.z,scene,8);const shoe=box(.25,.16,.25,dark,p.x,p.y+.08,p.z);shoe.rotation.y=yaw;
      if(j%5===0||j===count)bridgeLantern(p,yaw);
-     else{const cap=ball(bridgeSnow,p.x,p.y+1.19,p.z,.15);cap.scale.y=.075+.03*((j*7)%5)/5;cap.rotation.z=((j*3)%5-2)*.05;}
+     else{const cap=ball(bridgeSnow,p.x,p.y+1.21,p.z,.15);cap.scale.y=.075+.03*((j*7)%5)/5;cap.rotation.z=((j*3)%5-2)*.05;}
      if(j<count){const q=at(start+span*(j+1)/count,side*bridgeHalfWidth),mid=p.clone().lerp(q,.5),v=q.clone().sub(p);
-      for(const h of [.28,.85]){const pts=[p.clone().add(new THREE.Vector3(0,h,0)),mid.clone().add(new THREE.Vector3(0,h-.05,0)),q.clone().add(new THREE.Vector3(0,h,0))];mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.035,6,false),edgeMaterial);}
       const lo=mid.clone().add(new THREE.Vector3(0,.33,0)),hi=mid.clone().add(new THREE.Vector3(0,.89,0)),left=mid.clone().addScaledVector(v,-.25).add(new THREE.Vector3(0,.6,0)),right=mid.clone().addScaledVector(v,.25).add(new THREE.Vector3(0,.6,0));for(const [u,w]of [[lo,left],[left,hi],[hi,right],[right,lo]])rod(u.toArray(),w.toArray(),.022,gold);
       const medallion=torus(.09,.017,gold,mid.x,mid.y+.61,mid.z);medallion.rotation.y=yaw+Math.PI/2;
      }
@@ -56,9 +57,9 @@ export function* buildArchipelagoSteps(api){
     }
 
    }
-   for(const d of [start,end]){const p=at(d),stone=box(8,.08,1.15,bridgeStone,p.x,p.y-.025,p.z);stone.rotation.y=yaw;for(const side of [-1,1]){const v=at(d,side*4.0);cylinder(.4,.48,.38,bridgeStone,v.x,v.y+.12,v.z,scene,12);const cap=ball(bridgeSnow,v.x,v.y+.34,v.z,.43);cap.scale.y=.18;}}
+   {const rails=mesh(rail.geometry(),timberwork);rails.name='bridge-railing';rails.castShadow=rails.receiveShadow=true;}
+   for(const d of [start,end]){for(const side of [-1,1]){const v=at(d,side*4.0);cylinder(.4,.48,.38,bridgeStone,v.x,v.y+.12,v.z,scene,12);const cap=ball(bridgeSnow,v.x,v.y+.34,v.z,.43);cap.scale.y=.18;}}
   }
-  const bridgeMesh=new THREE.InstancedMesh(plankGeo,deckMaterial,planks.length),dummy=new THREE.Object3D();planks.forEach(({p,yaw,tilt},i)=>{dummy.position.copy(p);dummy.position.y-=.065;dummy.rotation.set(0,yaw,0);dummy.rotateX(-tilt);dummy.updateMatrix();bridgeMesh.setMatrixAt(i,dummy.matrix);bridgeMesh.setColorAt(i,new THREE.Color().setScalar(.94+(i%7)*.008));});bridgeMesh.receiveShadow=true;scene.add(bridgeMesh);
   function groupAt(i,x=0,z=0){const g=new THREE.Group();g.position.set(i.x+x,0,i.z+z);scene.add(g);return g;}
   function ringFloor(parent,r,mat){cylinder(r,r+.2,.22,mat,0,.1,0,parent,64);const ring=torus(r-.1,.04,gold,0,.23,0,parent);ring.rotation.x=-Math.PI/2;}
   const canopyGeo=new THREE.SphereGeometry(1,32,24),cp=canopyGeo.attributes.position;
@@ -83,7 +84,7 @@ export function* buildArchipelagoSteps(api){
   // The old clock, gear wheels and decorative boats are intentionally removed.
   // Designed promenades and planted borders replace random grass and pebble rings.
   const soil=M('#2a3938',1),bedStone=M('#606771',.8);
-  const promenade=createSnowPaths({root:scene,stone:[M('#a3adae',1,0),M('#adb6b4',1,0),M('#a7afac',1,0)],snow:bridgeSnow,heightAt:surfaceHeight,contains:(x,z)=>Math.max(0,Math.min(1,(-.25-Math.min(...landforms.map(form=>landDistance(x,z,form))))/2.2)),deferBuild:true});
+  const promenade=createSnowPaths({root:scene,stone:[bridgeStone,M('#adb6b4',1,0),M('#a7afac',1,0)],snow:bridgeSnow,heightAt:surfaceHeight,contains:(x,z)=>Math.max(0,Math.min(1,(-.25-Math.min(...landforms.map(form=>landDistance(x,z,form))))/2.2)),deferBuild:true});
   // Keep the original blurred snow-path material; only connect its authored routes.
   for(const route of pathRoutes){promenade(route.points,route.width);yield;}
 
