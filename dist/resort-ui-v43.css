@@ -324,7 +324,7 @@ body[data-controls=ski] #ride-hud #stop-ride{text-decoration:none}
  border:0;border-radius:var(--ui-control-radius);background:transparent;color:inherit;font:inherit;cursor:pointer
 }
 #star-tools svg{stroke-width:1.4}
-#star-search{order:2}
+#star-search{order:2}#star-scope{order:3}
 #star-tools button:hover,#star-records button:hover{background:var(--ui-hover)}
 #star-tools button:focus-visible,#star-records button:focus-visible{outline:2px solid var(--ui-accent);outline-offset:-3px}
 body.sky-guess #star-tools,#star-tools[hidden],#star-records [hidden]{display:none}
@@ -381,3 +381,29 @@ body:is(.studio-open,.quiz-open,.chat-typing) :is(#ski-hint,#ski-hud,#ski-again,
 @media(max-height:500px){#meadow-stars{top:calc(20px + env(safe-area-inset-top))!important}}
 #ski-tuning{position:fixed;z-index:60;left:12px;top:12px;width:230px;max-height:calc(100dvh - 24px);overflow:auto;padding:12px 14px;border-radius:12px;background:#0f1a2be6;color:#eef4fb;font:12px/1.4 var(--ui-font)}
 #ski-tuning summary{font-weight:650;cursor:pointer;min-height:24px}#ski-tuning label{display:grid;grid-template-columns:1fr auto;margin-top:9px}#ski-tuning input{grid-column:1/-1;width:100%;accent-color:#9cc7f2}#ski-tuning output{font-variant-numeric:tabular-nums}#ski-tuning div{display:flex;gap:8px;margin-top:12px}#ski-tuning button{flex:1;min-height:36px;border-radius:8px;border:1px solid #ffffff3d;background:none;color:inherit;font:inherit}#ski-tuning p{margin:8px 0 0;word-break:break-all}
+/* Eye at the eyepiece: the sky is the page, everything else stays in the dark margin. */
+#telescope-view{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#020306;color:#e9e2d3;font:400 14px/1.65 var(--ui-font);box-shadow:none}
+#telescope-view[open]{display:block}
+#telescope-view::backdrop{background:#020306}
+#telescope-view canvas{position:absolute;left:50%;top:50%;width:min(100dvh,100vw);height:min(100dvh,100vw);transform:translate(-50%,-50%);cursor:grab;touch-action:none}
+#telescope-view canvas:active{cursor:grabbing}
+#telescope-view .scope-words{position:absolute;left:calc(clamp(20px,3vw,48px) + env(safe-area-inset-left));top:calc(clamp(20px,5vh,52px) + env(safe-area-inset-top));width:min(250px,calc((100vw - 100dvh)/2 - 44px));pointer-events:none;word-break:keep-all;text-shadow:0 0 12px #020306,0 0 4px #020306}
+#telescope-view h2{margin:0 0 8px;font:500 clamp(24px,2.6vw,36px)/1.2 var(--ui-font);letter-spacing:-.02em}
+#telescope-view p{margin:0 0 10px;color:#b9b6b0}
+#telescope-view .scope-note{color:#e8c98f}
+#telescope-view button{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#cfcac0;font:400 14px/1.4 var(--ui-font);cursor:pointer;text-align:left}
+#telescope-view button:hover{color:#fff;background:#ffffff12}
+#telescope-view :is(button,input):focus-visible{outline:2px solid #e8c98f;outline-offset:2px}
+#telescope-view input:focus-visible{outline:1px solid #e8c98f55;outline-offset:4px}
+#telescope-view .scope-list{position:absolute;right:calc(clamp(10px,2.4vw,40px) + env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:grid}
+#telescope-view .scope-list button{text-align:right;position:relative;padding-right:24px}
+#telescope-view .scope-list button::after{content:"";position:absolute;right:8px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;box-shadow:inset 0 0 0 1px #8d897f}
+#telescope-view .scope-list button.seen::after{background:#e8c98f;box-shadow:none}
+#telescope-view .scope-list button[aria-pressed=true]{color:#fff;font-weight:600}
+#telescope-view .scope-hands{position:absolute;left:calc(clamp(20px,3vw,48px) + env(safe-area-inset-left));bottom:calc(clamp(16px,5vh,48px) + env(safe-area-inset-bottom));width:min(230px,calc((100vw - 100dvh)/2 + 20px));display:grid;gap:6px}
+#telescope-view label{display:grid;gap:4px;color:#b9b6b0}
+#telescope-view input{width:100%;height:36px;margin:0;accent-color:#d8b478;cursor:ew-resize}
+#telescope-view .scope-hands button{justify-self:start;padding-left:0;padding-right:14px}
+#telescope-view .scope-close{position:absolute;right:calc(clamp(10px,2.4vw,40px) + env(safe-area-inset-right));top:calc(clamp(12px,4vh,40px) + env(safe-area-inset-top))}
+@media(max-height:480px){#telescope-view{font-size:12.5px;line-height:1.5}#telescope-view h2{font-size:21px;margin-bottom:4px}#telescope-view p{margin-bottom:5px}#telescope-view .scope-words{width:calc((100vw - 100dvh)/2 - 22px)}#telescope-view .scope-hands{width:calc((100vw - 100dvh)/2 - 30px)}#telescope-view .scope-list{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));transform:none}#telescope-view button{font-size:13px;min-height:44px}}
+@media(orientation:portrait){#telescope-view canvas{top:46%}#telescope-view .scope-words{width:auto;right:110px}#telescope-view .scope-list{top:auto;bottom:calc(112px + env(safe-area-inset-bottom));transform:none;left:10px;right:10px;grid-template-columns:repeat(3,1fr)}#telescope-view .scope-hands{right:20px;width:auto;grid-template-columns:1fr auto;align-items:end;gap:16px}}

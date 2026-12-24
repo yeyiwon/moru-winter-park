@@ -17,6 +17,9 @@ export const ambientSources=[
  {id:'ryokan-room',kind:'room',x:400,y:2,z:0,radius:28,level:.16},
  {id:'ryokan-water',kind:'water',x:400,y:.3,z:-11,radius:14,level:.25},
  {id:'quiz-room',kind:'room',x:600,y:2,z:0,radius:28,level:.1},
+ // The drive hums at the pier, and the open dome lets a little of the night wind in from above.
+ {id:'telescope-drive',kind:'motor',x:600,y:2.5,z:0,radius:13,level:.15},
+ {id:'dome-wind',kind:'wind',x:606,y:15,z:-6,radius:40,level:.8},
  {id:'aquarium-water',kind:'water',x:388,y:2,z:15.1,radius:13,level:.12},
 ];
 export function sourceLevel(source,position){const d=Math.hypot(position.x-source.x,(position.y-source.y)*.35,position.z-source.z),n=Math.max(0,1-d/source.radius);return n*n*source.level;}

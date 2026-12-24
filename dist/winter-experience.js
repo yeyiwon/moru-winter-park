@@ -140,6 +140,7 @@ export function createWinterExperience(winter,companion,travel){
   if(['carousel','ferris'].includes(id))button('탑승',async()=>{if(boarding)return;cancel();const epoch=boardingEpoch;boarding=true;try{if(id==='ferris'&&window.reserveRide){const claim=await window.reserveRide('ferris');if(epoch!==boardingEpoch){window.releaseRide?.();return;}reservation=claim;}parkRide=id;lifecycle.enter(place);lifecycle.activate();parkSeat=parseInt((window.labGuestId||'00').slice(0,2),16)||0;companion.equip('none');hud.hidden=false;label.textContent=place.name;stopButton.textContent='내리기';card.hidden=true;window.labSound?.('ride');}catch(error){document.querySelector('#place-description').textContent=error.message;}finally{boarding=false;}});
   else if(['bench','dining'].includes(place.kind))renderSeatChoices(place,true);
   else if(place.kind==='exit')button('나가기',()=>window.exitInterior?.());
+  else if(place.kind==='telescope')button('망원경 들여다보기',()=>{if(Math.hypot(position.x-place.x,position.z-place.z)<=place.r)import('./telescope-view.js').then(m=>m.openTelescope(),()=>window.labToast?.('망원경을 불러오지 못했어요. 다시 눌러 주세요.'));});
   else if(place.kind==='quiz-station'){button('퀴즈 풀기',()=>{if(Math.hypot(position.x-place.x,position.z-place.z)<=place.r)window.openQuickQuiz?.();});
    button('밤하늘 맞히기',()=>{if(Math.hypot(position.x-place.x,position.z-place.z)<=place.r){card.hidden=true;window.dispatchEvent(new CustomEvent('frost:find-star',{detail:true}))}});
    button('같이 맞히기',()=>{if(Math.hypot(position.x-place.x,position.z-place.z)<=place.r){card.hidden=true;window.dispatchEvent(new CustomEvent('frost:find-star',{detail:'together'}))}});
@@ -223,7 +224,7 @@ export function createWinterExperience(winter,companion,travel){
    // Keep a prompt at its boundary; a nearby seat always outranks the broad tree zone.
    const currentArea=current||candidates.find(p=>p.id===place?.id&&!p.activity);
    const next=eligible[0];
-   const keep=currentArea&&distanceTo(currentArea)<currentArea.r+(currentArea.kind==='quiz-station'?0:.65)&&(!next||next.id===currentArea.id||currentArea.id!=='tree'&&distanceTo(next)+.85>=distanceTo(currentArea));
+   const keep=currentArea&&distanceTo(currentArea)<currentArea.r+(['quiz-station','telescope'].includes(currentArea.kind)?0:.65)&&(!next||next.id===currentArea.id||currentArea.id!=='tree'&&distanceTo(next)+.85>=distanceTo(currentArea));
    const near=keep?currentArea:next;
    if(!near){card.hidden=true;return;}
    if(card.hidden||place?.id!==near.id||(near.activity&&card.dataset.activity!==near.activity))show(near.id,near.activity);

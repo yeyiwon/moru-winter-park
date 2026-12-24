@@ -19,7 +19,9 @@ export function starJournal(catalog){
  <footer><small></small><button type="button">기록 지우기</button></footer>`;
  panel.setAttribute('aria-label','별 관측 수첩');
  const [close,clear]=panel.querySelectorAll('button'),list=panel.querySelector('ul'),label=toggle.querySelector('span');
- tools.append(toggle,next);document.body.append(tools,panel);
+  // The telescope is lazy: its shaders and star fields load on the first look.
+ const scope=document.createElement('button');scope.type='button';scope.id='star-scope';scope.innerHTML=icon('M3 14l13-8 3 5-13 8zM11 15l-3 6M11 15l4 6M19 7l2-1')+'망원경';scope.onclick=()=>import('./telescope-view.js').then(m=>m.openTelescope(),()=>window.labToast?.('망원경을 불러오지 못했어요. 다시 눌러 주세요.'));
+ tools.append(toggle,next,scope);document.body.append(tools,panel);
  next.onclick=()=>window.dispatchEvent(new Event('frost:find-star'));
  let timer,stored=true;
  function count(){label.textContent='관측 수첩'+(records.size?' '+records.size:'')}

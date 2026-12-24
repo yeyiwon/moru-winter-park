@@ -35,6 +35,7 @@ export const ryokanFixtures=[
 export const interiorInteractions=[
  {id:'exit-museum',name:'밖으로',room:'museum',kind:'exit',x:577,z:0},
  {id:'observatory-quiz',name:'퀴즈 풀기',room:'museum',kind:'quiz-station',x:600+observatoryLayout.quiz.x,z:observatoryLayout.quiz.z,r:observatoryLayout.quiz.r},
+ {id:'observatory-telescope',name:'망원경',room:'museum',kind:'telescope',x:600+observatoryLayout.eyepiece.x,z:observatoryLayout.eyepiece.z,r:observatoryLayout.eyepiece.r},
  {id:'exit-ryokan',name:'밖으로',room:'ryokan',kind:'exit',x:400,z:15.2},
  {id:'interior-tea',name:'차',room:'ryokan',kind:'tea',x:387,z:8.7},
  {id:'interior-sauna',name:'찜질',room:'ryokan',kind:'sauna',x:387,z:-11.7},

@@ -17,7 +17,7 @@ export function buildObservatorySky(parent,{now=serverNow,site=observatoryLayout
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('magnitude',new T.Float32BufferAttribute(magnitudes,1));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.setAttribute('seed',new T.Float32BufferAttribute(seeds,1));
  const uniforms={time:{value:0},pixelRatio:{value:1},motion:{value:1}};
  const material=new T.ShaderMaterial({uniforms,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
- vertexShader:`attribute float magnitude,seed;uniform float time,pixelRatio,motion;varying vec3 vColor;varying float strength;void main(){vColor=color;float twinkle=seed>.91?1.+.07*sin(time*(.7+seed)+seed*99.)*motion:1.;float phase=mod(time+seed*67.,67.);float gleam=magnitude<1.?smoothstep(0.,1.5,phase)*(1.-smoothstep(1.5,4.,phase))*motion:0.;strength=clamp(pow(2.512,-magnitude*.22),.24,1.)*twinkle*(1.+gleam*.12);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=pixelRatio*clamp(7.8-magnitude*.85,2.,8.5)*(1.+gleam*.3);}`,
+ vertexShader:`attribute float magnitude,seed;uniform float time,pixelRatio,motion;varying vec3 vColor;varying float strength;void main(){vColor=color;float twinkle=seed>.91?1.+.07*sin(time*(.7+seed)+seed*99.)*motion:1.;float phase=mod(time+seed*67.,67.);float gleam=magnitude<1.?smoothstep(0.,1.5,phase)*(1.-smoothstep(1.5,4.,phase))*motion:0.;strength=clamp(1.25*pow(2.512,-magnitude*.33),.12,1.)*twinkle*(1.+gleam*.12);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=pixelRatio*clamp(1.5+6.4*pow(2.512,-magnitude*.3),2.2,10.)*(1.+gleam*.3);}`,
  fragmentShader:`varying vec3 vColor;varying float strength;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float core=exp(-d*d*6.);float halo=exp(-d*d*3.)*.18;gl_FragColor=vec4(vColor*1.5,(core+halo)*strength);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -31,7 +31,14 @@ export function buildObservatorySky(parent,{now=serverNow,site=observatoryLayout
  const hazeGeometry=new T.BufferGeometry();hazeGeometry.setAttribute('position',new T.Float32BufferAttribute(hazePositions,3));hazeGeometry.setAttribute('color',new T.Float32BufferAttribute(hazeColors,3));
  const haze=new T.Points(hazeGeometry,new T.PointsMaterial({size:1.7,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.62,depthWrite:false,blending:T.AdditiveBlending}));haze.name='observatory-unresolved-starlight';haze.frustumCulled=false;root.add(haze);
  const cloudMaterial=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{time:uniforms.time},vertexShader:'varying vec3 direction;void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 direction;uniform float time;${noiseGLSL}
- void main(){vec3 d=normalize(direction);vec3 galacticPole=vec3(-.8676661,.4559838,-.1980764);float latitude=dot(d,galacticPole);float n=cloud(d*7.);float dust=cloud(d*38.+vec3(.0,.0,sin(time*.000072722)*.15));float width=.065+.12*n;float band=exp(-pow(latitude/width,2.));float lane=1.-smoothstep(.48,.7,dust)*.82;float halo=exp(-pow(latitude/.28,2.));float grain=.72+.28*noise(d*310.);vec3 base=vec3(.0025,.005,.013);vec3 galaxy=mix(vec3(.026,.067,.13),vec3(.11,.13,.17),n);vec3 gas=mix(vec3(.006,.012,.03),vec3(.023,.009,.026),noise(d*3.));gl_FragColor=vec4(base+galaxy*band*lane*(.28+n)*grain+gas*halo*n,1.);
+ // The band brightens and swells toward the galactic centre, and the Great Rift splits it with soft torn dust.
+ void main(){vec3 d=normalize(direction);vec3 galacticPole=vec3(-.8676661,.4559838,-.1980764),centre=vec3(-.0548756,-.4838350,-.8734371);float latitude=dot(d,galacticPole),along=dot(d,centre);
+  vec3 q=d*4.2;q+=1.15*(vec3(noise(q*1.3),noise(q*1.3+7.1),noise(q*1.3+13.7))-.5);float n=cloud(q),fine=cloud(q*4.3+3.),bulge=exp(-(1.-along)*3.2);
+  float width=.075+.055*n+.13*bulge,band=exp(-pow(latitude/width,2.)),wide=exp(-pow(latitude/.3,2.));
+  float riftLine=latitude+(cloud(d*3.1+5.)-.47)*.13,rift=exp(-pow(riftLine/(.02+.028*fine),2.))*smoothstep(-.75,.35,along);float dust=smoothstep(.5,.78,fine+.3*rift)*.55+rift*.75;
+  vec3 stars=mix(vec3(.045,.066,.105),vec3(.17,.135,.105),clamp(bulge*1.3+n*.25,0.,1.))*(.35+n)*(1.+1.5*bulge);float grain=.8+.35*noise(d*420.);
+  vec3 veil=mix(vec3(.004,.007,.017),vec3(.016,.008,.019),n)*wide;vec3 rose=vec3(.06,.012,.03)*smoothstep(.62,.82,cloud(d*9.+20.))*band;
+  gl_FragColor=vec4(vec3(.0018,.0034,.0095)+veil+(stars*grain*band+rose)*(1.-clamp(dust,0.,.93)*band),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});

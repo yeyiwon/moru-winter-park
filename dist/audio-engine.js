@@ -40,6 +40,9 @@ export function createAudioEngine(win=window){
    return true;
   }
   if(kind.startsWith('firework-')){const gain=Math.max(0,Math.min(1,options.gain??.3));if(kind==='firework-launch'){voice('water',.75,gain*.12,1700);tone(190,now,.35,gain*.025);}else if(kind==='firework-burst'){voice('snow',1.5,gain*.65,260);voice('water',.55,gain*.16,1100);tone(46,now,.95,gain*.26);tone(92,now,.3,gain*.12);}else voice('water',.8,gain*.055,2500);return true;}
+  if(kind==='scope-slew'){voice('water',1.1,.05,240);tone(88,now,1.05,.03);tone(132,now+.02,1,.012);tone(520,now+1.08,.05,.012);return true;}
+  if(kind==='scope-turn'){tone(1180,now,.02,.006);return true;}
+  if(kind==='scope-focus'){tone(784,now,.5,.02);tone(1175,now+.09,.7,.016);return true;}
   if(kind==='dining-pick'){tone(1650,now,.045,.012,true);tone(1240,now+.05,.05,.009,true);return true;}
   if(kind==='dining-chew'){voice('snow',.075,.02,620+Math.random()*180);return true;}
   if(kind==='sparkler'){voice('water',.45,.024,3100);return true;}
