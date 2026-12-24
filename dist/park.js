@@ -137,6 +137,8 @@ function showLookSettings(){if(lookModeControl){lookModeControl.value=lookSettin
 createHudIdle();
 lookModeControl?.addEventListener('change',e=>{lookSettings.setMode(e.target.value);showLookSettings();});lookSensitivityControl?.addEventListener('input',e=>{lookSettings.setSensitivity(e.target.value);showLookSettings();});showLookSettings();
 function zoomCamera(amount){interruptTreeCamera();cameraPolicy.zoom(amount,distance);}
+// From behind, the guest's own back hides the meal: look across the counter instead. Dragging still turns the view.
+window.addEventListener('lab:dining-view',()=>{if(activeInterior==='ryokan')cameraPolicy.adopt({yaw:2.28,pitch:.2,distance:8})});
 window.addEventListener('frost:aim',e=>{if(activeInterior==='museum')cameraPolicy.adopt(e.detail)});
 window.resetWinterCamera=()=>{cameraPolicy.reset();endTreeFrame();backgroundDirty=true;};
 window.addEventListener('lab:camera-reset',()=>window.resetWinterCamera());

@@ -72,7 +72,7 @@ export function createWinterExperience(winter,companion,travel){
    if(epoch!==boardingEpoch){window.releaseRide?.();return false;}
    const seat=sharedSeatPose(claim,serverNow()),choices=sharedSeatChoices(selected.kind,selected.id);
    if(!seat||!choices.some(c=>c.kind===claim.kind&&c.cabin===claim.cabin&&c.seat===claim.seat)){window.releaseRide?.();throw Error('좌석 정보를 확인하지 못했어요. 다시 눌러 주세요.');}
-   if(selected.kind==='dining'){chooseDish(claim.startedAt,pickedDish);lastBite=null;}
+   if(selected.kind==='dining'){chooseDish(claim.startedAt,pickedDish);lastBite=null;window.dispatchEvent(new window.CustomEvent('lab:dining-view'));}
    reservation=claim;rest={...seat,returnPosition:selected.kind==='bench'?benchAccess(benches.find(b=>b.cabin===claim.cabin)):{x:seat.x,z:selected.z},view:activityCameraView(selected.kind==='dining'?'dining':'rest')};
    lifecycle.enter(selected);lifecycle.activate();companion.equip('none');card.hidden=true;hud.hidden=false;hud.dataset.activity=selected.kind==='dining'?'dining':'';label.textContent=selected.kind==='dining'?diningStageText.waiting:'';window.labSound?.('rest');return true;
   }catch(error){

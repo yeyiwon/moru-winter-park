@@ -1,3 +1,5 @@
+> 준비된 다음 버전(운영 미반영): 스키 조작, 하늘, 불꽃, 료칸, 천문대 고도화. [원인·측정·한계](docs/visual-gameplay-refinement.md)
+
 > 현재 운영: 2026-12-24 최종 마무리 릴리스. 이후 기능 개발은 보류하고 유지보수만 합니다. [변경·측정·한계](docs/release-2026-12-24.md) · [복구 방법](docs/DEPLOYMENT.md)
 
 > 스키 조작: 돌면서 Shift(터치는 정지 버튼) 드리프트, 놓으면 부스트, Space 점프, T 처음부터. 조정판은 `?tune=ski`. [변경과 측정](docs/quality-gameplay-upgrade.md)
