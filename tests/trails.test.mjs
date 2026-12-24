@@ -26,13 +26,38 @@ test('board cuts are wider and teleport, equipment change and new rides never jo
   trails.update(frame({z:-269,time:1.6,still:true}));assert.equal(trails.state.trackCount,2);
 });
 
-test('powder emits on carving or braking, stays pooled, and settles after leaving the slope',()=>{
-  const {trails,scene}=setup();trails.update(frame());assert.equal(trails.state.powderCount,0);
-  trails.update(frame({time:1.1,brake:true}));assert.ok(trails.state.powderCount>0);
-  for(let i=0;i<120;i++)trails.update(frame({z:-189,time:1.2+i*.05,dt:.05,lean:.9}));
-  assert.ok(trails.state.powderCount<=trails.state.powderCapacity);assert.equal(scene.getObjectByName('ski-turn-powder').count,trails.state.powderCapacity);
-  for(let i=0;i<14;i++)trails.update(frame({active:false,time:8+i*.1}));
-  assert.equal(trails.state.powderCount,0);assert.equal(scene.getObjectByName('ski-turn-powder').visible,false);
+// Rides one steady state for a second and reports what the snow did.
+function snow(extra,seconds=1){
+  const {trails,scene}=setup(),powder=scene.getObjectByName('ski-turn-powder');let peak=0;
+  for(let i=0;i<seconds*60;i++)trails.update(frame({z:-190+i*(extra.speed??12)/60*(extra.stay?0:1),time:1+i/60,dt:1/60,...extra}));
+  const {position,launch,flight,look}=powder.geometry.attributes,made=[];
+  for(let i=0;i<flight.count;i++)if(flight.getX(i)>0){const x=position.getX(i),z=position.getZ(i),vx=launch.getX(i),vz=launch.getZ(i),e=.2;
+    made.push({x,y:position.getY(i),z,vx,vz,dust:look.getZ(i),rise:launch.getY(i)-(alpineHeight(x+vx*e,z+vz*e)-alpineHeight(x,z))/e,ground:alpineHeight(x,z)});peak=Math.max(peak,launch.getY(i));}
+  return {trails,powder,made};
+}
+
+test('snow follows the move: a trickle straight, more in a carve, a wall in a drift or a stop, none in the air',()=>{
+  const n=extra=>snow({speed:24,...extra}).made.length,straight=n({}),carve=n({lean:.9,course:.12}),drift=n({lean:1,course:.5}),stop=n({course:1.2,brake:true});
+  assert.ok(straight>0&&straight<70,'straight '+straight);assert.ok(carve>straight*3,'carve '+carve);assert.ok(drift>carve*1.8,'drift '+drift);assert.ok(stop>=drift*.9,'stop '+stop);
+  assert.equal(n({air:1,lean:1,course:.5}),0);
+});
+
+test('snow leaves from the skis, to the side they slide, and stays low over a steep slope',()=>{
+  for(const way of [-1,1])for(const gear of ['ski','board']){const {made}=snow({speed:24,stay:true,z:-190,lean:way,course:way*.5,gear},.4);
+    const x0=skiRunCenter(-190);
+    for(const p of made){assert.ok(Math.abs(p.y-p.ground)<.05,'starts on the snow');assert.ok(Math.hypot(p.x-x0,p.z+190)<1.3,'starts at the skis');assert.ok(p.vx*way>0,'thrown the way the skis slide');assert.ok(p.rise<3.6,'rises '+p.rise+' m/s off the slope');}
+    assert.ok(made.some(p=>p.dust)&&made.filter(p=>!p.dust).length>made.filter(p=>p.dust).length*4,'mostly grains');
+  }
+});
+
+test('a landing knocks snow out once, the pool never overflows and everything settles',()=>{
+  const {trails,scene}=setup(),powder=scene.getObjectByName('ski-turn-powder');
+  trails.update(frame({air:2,time:1.1}));assert.equal(trails.state.powderCount,0);
+  trails.update(frame({impact:.8,speed:20,time:1.2,dt:.016}));const hit=trails.state.powderCount;assert.ok(hit>200,'landing '+hit);
+  for(let i=0;i<240;i++)trails.update(frame({z:-189,time:1.3+i/60,dt:1/60,speed:36,lean:1,course:.6}));
+  assert.ok(trails.state.powderCount<=trails.state.powderCapacity);assert.equal(powder.visible,true);
+  trails.update(frame({active:false,time:8}));trails.update(frame({active:false,time:8.1}));
+  assert.equal(trails.state.powderCount,0);assert.equal(powder.visible,false);
 });
 
 test('long runs reuse track slots and remain finite',()=>{
