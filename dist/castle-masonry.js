@@ -47,7 +47,7 @@ if(block>0.){
  // Snow settles on the lip each course leaves behind, thickest where the wind presses it in.
  float lip=(1.-smoothstep(.02,.075+px,by+mottle*.03))*smoothstep(.42,.58,wallNoise(vec3(q.x*1.1,row*3.1,8.))+broad*.2-.04);wallSnow=max(wallSnow,lip*.85*wallNear);
 }else{stone*=mix(vec3(.74,.78,.84),vec3(.98,.96,.91),mottle*.6+broad*.4);wallRough=mix(.62,.86,mottle);}
-stone*=vec3(1.52,1.49,1.42);
+stone=mix(vec3(dot(stone,vec3(.3,.6,.1))),stone,.5)*vec3(1.86,1.82,1.73);// ivory: pale and barely warm, the gold comes from the lamps
 // Rain and thaw run down from the cornices; the foot of the wall stays damp.
 stone*=1.-.42*side*smoothstep(.45,.72,stain)*exp(-vWall.w*.24);
 stone*=mix(.62,1.,smoothstep(.0,.55,vWall.w+(1.-block)));

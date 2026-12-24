@@ -39,7 +39,8 @@ void main(){
  vec2 q=p*7.+time*vec2(.5,-.35),chop=vec2(noise(q)-noise(q+vec2(.35,0.)),noise(q)-noise(q+vec2(0.,.35)))*.34/(1.+dist*.05);
  vec3 rg=reflect(-v,normalize(vec3(-g.x+chop.x,1.,-g.y+chop.y)));float at=max(dot(rg,moonDirection),0.);
  color+=vec3(.62,.72,.9)*(pow(at,2600.)*1.9+pow(at,300.)*.035)*(1.-step(.5,skyHorizon.b));
- color+=flash*fresnel*.24;
+ // Bursts glint on the ripples that face them; an even wash would turn the water to mud.
+ color+=flash*fresnel*(.05+.75*pow(noise(p*vec2(.55,1.9)+vec2(time*.35,-time*.2)),5.));
  // Half-vector slopes stretch each lantern into the broken column that real ripples draw towards the eye.
  for(int i=0;i<${LAKE_LAMPS};i++){if(lamps[i].w<=0.)continue;vec3 l=lamps[i].xyz-vWorld;float ld=length(l);l/=ld;vec3 h=normalize(v+l);vec2 slope=h.xz/max(h.y,.05)+g*1.6+chop*.55;
   color+=vec3(1.,.66,.33)*lamps[i].w*exp(-dot(slope,slope)*420.)*(.05+.95*pow(1.-max(dot(h,v),0.),4.))*52./(18.+ld*ld*.35+dist*.8);}
