@@ -1,6 +1,10 @@
 # WINTERLIGHT 운영 안내 — v58
 
-> 2026-12-24부터 **유지보수 상태**다. 기능·콘텐츠·디자인 추가는 보류하고 장애, 보안, 데이터 보존 문제만 고친다. 배포는 `main` fast-forward이며 배포 전 `npm test`, `npm run check`, `npm run build:vercel`을 통과해야 한다. 복구 방법은 [DEPLOYMENT.md](DEPLOYMENT.md)의 최신 항목에 있다.
+> 2026-12-24부터 **유지보수 상태**다. 기능·콘텐츠·디자인 추가는 보류하고 장애, 보안, 데이터 보존 문제만 고친다. 배포는 `main` fast-forward이며 배포 전 `npm test`, `npm run check`, `npm run build:vercel`을 통과해야 한다. 복구 방법은 [DEPLOYMENT.md](DEPLOYMENT.md)의 최신 항목에 있다. 재사용할 기술은 [TECHNICAL_ASSETS.md](TECHNICAL_ASSETS.md)에 정리했다.
+>
+> 같은 날 화질·플레이 고도화를 한 번 더 배포한 뒤 신규 기능과 디자인 변경을 종료했다. `main`에 올리면 문서만 바뀌어도 Vercel이 다시 빌드하므로 문서 수정은 모아서 한 번에 올린다.
+>
+> **미검증(UNKNOWN)**: 실제 iPhone·Android의 FPS, 발열, 배터리, 메모리, 터치 감각. Safari 앱과 iOS Safari. 여러 사람이 동시에 접속한 성능.
 
 ## 주소와 권한
 

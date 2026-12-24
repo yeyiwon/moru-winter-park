@@ -1,4 +1,4 @@
-> 현재 운영: 2026-12-24 화질·플레이 고도화(스키 조작과 눈가루, 하늘, 불꽃, 료칸, 천문대). [원인·측정·한계](docs/visual-gameplay-refinement.md) · [복구 방법](docs/DEPLOYMENT.md)
+> 현재 운영: 2026-12-24 화질·플레이 고도화(스키 조작과 눈가루, 하늘, 불꽃, 료칸, 천문대). [원인·측정·한계](docs/visual-gameplay-refinement.md) · [복구 방법](docs/DEPLOYMENT.md) · [재사용 기술 자산](docs/TECHNICAL_ASSETS.md). 신규 기능과 디자인 변경은 종료했고 [유지보수](docs/OPERATIONS.md)만 합니다.
 
 > 직전 운영(태그 `winterlight-final-2026-12-24`): 2026-12-24 최종 마무리 릴리스. 이후 기능 개발은 보류하고 유지보수만 합니다. [변경·측정·한계](docs/release-2026-12-24.md) · [복구 방법](docs/DEPLOYMENT.md)
 
