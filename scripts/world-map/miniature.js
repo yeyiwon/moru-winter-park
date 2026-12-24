@@ -63,7 +63,7 @@ function terrain(style,map){
  return group;
 }
 const LANDMARKS=[
- {names:['winter-palace'],at:[0,-16],scale:1.34},{names:['winter-grand-ferris-wheel'],at:[-41,-2],scale:1.18},{names:['winter-grand-carousel'],at:[16,3.8],scale:1.12},
+ {names:['winter-palace'],at:[0,-16],scale:1.14},{names:['winter-grand-ferris-wheel'],at:[-41,-2],scale:1.18},{names:['winter-grand-carousel'],at:[16,3.8],scale:1.12},
  {names:['starlight-museum-landmark'],at:[-77,57],scale:1.12,skip:/park-stones/},{names:['winter-tree','community-tree-decorations'],at:[0,80],scale:1.12},
  {names:['spa-resort'],at:[94,26],scale:1.2,skip:/path|spruce|waterfall/},{names:['winter-retreat'],at:[-17,65],scale:1.5},{names:['alpine-base-lodge'],at:[-97,-83],scale:1.5},
  {names:['park-popcorn-stall','park-candy-stall','park-balloon-cart'],at:[-14,17],scale:1.2}
