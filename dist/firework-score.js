@@ -7,13 +7,13 @@ export function fireworkRandom(seed){let state=seed>>>0||1;return()=>{state=(Mat
 export function showEnvelope(age,duration=fireworkConfig.duration){return Math.max(0,Math.min(1,age/3,(duration-age)/4));}
 export function createFireworkScore(seed=1,musicId){
  const random=fireworkRandom(seed),score=[];
- const add=(at,pattern,x,height,color,size=1)=>score.push({at,pattern,x,y:5,z:-68-random()*16,launchX:Math.sign(x)*23,launchZ:-32,height,flight:2.35+random()*.25,color,size,life:pattern==='willow'?5.1:pattern==='glitter'?3.7:4,tilt:(random()-.5)*1.2,wind:(random()-.5)*.7});
+ const add=(at,pattern,x,height,color,size=1)=>score.push({at,pattern,x,y:5,z:-60-random()*46,launchX:Math.sign(x)*23,launchZ:-32,height,flight:2.35+random()*.25,color,size,life:pattern==='willow'?5.1:pattern==='glitter'?3.7:4,tilt:(random()-.5)*1.2,wind:(random()-.5)*.7});
  const track=showTrack(musicId);
  if(track){
   let previous=-10,sequence=0,arcSequence=0,fanSequence=0;
   // The server seed selects one shared visual arrangement, never local randomness.
   const style=(seed>>>0)%3,patternOffset=style*2,colorOffset=style;
-  const accents=[['#ff264e','#276dff','#a638ff'],['#2864ff','#dd35ff','#ff3b46'],['#a63aff','#ff285d','#24b9ff']][style];
+  const accents=[['#ffc261','#eef4ff','#6fc3ff'],['#7fcaff','#ffe3b0','#ffb54d'],['#fff2d8','#86b8ff','#ffc86e']][style];
   const burst=(at,pattern,x,height,color,size=1,flight=2.5)=>{
    add(at-flight,pattern,x,height,color,size);const shell=score.at(-1);shell.flight=flight;shell.life=Math.min(pattern==='comet'?.85:pattern==='fountain'?2.4:shell.life,track.duration-at-.25);
    if(pattern==='fountain'){shell.launchX=x;shell.launchZ=-33;shell.z=-33;shell.height=3;}
@@ -59,7 +59,7 @@ export function createFireworkScore(seed=1,musicId){
     for(let n=0;n<count;n++){
      const x=count===1?Math.sin(sequence)*22:golden?(n-2)*37:count===3?(n-1)*48:(n?1:-1)*(34+sequence%3*6);
      // Golden willows open a quarter second apart so the canopy unfolds across the sky.
-     burst(at+(golden?Math.abs(n-2)*.24:0),pattern,x,82+sequence%3*14+(count===3&&n===1?36:0)+(golden?16+(n%2?-20:n===2?14:0):0),pattern==='willow'?'#ffc266':section.cue===0?['#d6e4ff','#ece6ff','#ffeccb'][(sequence+n)%3]:palette[(sequence+n)%3],finale?1.4:golden?(n===2?1.55:n%2?1.05:1.3):section.cue===0?.72:.8+section.cue*.11);if(golden)score.at(-1).volleyAt=at;
+     burst(at+(golden?Math.abs(n-2)*.24:0),pattern,x,82+sequence%3*14+(count===3&&n===1?36:0)+(golden?16+(n%2?-20:n===2?14:0):0),pattern==='willow'?'#ffc266':section.cue===0?['#d6e8ff','#f4f6ff','#ffe6bd'][(sequence+n)%3]:palette[(sequence+n)%3],finale?1.4:golden?(n===2?1.55:n%2?1.05:1.3):section.cue===0?.72:.8+section.cue*.11);if(golden)score.at(-1).volleyAt=at;
     }
     if(wide&&!golden&&!curved&&sequence%4===0){
      // Low coloured stars answer the high shells, with clear space above the roof.

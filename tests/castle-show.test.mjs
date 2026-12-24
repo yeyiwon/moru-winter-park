@@ -27,7 +27,7 @@ test('projection shares a clock across existing surfaces and preserves geometry 
  const scene=new T.Scene(),castle=buildCastle();scene.add(castle.root);const original=[];
  castle.root.traverse(o=>{if(/^winter-palace-(stone|roof|metal|light)$/.test(o.name))original.push({o,g:o.geometry,m:o.material,on:o.material.onBeforeCompile,vs:o.material.vertexShader,fs:o.material.fragmentShader});});
  const show=createCastleShow(scene);show.update(34,{active:true});assert.equal(show.uniforms.showPower.value,1);
- for(const {o,g,m} of original){assert.equal(o.geometry,g);assert.equal(o.material,m);if(m.isShaderMaterial){assert.equal(m.uniforms.showTime,show.uniforms.showTime);}else{const shader={vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader,uniforms:{}};m.onBeforeCompile(shader);assert.equal(shader.uniforms.showPower,show.uniforms.showPower);assert.match(shader.fragmentShader,/totalEmissiveRadiance\+=castleProjection/);}}
+ for(const {o,g,m} of original){assert.equal(o.geometry,g);assert.equal(o.material,m);if(m.isShaderMaterial){assert.equal(m.uniforms.showTime,show.uniforms.showTime);}else{const shader={vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader,uniforms:{}};m.onBeforeCompile(shader);assert.equal(shader.uniforms.showPower,show.uniforms.showPower);assert.match(shader.fragmentShader,/shown=castleProjection/);}}
  const lasers=show.root.getObjectByName('castle-laser-fan');for(const quality of ['low','medium','high']){show.update(55,{active:true,quality});assert.ok(lasers.material.uniforms.count.value>=6);}
  show.update(74,{active:false});assert.equal(show.root.visible,false);assert.equal(show.uniforms.showPower.value,0);show.dispose();
  for(const {m,on,vs,fs}of original){assert.equal(m.onBeforeCompile,on);if(vs){assert.equal(m.vertexShader,vs);assert.equal(m.fragmentShader,fs);}}
@@ -47,12 +47,13 @@ test('removed original score and unknown music IDs never start fallback audio',(
 
 test('authored beam sectors clear the castle throughout both recordings and quiet intervals stop light',async()=>{
  const {sampleCastleLight}=await import('../dist/castle-lighting.js'),castle=buildCastle();castle.root.updateMatrixWorld(true);
+ const solid=castle.root.children.filter(o=>o.isMesh);// drifting star dust is not masonry
  const ray=new T.Raycaster(),origin=new T.Vector3(),direction=new T.Vector3(),state={};let rays=0;
- for(let age=0;age<135;age+=3)for(const e of castleBeamEmitters){
-  sampleCastleLight(age,e,{sweep:.8,laser:.8},state);origin.fromArray(e.position);direction.set(state.x,state.y,state.z);ray.set(origin,direction);ray.near=.01;ray.far=e.length;
-  assert.equal(ray.intersectObject(castle.root,true).length,0,`${e.group} at ${age}`);rays++;
+ for(const act of [-1,0,1,2,3,4])for(let age=act+1;age<135;age+=act<0?3:9)for(const e of castleBeamEmitters){
+  sampleCastleLight(age,e,{sweep:.8,laser:.8,act},state);origin.fromArray(e.position);direction.set(state.x,state.y,state.z);ray.set(origin,direction);ray.near=.01;ray.far=e.length;
+  assert.equal(ray.intersectObjects(solid,false).length,0,`${e.group} at ${age}, act ${act}`);rays++;
   assert.ok(Number.isFinite(state.level)&&state.level>=0&&state.level<=1);
-  assert.deepEqual(sampleCastleLight(age,e,{sweep:.8,laser:.8},{}),state);
+  assert.deepEqual(sampleCastleLight(age,e,{sweep:.8,laser:.8,act},{}),state);
   assert.equal(sampleCastleLight(age,e,{afterglow:true},{}).level,0);
   if(e.laser)assert.equal(sampleCastleLight(age,e,{calm:true,laser:1},{}).level,0);
   assert.equal(sampleCastleLight(6.4,e,{bpm:120,offset:0,laser:1},{}).level,0,'quiet phrase');
@@ -73,4 +74,19 @@ test('performance uses broad fixtures and two bounded physical castle washes, wi
 test('starting and stopping a show preserves the shader light count and disposal releases washes',()=>{
  const scene=new T.Scene(),show=createCastleShow(scene),count=()=>{let n=0;scene.traverseVisible(o=>{if(o.isSpotLight)n++;});return n;};assert.equal(count(),2);
  show.update(0,{active:false});assert.equal(count(),2);show.update(35,{active:true});assert.equal(count(),2);show.update(180,{active:false});assert.equal(count(),2);assert.ok(scene.children.filter(o=>o.isSpotLight).every(l=>l.intensity===0));show.dispose();assert.equal(count(),0);
+});
+
+test('spire lights draw mirrored figures that move smoothly and rest for Reduced Motion',async()=>{
+ const {sampleCastleLight}=await import('../dist/castle-lighting.js');
+ for(const group of ['tower','crown'])for(const accent of [false,true]){const [left,right]=castleBeamEmitters.filter(e=>e.group===group&&e.accent===accent);
+  for(let act=0;act<5;act++){let last=null;for(let age=0;age<40;age+=.05){const a=sampleCastleLight(age,left,{act,bpm:134},{}),b=sampleCastleLight(age,right,{act,bpm:134},{});
+   assert.ok(Math.abs(a.x+b.x)<1e-9&&a.y>.6);if(last)assert.ok(Math.hypot(a.x-last.x,a.y-last.y,a.z-last.z)<.05,`${group} act ${act} at ${age}`);last=a;}
+   assert.deepEqual(sampleCastleLight(3,left,{act,calm:true},{}),sampleCastleLight(30,left,{act,calm:true},{}));}}
+});
+test('a shell lights the palace only while it burns, and never leaves an undefined light in the shader',()=>{
+ const scene=new T.Scene(),show=createCastleShow(scene),spare={energy:0},shell={x:20,y:100,z:-70,r:1,g:.8,b:.5,energy:.6};
+ show.update(30,{active:true,bursts:[shell,spare,spare]});const lights=show.uniforms.showBurstLight.value;
+ assert.ok(lights[0].x>.5);assert.deepEqual(lights[1].toArray(),[0,0,0]);
+ show.update(31,{active:true,still:true,bursts:[shell,spare,spare]});assert.deepEqual(lights[0].toArray(),[0,0,0]);
+ for(const v of [...lights,...show.uniforms.showBurst.value])assert.ok(v.toArray().every(Number.isFinite));show.dispose();
 });

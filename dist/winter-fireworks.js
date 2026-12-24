@@ -57,7 +57,7 @@ export function createWinterFireworks(parent,{light=null}={}){
    float apart=kind>6.5&&kind<7.5?.16:kind>4.5&&kind<5.5?.5:.10+.90*smoothstep(.05,1.25,t);alpha*=mix(apart,1.,.06);glowSize=.42+.58*apart;
    float shellRand=hash(timing.x*12.9898);
    // About half of the peony, ring and double shells change colour together in mid-air.
-   if((kind<1.5||(kind>2.5&&kind<3.5)||(kind>7.5&&kind<8.5))&&shellRand>.5)hot=mix(color,color.brg*1.08+.04,smoothstep(.34,.44,lifeU));
+   if((kind<1.5||(kind>2.5&&kind<3.5)||(kind>7.5&&kind<8.5))&&shellRand>.5)hot=mix(color,color.b>color.r?vec3(1.,.80,.46):vec3(.70,.88,1.),smoothstep(.34,.44,lifeU));
    // Salt colours burn in the head; what it leaves behind is glowing charcoal.
    trail=mix(hot,vec3(1.,.46,.14),willow?.75:kind<.5?.62:.22);
    if(willow)hot=mix(hot,vec3(1.,.66,.27),.6);
@@ -114,7 +114,7 @@ export function createWinterFireworks(parent,{light=null}={}){
    const shell=score[index],random=fireworkRandom((preparedSeed+Math.imul(index+1,2654435761))>>>0);
    const shape=fireworkShapes[shell.pattern],shellCount=shape?Math.max(216,shape.length):count;
    // Each shell picks one of three looks from its index and the shared seed, so every viewer sees the same variety.
-   const variant=(index*7+(preparedSeed>>>4))%3,shellScale=.8+((index*37+(preparedSeed>>>7))%29)/29*.68;contrast.copy(shellColors[index]).offsetHSL(.42,0,.06);
+   const variant=(index*7+(preparedSeed>>>4))%3,shellScale=.8+((index*37+(preparedSeed>>>7))%29)/29*.68;contrast.set(shellColors[index].r>shellColors[index].b*1.15?'#a6dcff':'#ffcd86');
    for(let spark=0;spark<shellCount;spark++){
     const sample=(spark*73)%SPARKS,a=sample*2.399963,y=1-2*(sample+.5)/SPARKS,r=Math.sqrt(1-y*y),speed=(19+random()*5)*shell.size*shellScale;let vx=Math.cos(a)*r,vy=y,vz=Math.sin(a)*r;
     if(shell.pattern==='ring'){const theta=sample/SPARKS*Math.PI*2,ring=sample%2?.85:1.12;vx=Math.cos(theta)*ring;vy=Math.sin(theta)*Math.cos(shell.tilt)*ring;vz=Math.sin(theta)*Math.sin(shell.tilt)*ring;}
@@ -165,9 +165,17 @@ export function createWinterFireworks(parent,{light=null}={}){
   if(show){if(next.id===show.id&&((next.revision||1)<(show.revision||1)||show.state==='stopped'&&(next.revision||1)<=(show.revision||1)))return;if(next.id!==show.id&&next.startsAt<=show.startsAt)return;}
   if(next.id!==show?.id){prepare(next.seed,next.musicId,privateScore);previousAge=null;}show=next;
  }
+ // The three shells that light the palace most right now. A soft attack and long release keep the walls from flickering.
+ const lit=Array.from({length:3},()=>({energy:0}));
+ function strongestBursts(age){
+  for(const b of lit)b.energy=0;
+  for(let i=0;i<score.length;i++){const s=score[i],t=age-s.at-s.flight;if(t<0||t>3)continue;const energy=Math.min(1,t/.14)*Math.exp(-t*1.55)*Math.min(1.25,s.size)*(s.fan?.4:.85);
+   let slot=lit[0];for(const b of lit)if(b.energy<slot.energy)slot=b;if(energy<=slot.energy)continue;const c=shellColors[i];slot.x=s.x;slot.y=s.y+s.height;slot.z=s.z;slot.r=c.r;slot.g=c.g;slot.b=c.b;slot.energy=energy;}
+  return lit;
+ }
  function update(now,{still=false,reduceFlash=false,interior=false,listener=null,pixelRatio=1}={}){
   const age=show?(now-show.startsAt)/1000:-1,duration=show?.endsAt===undefined?fireworkConfig.duration:(show.endsAt-show.startsAt)/1000;active=!!show&&['scheduled','playing'].includes(show.state)&&age>=0&&age<duration&&!interior;
-  const soften=still||reduceFlash;points.visible=active;castle.update(age,{active,still:soften,quality,musicId:show?.musicId,duration});
+  const soften=still||reduceFlash;points.visible=active;castle.update(age,{active,still:soften,quality,musicId:show?.musicId,duration,bursts:active&&!soften?strongestBursts(age):null});
   festivalLight.value.setRGB(0,0,0);
   if(!active){geometry.instanceCount=0;key='';previousAge=age;return;}
   uniforms.clock.value=age;uniforms.reduced.value=soften?1:0;uniforms.pixelRatio.value=Math.min(2,pixelRatio);smoke.update(age,score,shellColors,{puffs:soften||quality==='low'?0:quality==='medium'?2:4});pack(age,soften?48:quality==='low'?120:quality==='medium'?300:SPARKS);

@@ -39,14 +39,14 @@ void main(){
  vec2 q=p*7.+time*vec2(.5,-.35),chop=vec2(noise(q)-noise(q+vec2(.35,0.)),noise(q)-noise(q+vec2(0.,.35)))*.34/(1.+dist*.05);
  vec3 rg=reflect(-v,normalize(vec3(-g.x+chop.x,1.,-g.y+chop.y)));float at=max(dot(rg,moonDirection),0.);
  color+=vec3(.62,.72,.9)*(pow(at,2600.)*1.9+pow(at,300.)*.035)*(1.-step(.5,skyHorizon.b));
- color+=flash*fresnel*.35;
+ color+=flash*fresnel*.24;
  // Half-vector slopes stretch each lantern into the broken column that real ripples draw towards the eye.
  for(int i=0;i<${LAKE_LAMPS};i++){if(lamps[i].w<=0.)continue;vec3 l=lamps[i].xyz-vWorld;float ld=length(l);l/=ld;vec3 h=normalize(v+l);vec2 slope=h.xz/max(h.y,.05)+g*1.6+chop*.55;
   color+=vec3(1.,.66,.33)*lamps[i].w*exp(-dot(slope,slope)*420.)*(.05+.95*pow(1.-max(dot(h,v),0.),4.))*52./(18.+ld*ld*.35+dist*.8);}
  // Thin plates of ice gather at the shore; their edges break up with noise.
  float crack=abs(noise(p*.42+4.)-.5)+abs(noise(p*1.1+9.)-.5)*.45;
  float ice=smoothstep(7.5,1.,d+noise(p*.22)*7.5-1.5)*smoothstep(.035,.075,crack);
- vec3 frost=(skyHorizon*.62+skyTop*.5+vec3(.02,.028,.04)+flash*.4)*(.62+.38*noise(p*3.1));
+ vec3 frost=(skyHorizon*.62+skyTop*.5+vec3(.02,.028,.04)+flash*.2)*(.62+.38*noise(p*3.1));
  color=mix(color,frost+mirror*fresnel*.35,ice*.72);
  color=mix(color,skyHorizon,1.-exp(-pow(dist/900.,1.6)));
  gl_FragColor=vec4(color,1.);

@@ -18,8 +18,8 @@ float wallHeight=0.,wallSnow=0.,wallRough=.8,wallNear=1.;vec3 wallFlat=vec3(0.,1
 vec3 wallBump(vec3 n,float h,float size){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*size;return normalize(max(abs(det),1e-6)*n-g);}`;
 function patch(material,key,body,finish){
  material.onBeforeCompile=shader=>{
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 wall;varying vec4 vWall;varying vec3 vWallPos;varying vec3 vWallNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWall=wall;vWallPos=position;vWallNormal=normal;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWallNormal;'+NOISE)
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 wall;attribute vec2 wash;varying vec2 vWash;varying vec4 vWall;varying vec3 vWallPos;varying vec3 vWallNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWall=wall;vWash=wash;vWallPos=position;vWallNormal=normal;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n#define WALL_LAMP\nvec3 wallLamp=vec3(1.);varying vec2 vWash;varying vec3 vWallNormal;float ledge(float d){return step(0.,d)*exp(-d*.40);}'+NOISE)
    .replace('#include <color_fragment>','#include <color_fragment>\n'+body)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=wallRough;')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(wallNear>.01)normal=wallBump(normal,wallHeight,wallNear);')
@@ -47,6 +47,7 @@ if(block>0.){
  // Snow settles on the lip each course leaves behind, thickest where the wind presses it in.
  float lip=(1.-smoothstep(.02,.075+px,by+mottle*.03))*smoothstep(.42,.58,wallNoise(vec3(q.x*1.1,row*3.1,8.))+broad*.2-.04);wallSnow=max(wallSnow,lip*.85*wallNear);
 }else{stone*=mix(vec3(.74,.78,.84),vec3(.98,.96,.91),mottle*.6+broad*.4);wallRough=mix(.62,.86,mottle);}
+stone*=vec3(1.52,1.49,1.42);
 // Rain and thaw run down from the cornices; the foot of the wall stays damp.
 stone*=1.-.42*side*smoothstep(.45,.72,stain)*exp(-vWall.w*.24);
 stone*=mix(.62,1.,smoothstep(.0,.55,vWall.w+(1.-block)));
@@ -60,14 +61,24 @@ if(kind<.5)wallSnow=max(wallSnow,side*smoothstep(.10,.03,vWall.w-mottle*.07-broa
 diffuseColor.rgb=mix(stone,vec3(.80,.86,.93)*(.92+.12*mottle),wallSnow);wallRough=mix(wallRough,.92,wallSnow);wallHeight=relief+wallSnow*.022;}`,
 `{// Lanterns at the foot graze the relief, so the courses read at night instead of one flat tone.
 vec3 n=normalize((vec4(normal,0.)*viewMatrix).xyz),out_=normalize(vec3(wallFlat.x,0.,wallFlat.z)+1e-4);float graze=max(0.,dot(n,normalize(out_*.62+vec3(0.,-.78,0.))));
-float rise=max(vWallPos.y,0.);outgoingLight+=diffuseColor.rgb*vec3(1.,.70,.44)*graze*(.34*exp(-rise*.34)+.15*exp(-rise*.085))*(1.-smoothstep(.55,.8,abs(wallFlat.y)));}`);}
+float rise=max(vWallPos.y,0.);outgoingLight+=diffuseColor.rgb*vec3(1.,.79,.58)*graze*(.34*exp(-rise*.34)+.15*exp(-rise*.085))*(1.-smoothstep(.55,.8,abs(wallFlat.y)))*wallLamp;
+// Lamps hidden on the string courses and under the eaves: warm champagne below, pearl towards the crown.
+float H=vWash.x+vWall.w,lamp=0.,m=vWash.y;
+if(m>.5&&m<1.5)lamp=ledge(vWash.x-.4)*step(9.,vWallPos.y-vWash.x)+ledge(vWash.x-.38*H)+ledge(vWash.x-.72*H)+.7*exp(-vWall.w*.75);
+else if(m>1.5&&m<2.5)lamp=.8*ledge(vWallPos.y-5.7)+.7*ledge(vWallPos.y-9.2);
+else if(m>2.5)lamp=ledge(vWash.x)+.8*exp(-vWall.w*.6);
+outgoingLight+=diffuseColor.rgb*mix(vec3(1.,.80,.57),vec3(1.,.93,.83),smoothstep(12.,36.,rise))*lamp*(.35+.65*graze)*.46*wallLamp;}`);}
 export function applySlate(material){return patch(material,'palace-slate-1',`{
 wallFlat=normalize(vWallNormal);vec2 q=vWall.xy;q.x+=vWall.z>2.5?0.:0.;float px=max(length(dFdx(q)),length(dFdy(q)));wallNear=1.-smoothstep(.25,.75,px);
 float row=floor(q.y),x=q.x+mod(row,2.)*.5,col=floor(x),fx=fract(x)-.5,fy=fract(q.y),tone=wallHash(vec3(row,col,3.)),grain=wallNoise(vWallPos*vec3(9.,14.,9.));
 float curve=fy-fx*fx*1.1+.0,lapse=1.-smoothstep(.0,.10+px*.5,min(curve,(.5-abs(fx))*1.4));
 diffuseColor.rgb*=mix(1.,mix(.62,1.28,tone)*(.86+.28*grain)*mix(1.,.38,lapse),mix(.4,1.,wallNear));
 float frost=smoothstep(.56,.72,wallNoise(vWallPos*.55)*.7+grain*.3+smoothstep(.0,.8,wallFlat.y)*.12)*smoothstep(.02,.3,fy);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.75,.85),frost*.55);wallRough=mix(.34,.62,tone)+frost*.3;wallHeight=(1.-fy)*.05+(tone-.5)*.012;}`,'');}
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.75,.85),frost*.55);wallRough=mix(.34,.62,tone)+frost*.3;wallHeight=(1.-fy)*.05+(tone-.5)*.012;
+// Wind packs snow on one flank; it breaks up along the slate courses instead of ending in a ruled line.
+float lee=dot(normalize(wallFlat.xz+1e-4),normalize(vec2(-.94,.34))),drift=smoothstep(.52,.95,lee*.62+wallNoise(vWallPos*vec3(1.1,.45,1.1))*.62+grain*.14)*step(2.,vWash.x+vWall.w);
+drift*=mix(.72,1.,smoothstep(.0,.35,fy));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.87,.95),drift*.94);wallRough=mix(wallRough,.93,drift);wallHeight=mix(wallHeight,grain*.02+.05,drift);}`,
+`outgoingLight+=diffuseColor.rgb*vec3(1.,.90,.76)*exp(-max(vWash.x,0.)*.17)*.85*wallLamp;`);}
 /** Warm light each lit window throws on the masonry around it; additive cards, merged by the caller. */
 export function windowSpill(cards){
  const position=[],uv=[],index=[];for(const {matrix,w,h}of cards){const first=position.length/3;for(const [x,y]of [[-1,-1],[1,-1],[1,1],[-1,1]]){const p=new T.Vector3(x*(w*.5+1.05),h*.42+y*(h*.5+1.15),.075).applyMatrix4(matrix);position.push(p.x,p.y,p.z);uv.push(x,y);}index.push(first,first+1,first+2,first,first+2,first+3);}
