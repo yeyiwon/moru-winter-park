@@ -8,7 +8,7 @@ export function createRenderBudget({pixelRatio=1,mobile=false,mode='auto'}={}){
  let level=mobile?1:0,count=0,total=0,started=0,changed=0,fastWindows=0,windowStarted=0,before=0,hold=0;
  const ratios=()=>mobile?[mode==="high"?1.75:1.5,1.25,1.125,1]:[1.5,1.25,1,1];
  // Desktop gives up resolution first: at 1.25x the high effects measured no dearer than the medium ones.
- function settings(){const manual=mode!=='auto',tier=manual?({ultra:0,high:0,medium:2,low:3})[mode]:level;return{ultra:mode==="ultra",quality:manual?mode==="ultra"?"high":mode:tier===3?'low':tier<2&&!mobile?'high':'medium',pixelRatio:Math.min(pixelRatio,mode==="ultra"?2:ratios()[tier]),samples:tier<2?4:2,shadowSize:mode==="ultra"?(mobile?2048:4096):mobile?(tier<2?1024:512):tier<2?2048:tier===2?1024:512,shadowInterval:(mobile?[1/24,1/15,1/10,1/8]:[1/24,1/20,1/15,1/12])[tier]};}
+ function settings(){const manual=mode!=='auto',tier=manual?({ultra:0,high:0,medium:2,low:3})[mode]:level;return{ultra:mode==="ultra",quality:manual?mode==="ultra"?"high":mode:tier===3?'low':tier<2&&!mobile?'high':'medium',pixelRatio:Math.min(pixelRatio,mode==="ultra"?2:ratios()[tier]),samples:tier<2?4:tier===2?2:0,shadowSize:mode==="ultra"?(mobile?2048:4096):mobile?(tier<2?1024:512):tier<2?2048:tier===2?1024:512,shadowInterval:(mobile?[1/24,1/15,1/10,1/8]:[1/24,1/20,1/15,1/12])[tier]};}
  return{
   get mode(){return mode;},get settings(){return settings();},
   setMode(value){mode=['auto','ultra','high','medium','low'].includes(value)?value:'auto';count=total=started=changed=fastWindows=windowStarted=before=hold=0;if(mode==='auto')level=mobile?1:0;return settings();},
