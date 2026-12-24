@@ -70,9 +70,6 @@ export function createSnowfolk(){
  const root=new T.Group();root.name='snowfolk-vendor';const body=new T.Group(),head=new T.Group(),left=new T.Group(),right=new T.Group();root.add(body,head,left,right);head.position.y=1.78;head.scale.setScalar(1.22);left.position.set(-.55,1.23,0);right.position.set(.55,1.23,0);
  const bp=[[orb(0,.72,0,.7,.72,.62),snow],[orb(0,1.28,0,.49,.48,.46),snow],[orb(-.28,.11,.32,.25,.12,.31),snow],[orb(.28,.11,.32,.25,.12,.31),snow]];
  for(const [y,z]of [[1.22,.455],[.95,.59],[.67,.626]]){bp.push([orb(0,y,z,.045,.048,.025),coal]);bp.push([orb(-.012,y+.014,z+.022,.009,.009,.004),ivory]);}
- // A broad fabric scarf with a curved fall, stitched borders and short fringe.
- bp.push([surface(5,64,(v,u)=>{const a=u*Math.PI*2,y=1.54-v*.14,r=.49*Math.sqrt(1-((y-1.28)/.48)**2)+.035+.01*Math.cos(a*4);return[Math.sin(a)*r,y,Math.cos(a)*r*.94];}),fabric]);
- for(const [x,len]of [[-.17,.43],[.02,.32]]){bp.push([surface(16,6,(v,u)=>[x+(u-.5)*.13,1.44-v*len,.49+.09*Math.sin(v*Math.PI*.7)+.01*Math.sin(u*Math.PI*3)]),fabric]);for(let j=0;j<5;j++)bp.push([tube([[x-.05+j*.025,1.44-len,.55],[x-.05+j*.025,1.4-len,.55]],.005,3,5),ivory]);}
  batch(body,bp);
  const hp=[[orb(0,0,0,.445,.43,.42),snow]];
  for(const side of [-1,1]){hp.push([orb(side*.137,.06,.407,.046,.058,.026),coal]);hp.push([orb(side*.137-.01,.078,.429,.012,.015,.008),ivory]);hp.push([orb(side*.245,-.045,.349,.063,.026,.01),new T.MeshStandardMaterial({color:'#d9a9a3',roughness:1})]);}

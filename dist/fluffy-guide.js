@@ -50,8 +50,6 @@ export function createFluffyGuide(parent,{role,x=0,y=.96,z=0,yaw=0}={}){
   star('tree-keeper-crown',[0,.98,.01],.25);star('tree-cape-clasp',[0,-.15,.72],.09);
   orb('held-tree-ornament',new T.MeshStandardMaterial({color:'#d7a5bd',metalness:.45,roughness:.23,emissive:'#8e466d',emissiveIntensity:.15}),[.62,-.18,.58],[.2,.22,.2]);mesh('ornament-cap',new T.CylinderGeometry(.045,.065,.065,10),gold,[.62,.06,.58]);mesh('ornament-loop',new T.TorusGeometry(.055,.012,6,16),gold,[.62,.12,.58]);orb('ornament-mitten',ivory,[.62,-.35,.67],[.15,.1,.12]);
  }else{
-  mesh('snow-guide-scarf',new T.TorusGeometry(.64,.085,8,32),blue,[0,-.3,0]).rotation.x=Math.PI/2;
-  const tail=mesh('snow-guide-scarf-tail',new T.BoxGeometry(.16,.35,.045),blue,[-.3,-.48,.62]);tail.rotation.z=-.1;
   const hat=mesh('snow-guide-wool-cap',new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2),blue,[.04,.62,-.03],[.42,.3,.36]);hat.rotation.z=-.15;
   orb('cap-pompom',ivory,[.09,.95,-.03],[.15,.15,.15]);star('snow-guide-star-pin',[-.13,.73,.31],.095);
   for(const side of [-1,1])orb('snow-guide-mitten',pink,[side*.7,-.3,.18],[.16,.18,.17]);

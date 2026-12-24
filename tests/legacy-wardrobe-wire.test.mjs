@@ -9,7 +9,7 @@ const legacyStore=look=>{
 };
 const set=v=>v.split(',').sort().join(',');
 test('every catalog garment survives a save through the legacy API and reads back unchanged',()=>{
- const looks=[['bunny-ears','hood-bandit','glow-nose','tail-cat'],['cat-ears','crown','eyes-heart','ear-tone-lilac'],['bear-ears','wrap-berry','headphones'],['pom-ice','velvet-pine','bunny-ears','ski']];
+ const looks=[['bunny-ears','hood-bandit','glow-nose','tail-cat'],['cat-ears','crown','eyes-heart','ear-tone-lilac'],['bear-ears','puffer-red','headphones'],['pom-ice','cape-night','bunny-ears','ski']];
  for(const id of W.wardrobeItems)looks.push([id]);
  for(const items of looks)for(const [fluff,roundness] of [[100,50],[87,100],[100,100],[50,0]]){
   const look={fur:'#f4eee5',furTop:null,accessory:W.normalizeWardrobe(items.join(',')),fluff,roundness};

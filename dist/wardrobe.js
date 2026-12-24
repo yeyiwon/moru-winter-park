@@ -2,7 +2,6 @@
 import {winterList,kerchiefStyles,goggleTones,gearTones} from './knit.js';
 import {wardrobeItems as legacyItems,normalizeWardrobe as legacyNormalize} from './legacy-wardrobe.js';
 export const wardrobeSlots={
- neck:winterList('neck'),
  outer:winterList('outer'),
  ears:[['cat-ears','고양이 귀'],['bunny-ears','토끼 귀'],['bear-ears','곰 귀']],
  head:[['little-horns','뿔'],['crown','실버 왕관'],['winter-flower','눈꽃 장식'],['santa','산타 모자'],['helmet','스키 헬멧'],['tree-star','트리 요정 별'],['pine-cap','작은 크리스마스 트리'],['witch-hat','꼬마 마녀 모자'],['pumpkin-cap','호박 베레모'],['ghost-cap','꼬마 유령'],['antlers','루돌프 뿔'],['moon-cap','별밤 마법사'],['dino-hood','공룡 후드'],...winterList('head')],
@@ -16,7 +15,7 @@ export const wardrobeSlots={
  earTone:[['ear-tone-cream','크림'],['ear-tone-lilac','라일락']],
 };
 export const wardrobeItems=Object.values(wardrobeSlots).flat().map(([id])=>id);
-export const wardrobeCategories=[['color','색상'],['eyes','눈'],['ears','귀'],['head','머리 장식'],['outer','겉옷'],['neck','목 장식'],['audio','이어폰 · 헤드셋'],['glasses','안경'],['nose','코 장식'],['tail','꼬리'],['gear','장비']];
+export const wardrobeCategories=[['color','색상'],['eyes','눈'],['ears','귀'],['head','머리 장식'],['outer','겉옷'],['audio','이어폰 · 헤드셋'],['glasses','안경'],['nose','코 장식'],['tail','꼬리'],['gear','장비']];
 export const furPalettes=[
  ['기본',[['#f4eee5','우유'],['#dfc79f','크림'],['#b89c82','코코아'],['#8996a6','실버']]],
  ['파스텔',[['#c7b4e7','라벤더'],['#eeb7cb','로즈'],['#acdacb','민트'],['#93a9ce','하늘']]],
@@ -25,7 +24,9 @@ export const furPalettes=[
  ['겨울 색',[['#e3eff4','아이스'],['#c8d9dc','프로스트'],['#dcd1e4','진주'],['#a5bbc9','겨울 안개']]],
 ];
 // Retired choices are accepted on old sessions, then removed at the boundary.
-const retiredItems=['bangs-soft','bangs-side','bangs-curl','mushroom-cap','star','ribbon','fur-hat','winter-cap','ear-fit-close','ear-fit-wide','eyes-sleepy','eyes-playful','beanie','beret','soft-scarf','neck-ribbon','bow-tie','bell','winter-cape','snow-pendant'];
+const retiredItems=['bangs-soft','bangs-side','bangs-curl','mushroom-cap','star','ribbon','fur-hat','winter-cap','ear-fit-close','ear-fit-wide','eyes-sleepy','eyes-playful','beanie','beret','soft-scarf','neck-ribbon','bow-tie','bell','winter-cape','snow-pendant',
+ // Everything worn at the neck: still decoded from saved looks (WIRE below), never drawn or offered again.
+ 'wrap-berry','wrap-ice','wrap-cream','velvet-wine','velvet-pine','wrap-forest','wrap-ink','cowl-oat','cowl-rose','cowl-sea'];
 const slots=Object.values(wardrobeSlots).map(options=>options.map(([id])=>id));
 export function selectedItems(value){return [...new Set(String(value||'').split(','))].filter(v=>wardrobeItems.includes(v));}
 export function normalizeWardrobe(value){

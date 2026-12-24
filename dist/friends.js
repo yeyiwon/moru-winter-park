@@ -37,11 +37,11 @@ function setup(type='family',style=0,back=false,w=1600,h=900){
   const show=mode==='family'?i!==5:i===0||i===5;
   shadows[i].visible=a.group.visible=show;if(!show)return;
   const slot=mode==='family'?(i===0?0:1+(i-1+style)%4):style;
-  const [fur,accessory]=cast[slot];a.customize({fur,accessory,fluff:100});a.reviewScarf?.(mode==='pair'&&idx===7);
+  const [fur,accessory]=cast[slot];a.customize({fur,accessory,fluff:100});
   a.setViewDetail(mode==='family'?165:400);
  });
  $('family').setAttribute('aria-pressed',mode==='family');$('pair').setAttribute('aria-pressed',mode==='pair');
- $('info').textContent=mode==='family'?'가운데는 기본형 · 양옆은 기존 커스터마이징 조합':'왼쪽 기존 털　/　오른쪽 장모　·　'+['우유','고양이','토끼','산타','곰','스키 장비','공룡 후드','목도리 연구','블랙','귀마개','뿔','순록'][style];
+ $('info').textContent=mode==='family'?'가운데는 기본형 · 양옆은 기존 커스터마이징 조합':'왼쪽 기존 털　/　오른쪽 장모　·　'+['우유','고양이','토끼','산타','곰','스키 장비','공룡 후드','크림','블랙','귀마개','뿔','순록'][style];
 }
 function draw(t=0,yaw=0,walk=false,span=mode==='family'?10.2:idx===5?6:4.55,offset=0){
  const height=span* r.domElement.height/r.domElement.width;
@@ -63,7 +63,6 @@ function draw(t=0,yaw=0,walk=false,span=mode==='family'?10.2:idx===5?6:4.55,offs
   a.group.position.set(x,walk?.026*(1-Math.cos(2*phase)):0,z);
   a.group.rotation.y=yaw+(mode==='family'?-x*.083:0);
   a.pose({phase:mode==='pair'?t*10:phase,time:t,walking:walk,still:!walk&&t===0,speed:walk?2:0});
-  if(mode==='pair'&&idx===7)a.group.getObjectByName('winter-scarf').visible=true;
   shadows[i].position.set(x,-.866,z+.04);
  });
  renderActors();

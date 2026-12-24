@@ -56,7 +56,7 @@ outgoingLight*=1.+spark*9.*aa*snowMask*snowGlint;}
 {vec3 nw=normalize((vec4(normal,0.)*viewMatrix).xyz);float form=.25+.75*max(dot(nw,normalize(vec3(-.35,.72,.58))),0.);
 ${alpine?'float cut=max(dot(nw,normalize(vec3(-.78,.34,.52))),0.);form=mix(form,.10+1.25*cut*cut,.62);snowSky=vec3(.046,.070,.116)*form*mix(.36,1.,snowMask)*mix(1.,.72+.56*snowHeight,.8);':'snowSky=vec3(.030,.047,.082)*form*snowMask;'}outgoingLight+=snowSky;
 if(tideAmount>0.)outgoingLight=outgoingLight*(1.-.32*tideAmount*snowMask)+silkSnow(vSnowWorld.xz)*snowMask*tideAmount;
-float reach=1.-smoothstep(45.,210.,length(vSnowWorld.xz-vec2(0.,-72.)));
+float reach=1.-smoothstep(60.,360.,length(vSnowWorld.xz-vec2(0.,-72.)));
 outgoingLight+=diffuseColor.rgb*festivalLight*reach*snowMask*max(0.,dot(nw,normalize(vec3(.1,.9,-.55))));}
 #include <opaque_fragment>`)
   // Haze hides far terrain; let moonlit slopes still read through it so the mountain keeps its shape.

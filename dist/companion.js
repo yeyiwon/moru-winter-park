@@ -137,11 +137,11 @@ export function createCompanion(options={}){
  const {mesh,dye,lag,pressure}=makePile(max,true,remote);down.parent.add(mesh);
  const m=new T.Matrix4(),v=new T.Vector3(),shade=new T.Color();
 
- let keyed=false,key='',look={},scarf=false,robed=false;
+ let keyed=false,key='',look={},robed=false;
  function groom(){
   const items=selectedItems(look.accessory),worn=robed?[]:items.filter(wearsPile);
   const hood=!robed&&items.some(id=>id.startsWith('hood-'));
-  const id=[look.fluff,hood,worn,robed,items.includes('dino-hood'),scarf].join('/');
+  const id=[look.fluff,hood,worn,robed,items.includes('dino-hood')].join('/');
   if(id===key)return;key=id;
   for(let i=0;i<max;i++){
    down.getMatrixAt(i,m);v.setFromMatrixPosition(m);
@@ -172,7 +172,7 @@ export function createCompanion(options={}){
    // Keep the cheek loft above the knot, and tuck only fibres under the rim.
    const cheekClearance=s(y,-.43,-.15);
    const opening=.045+.955*s(z,.39-.11*cheekClearance,.58-.10*cheekClearance);
-   const collar=hood?opening:scarf?.04+.96*s(Math.abs(y+.195+z*.14),.075,.175):1;
+   const collar=hood?opening:1;
    const wave=Math.sin(31*x+7*z+Math.sin(15*y))*Math.cos(27*y-14*z);
    // Tufts share a broad wave, with a few finer guard hairs above it.
    const crown=s(y,.05,.73),chin=1-s(y,-.7,-.21);
@@ -196,7 +196,6 @@ export function createCompanion(options={}){
  function pose(o={}){
   c.pose(o);if(robed!==(o.room==='ryokan')){robed=!robed;groom()}
   pressure.setScalar(0);if(o.room==="lodge"&&o.heldItem)pressure.set(0,1,.46);
-  if(scarf)c.group.getObjectByName('winter-scarf').visible=true;
   const t=o.time||0,dt=t-prev,yaw=c.group.rotation.y;
   if(o.still||prev===undefined||dt<0||dt>.25)lag.setScalar(0);
   else if(dt>0){
@@ -220,5 +219,5 @@ export function createCompanion(options={}){
  }
  function dispose(){mesh.geometry=standard;fine?.dispose();c.dispose()}
  if(!options.world&&!remote)photoQuality(true);
- customize({});const wrapped=Object.create(c);return Object.assign(wrapped,{press(side,yaw,amount){pressure.set(side*Math.cos(yaw),side*Math.sin(yaw),amount)},customize,pose,setViewDetail,photoQuality,dispose,reviewScarf(on){scarf=on;groom()}});
+ customize({});const wrapped=Object.create(c);return Object.assign(wrapped,{press(side,yaw,amount){pressure.set(side*Math.cos(yaw),side*Math.sin(yaw),amount)},customize,pose,setViewDetail,photoQuality,dispose});
 }

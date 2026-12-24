@@ -50,28 +50,6 @@ function muff(add,columns,remote){
  add(tube(arc,.034,32,8),1);
  for(const side of [-1,1]){add(fuzzy(sphere([side*.8,.12,-.04],[.15,.225,.21],remote?24:56),.004));add(sphere([side*.72,.12,-.04],[.1,.17,.16],16),1);}
 }
-// The scarf keeps the authored collar line; tails hang in front of the coat with a fringe.
-function wrap(add,columns,remote){
- const rows=remote?48:96,rib=(x,k)=>x*(1+k);
- for(const [r,y,thick,slot]of [[.745,-.13,.098,0],[.715,-.055,.07,0]]){
-  const path=new T.CatmullRomCurve3(Array.from({length:24},(_,i)=>{const a=i/24*TAU,front=(Math.cos(a)+1)/2;return new T.Vector3(Math.sin(a)*r,y-front*.15,Math.cos(a)*r*bodyDepth);}),true);
-  const g=new T.TubeGeometry(path,rows*2,thick,10,true),p=g.attributes.position,n=g.attributes.normal;
-  for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),d=.007*Math.cos(a*58);p.setXYZ(i,p.getX(i)+n.getX(i)*d,p.getY(i)+n.getY(i)*d,p.getZ(i)+n.getZ(i)*d);}g.computeVertexNormals();add(g,slot);
- }
- for(const [x,length,lean]of [[-.24,.34,-.1],[-.07,.26,.1]]){
-  const g=new T.BoxGeometry(.17,length,.05,6,10,2),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){const v=.5-p.getY(i)/length,px=p.getX(i),y=-.3-v*length;p.setXYZ(i,x+px*(1+.12*v)+lean*v*.4,y,bodySurface(Math.max(-.66,y))*bodyDepth*Math.sqrt(Math.max(.2,1-(x/.74)**2))+.15+p.getZ(i)+.012*Math.sin(px*110));}g.computeVertexNormals();add(g);
-  const y=-.3-length,z=bodySurface(Math.max(-.62,y))*bodyDepth*Math.sqrt(Math.max(.2,1-(x/.74)**2))+.15;
-  add(new T.BoxGeometry(.185,.028,.062).translate(x+lean*.34,y+.05,z),1);
-  for(let i=0;i<6;i++){const fx=x+lean*.4+(i/5-.5)*.17;add(tube([[fx,y+.01,z],[fx+.004*(i%2?1:-1),y-.06,z+.006]],.0085,3,4),1);}
- }
- add(sphere([-.16,-.265,.75],[.115,.085,.075]));
-}
-function cowl(add,columns){
- const line=(r,y,drop=.15)=>a=>[r,y-(Math.cos(a)+1)/2*drop];
- const relief=(a,t)=>.017*Math.cos(a*40)+.012*Math.cos(t*34);
- const g=turned([line(.7,.05),line(.79,.045),line(.845,-.02),line(.86,-.1),line(.845,-.185),line(.78,-.235),line(.68,-.24)],columns*2,relief);g.scale(1,1,bodyDepth+.02);add(g);
-}
 // Outerwear follows the body from a collar line that dips in front, below the face.
 const collar=a=>-.065-.125*Math.cos(a);
 function shell(columns,rows,lift,bottom=-.655,relief,range){
@@ -101,7 +79,7 @@ function cape(add,columns){
  const edge=[];for(let i=0;i<=40;i++){const a=range.from+(range.to-range.from)*i/40,r=bodySurface(-.6)+.27+.02*Math.sin(a*11);edge.push([Math.sin(a)*r,-.68,Math.cos(a)*r*(bodyDepth+.02)]);}add(fuzzy(new T.TubeGeometry(new T.CatmullRomCurve3(edge.map(p=>new T.Vector3(...p))),60,.045,8,false),.012),1);
  add(sphere([0,-.2,.745],[.05,.05,.03]),1);
 }
-const builders={beanie,trapper,bucket,band,muff,wrap,cowl,puffer,knitwear,cape};
+const builders={beanie,trapper,bucket,band,muff,puffer,knitwear,cape};
 export const isGarment=type=>Object.hasOwn(builders,type);
 export function garmentGeometry(type,remote=false){
  const parts=[];builders[type]((geometry,material=0)=>parts.push({geometry,material}),remote?40:72,remote);

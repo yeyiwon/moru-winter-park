@@ -209,10 +209,10 @@ test('finale retains all overlapping shells, and peers reconstruct identical low
  const a=createWinterFireworks(new T.Scene()),b=createWinterFireworks(new T.Scene()),state={id:'same-show',seed:91,startsAt:0,state:'playing'};
  a.setShow(state);b.setShow(state);b.setQuality('low');a.update(67050);b.update(67050);
  const score=createFireworkScore(91),live=score.filter(s=>67.05>=s.at&&67.05<s.at+s.flight+6.15).length;
- assert.equal(live,17);assert.equal(a.root.geometry.instanceCount,live*360);assert.equal(b.root.geometry.instanceCount,live*96);
+ assert.equal(live,17);assert.equal(a.root.geometry.instanceCount,live*600);assert.equal(b.root.geometry.instanceCount,live*120);
  for(const attribute of ['position','velocity','timing','design','color']){
   const x=a.root.geometry.attributes[attribute],y=b.root.geometry.attributes[attribute];
-  for(let shell=0;shell<live;shell++)assert.deepEqual(x.array.slice(shell*360*x.itemSize,(shell*360+96)*x.itemSize),y.array.slice(shell*96*y.itemSize,(shell+1)*96*y.itemSize));
+  for(let shell=0;shell<live;shell++)assert.deepEqual(x.array.slice(shell*600*x.itemSize,(shell*600+120)*x.itemSize),y.array.slice(shell*120*y.itemSize,(shell+1)*120*y.itemSize));
  }
  const buffers=Object.values(a.root.geometry.attributes).map(v=>v.array);
  for(let i=1;i<=6;i++){a.setShow({...state,id:'again-'+i,startsAt:i*100000});a.update(i*100000+67050);a.update(i*100000+74000);assert.equal(a.root.geometry.instanceCount,0);assert.equal(a.castle.uniforms.showPower.value,0);Object.values(a.root.geometry.attributes).forEach((v,j)=>assert.equal(v.array,buffers[j]));}

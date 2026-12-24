@@ -41,8 +41,7 @@ export function seatHeadwear(object,id){
 const cups={trapper:[.17,-.03,.3],helmet:[.2,-.05,.3],muff:[.12,-.04,.25],earmuffs:[.12,-.04,.25],headphones:[.15,-.02,.2],'cat-headphones':[.12,-.025,.25],earbuds:[.13,.12,.11]};
 const cupFor=id=>cups[id]||cups[id.slice(0,id.indexOf('-'))];
 export const isOuter=id=>/^(puffer|knitwear|cape)-/.test(id);
-export const isScarf=id=>/^(wrap|cowl)-/.test(id);
-export const wearsPile=id=>!!(seatFor(id)||cupFor(id)||isOuter(id)||isScarf(id)||id.startsWith('goggles')||id==='winter-flower');
+export const wearsPile=id=>!!(seatFor(id)||cupFor(id)||isOuter(id)||id.startsWith('goggles')||id==='winter-flower');
 // 1 keeps the pile, 0 presses it flat, for a fibre rooted at x, y, z.
 export function pileUnder(ids,x,y,z){
  let keep=1;
@@ -59,7 +58,6 @@ export function pileUnder(ids,x,y,z){
   }
   if(isOuter(id)&&!id.startsWith('cape-')){const line=-.065-.125*z/Math.max(.001,Math.hypot(x*.91,z));keep*=smoothstep(y-line,-.01,.16);}
   if(id.startsWith('cape-'))keep*=1-(1-smoothstep(y,-.02,.12))*smoothstep(-z,.0,.2);
-  if(isScarf(id))keep*=smoothstep(Math.abs(y+.175+z*.14),.15,.29);
   if(id.startsWith('goggles'))keep*=smoothstep(Math.abs(y-.09),.12,.25);
   if(id==='winter-flower')keep*=smoothstep(Math.hypot(x+.42,y-.46,z-.41),.12,.24);
  }

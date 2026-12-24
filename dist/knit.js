@@ -16,11 +16,6 @@ export const collection={
  'pom-pine':['전나무 폼폼','pom','#207263','#fceacc'],
  'felt-cocoa':['코코아 베레모','felt','#804735','#512e26'],
  'felt-lilac':['라일락 베레모','felt','#b997d3','#664971'],
- 'wrap-berry':['체리 머플러','wrap','#b02038','#ffe9ba'],
- 'wrap-ice':['빙하 머플러','wrap','#6495bf','#e3f4ff'],
- 'wrap-cream':['버터 머플러','wrap','#f4d9a8','#b36d40'],
- 'velvet-wine':['와인 리본','velvet','#971c3b','#edbd72'],
- 'velvet-pine':['전나무 리본','velvet','#15665d','#f9d088'],
  'earmuffs':['크림 귀마개','muff','#fbf5ea','#8b5b45'],
  'muff-rose':['로즈 귀마개','muff','#d77f97','#f4d9dc'],
  'muff-sky':['하늘 귀마개','muff','#7fa9cf','#e9f2f8'],
@@ -37,11 +32,6 @@ export const collection={
  'band-berry':['베리 헤어밴드','band','#a82e4b','#f5dcc6'],
  'band-ice':['빙하 헤어밴드','band','#6f9fc6','#f3f8fb'],
  'band-sun':['햇살 헤어밴드','band','#d9973f','#fff0cf'],
- 'wrap-forest':['숲 머플러','wrap','#2d6a55','#e9d9ab'],
- 'wrap-ink':['먹색 머플러','wrap','#333a48','#c9ced8'],
- 'cowl-oat':['귀리 넥워머','cowl','#dccbb0','#c4ab86'],
- 'cowl-rose':['로즈 넥워머','cowl','#b9647a','#f1ccd2'],
- 'cowl-sea':['바다 넥워머','cowl','#3f6d8e','#cfe2ee'],
  'puffer-red':['체리 패딩','puffer','#b3303a','#f2e6d6'],
  'puffer-navy':['네이비 패딩','puffer','#2b3f63','#e8a24a'],
  'puffer-cream':['크림 패딩','puffer','#eadfcb','#9a6b48'],
@@ -52,8 +42,8 @@ export const collection={
  'cape-ruby':['루비 털 망토','cape','#9d2536','#fbf4e8'],
  'cape-night':['별밤 털 망토','cape','#2e3762','#eef1f8'],
 };
-const necks=['wrap','cowl','velvet'],outers=['puffer','knitwear','cape'];
-const slotOf=type=>necks.includes(type)?'neck':outers.includes(type)?'outer':'head';
+const outers=['puffer','knitwear','cape'];
+const slotOf=type=>outers.includes(type)?'outer':'head';
 export const winterList=slot=>Object.entries(collection).filter(([,v])=>slotOf(v[1])===slot).map(([id,[name]])=>[id,name]);
 // [name, frame and strap, lens tint] and [name, equipment colour].
 export const goggleTones={goggles:['겨울 고글','#ece5d8','#ffffff'],'goggles-rose':['로즈 고글','#f3d3d8','#ff9ec0'],'goggles-ice':['빙하 고글','#dfeaf2','#8fd0ff'],'goggles-ember':['노을 고글','#2b2a2e','#ffb066']};

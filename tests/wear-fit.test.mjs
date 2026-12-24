@@ -20,7 +20,7 @@ test('every hat rim meets the head: no air gap and no sinking, whatever hat is a
 });
 test('garments follow the body through roundness, ski lean, turning and landing',()=>{
  const pet=createCompanion({detail:'remote'});
- for(const accessory of ['beanie-oat,puffer-red,wrap-berry','trapper-navy,knitwear-oat','santa,cape-ruby'])for(const roundness of [0,50,100]){
+ for(const accessory of ['beanie-oat,puffer-red','trapper-navy,knitwear-oat','santa,cape-ruby'])for(const roundness of [0,50,100]){
   pet.customize({fur:'#f4eee5',accessory,roundness});
   for(const pose of [{time:1},{time:1,walking:true,phase:2},{time:1,landing:1},{time:1,mode:'ski',speed:22,lean:1,tilt:.3}]){
    pet.pose(pose);pet.group.updateMatrixWorld(true);
@@ -36,6 +36,6 @@ test('garments follow the body through roundness, ski lean, turning and landing'
 test('new garments are selectable and survive the older saved-look format',()=>{
  for(const id of Object.keys(collection))assert.ok(wardrobeItems.includes(id),id);
  assert.ok(wardrobeSlots.outer.length>=9);
- const look={fur:'#f4eee5',accessory:'beanie-ink,puffer-red,wrap-berry,goggles-rose,gear-tone-ice',fluff:100,roundness:50};
+ const look={fur:'#f4eee5',accessory:'beanie-ink,puffer-red,goggles-rose,gear-tone-ice',fluff:100,roundness:50};
  assert.deepEqual(new Set(readAppearance(wireAppearance(look)).accessory.split(',')),new Set(look.accessory.split(',')));
 });

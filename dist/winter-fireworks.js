@@ -1,28 +1,28 @@
 import {palaceNight} from './palace-night.js';
 import {festivalLight} from './show-reflection.js';
-import {createFireworkSmoke} from './firework-smoke.js';
+import {createFireworkSmoke,SMOKE_LIFE} from './firework-smoke.js';
 import * as T from './vendor/three.module.js';
 import {createFireworkScore,fireworkConfig,fireworkRandom,fireworkPatterns} from './firework-score.js';
 import {fireworkShapes} from './firework-shapes.js';
 import {createCastleShow} from './castle-show.js';
-const SPARKS=360,SLOTS=24;
+const SPARKS=600,SLOTS=24;
 // How a star of each shell type flies. rate: how hard air stops it, reach: how far it gets (in launch speeds),
 // fall: terminal sink speed in m/s, tail: seconds of burning trail behind it. The test checks the same numbers.
 export function starFlight(kind,spark=0){
  const own=spark*.618%1;
- return kind===2?{rate:1.12,reach:1.34,fall:4.7,tail:2.5}
+ return kind===2?{rate:1.12,reach:1.34,fall:4.7,tail:3.5}
   :kind===7?{rate:1,reach:1.1,fall:9.5,tail:.2}
-  :{rate:1.3+.45*own,reach:1.57,fall:4.6,tail:{0:1.05,1:.46,3:.42,4:.7,5:.3,6:.4,8:.62,9:.22,10:0,11:.75}[kind]??.4};
+  :{rate:1.3+.45*own,reach:1.57,fall:4.6,tail:{0:1.95,1:.62,3:.55,4:.95,5:.3,6:.5,8:1.05,9:.22,10:0,11:.95}[kind]??.4};
 }
 export function createWinterFireworks(parent,{light=null}={}){
  // One instance per star: a tapered ribbon that follows the star's own path, plus a glowing head.
  const capacity=SPARKS*SLOTS,geometry=new T.InstancedBufferGeometry(),sizes={position:3,velocity:3,timing:4,design:4,launch:3,color:3,spark:1,arc:1,motion:3},arrays={};
  for(const [name,size]of Object.entries(sizes)){arrays[name]=new Float32Array(capacity*size);geometry.setAttribute(name,new T.InstancedBufferAttribute(arrays[name],size).setUsage(T.DynamicDrawUsage));}
- {const rows=6,corner=[],index=[];for(let i=0;i<rows;i++){corner.push(i/(rows-1),-1,0,i/(rows-1),1,0);if(i<rows-1){const k=i*2;index.push(k,k+1,k+2,k+2,k+1,k+3);}}const h=rows*2;corner.push(-1,-1,1,1,-1,1,1,1,1,-1,1,1);index.push(h,h+1,h+2,h,h+2,h+3);geometry.setAttribute('corner',new T.Float32BufferAttribute(corner,3));geometry.setIndex(index);geometry.instanceCount=0;}
+ {const rows=9,corner=[],index=[];for(let i=0;i<rows;i++){corner.push(i/(rows-1),-1,0,i/(rows-1),1,0);if(i<rows-1){const k=i*2;index.push(k,k+1,k+2,k+2,k+1,k+3);}}const h=rows*2;corner.push(-1,-1,1,1,-1,1,1,1,1,-1,1,1);index.push(h,h+1,h+2,h,h+2,h+3);geometry.setAttribute('corner',new T.Float32BufferAttribute(corner,3));geometry.setIndex(index);geometry.instanceCount=0;}
  const uniforms={clock:{value:0},reduced:{value:0},pixelRatio:{value:1},viewHeight:{value:900}};
  const material=new T.ShaderMaterial({uniforms,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:true,
  vertexShader:`attribute vec3 corner;attribute vec3 velocity;attribute vec4 timing;attribute vec4 design;attribute vec3 launch;attribute float spark;attribute float arc;attribute vec3 motion;uniform float clock;uniform float reduced;uniform float pixelRatio;uniform float viewHeight;
- varying vec4 vStar;varying vec3 vHot;varying vec3 vTail;varying vec4 vGrain;
+ varying vec4 vStar;varying vec3 vHot;varying vec3 vTail;varying vec4 vGrain;varying float vCool;
  float hash(float n){return fract(sin(n)*43758.5453);}
  vec3 rise(float age){float u=clamp(age/timing.z,0.,1.);
   if(arc!=0.){vec3 p=mix(launch,position,u);p.y+=arc>0.?4.*arc*u*(1.-u):(position.y-launch.y)*u*(1.-u);return p;}
@@ -54,16 +54,16 @@ export function createWinterFireworks(parent,{light=null}={}){
    alpha=smoothstep(0.,.03,t)*(1.-dying)*(1.+.7*ignition);
    // Hundreds of stars share a few pixels just after the break. Each gives less light and a smaller halo until they
    // spread, so a young shell is a ball of its own colour rather than a white hole.
-   float apart=kind>6.5&&kind<7.5?.16:kind>4.5&&kind<5.5?.5:.10+.90*smoothstep(.05,1.25,t);alpha*=mix(apart,1.,.12);glowSize=.42+.58*apart;
+   float apart=kind>6.5&&kind<7.5?.16:kind>4.5&&kind<5.5?.5:.10+.90*smoothstep(.05,1.25,t);alpha*=mix(apart,1.,.06);glowSize=.42+.58*apart;
    float shellRand=hash(timing.x*12.9898);
    // About half of the peony, ring and double shells change colour together in mid-air.
-   if(((kind>.5&&kind<1.5)||(kind>2.5&&kind<3.5)||(kind>7.5&&kind<8.5))&&shellRand>.5)hot=mix(color,color.brg*1.08+.04,smoothstep(.34,.44,lifeU));
+   if((kind<1.5||(kind>2.5&&kind<3.5)||(kind>7.5&&kind<8.5))&&shellRand>.5)hot=mix(color,color.brg*1.08+.04,smoothstep(.34,.44,lifeU));
    // Salt colours burn in the head; what it leaves behind is glowing charcoal.
-   trail=mix(hot,vec3(1.,.50,.17),willow?.75:kind<.5?.62:.22);
-   if(willow)hot=mix(hot,vec3(1.,.80,.44),.6);
+   trail=mix(hot,vec3(1.,.46,.14),willow?.75:kind<.5?.62:.22);
+   if(willow)hot=mix(hot,vec3(1.,.66,.27),.6);
    hot=mix(hot,vec3(1.,.96,.88),clamp(ignition*.35,0.,1.));hot=mix(hot,vec3(1.,.36,.10),smoothstep(.72,1.,lifeU)*(willow?.5:.5));
    grain=willow?1.:kind<.5?.8:kind>3.5&&kind<4.5?.9:.25;
-   if(willow)alpha*=.8;
+   if(willow)alpha*=.72;
    if(kind>3.5&&kind<4.5&&reduced<.5)alpha*=.35+.9*step(.45,hash(spark*11.7+floor(clock*16.)*3.1));
    if(kind>10.5&&t>.8)hot=mix(hot,vec3(1.,.96,.86),exp(-(t-.8)*7.)*.85);
    // Chrysanthemum and glitter shells end in a crackle: tiny late pops thrown off the dying stars.
@@ -74,22 +74,23 @@ export function createWinterFireworks(parent,{light=null}={}){
   }
   alpha*=mix(1.,.38,reduced);if(alpha<.004){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec4 eye=modelViewMatrix*vec4(at,1.);float pixel=-eye.z*2./(projectionMatrix[1][1]*viewHeight);// metres covered by one pixel here
-  if(corner.z>.5){float radius=flash>0.?(26.+16.*(1.-exp(-t*7.)))*design.y:max(1.75*design.y,5.2*pixelRatio*pixel)*glowSize;eye.xy+=corner.xy*radius;}
+  if(corner.z>.5){float radius=flash>0.?(26.+16.*(1.-exp(-t*7.)))*design.y:max(1.02*design.y,4.2*pixelRatio*pixel)*glowSize;eye.xy+=corner.xy*radius;}
   else{if(tail<.004||thick==0.){gl_Position=vec4(2.,2.,2.,1.);return;}
    vec3 way=(modelViewMatrix*vec4(p1-p0,0.)).xyz,side=cross(way,eye.xyz);float len=length(side);side=len>1e-5?side/len:vec3(1.,0.,0.);
-   float metres=.25*design.y*thick*(1.-.72*u),floor_=.75*pixelRatio*pixel;alpha*=mix(1.,metres/floor_,step(metres,floor_)*.6);eye.xyz+=side*corner.y*max(metres,floor_)*1.7;}
+   float metres=.17*design.y*thick*(1.-.6*u),floor_=.62*pixelRatio*pixel;alpha*=mix(1.,metres/floor_,step(metres,floor_)*.6);eye.xyz+=side*corner.y*max(metres,floor_)*1.7;}
+  vCool=tail*(kind>1.5&&kind<2.5?.66:1.15);
   vStar=vec4(corner.x,corner.y,corner.z>.5?(flash>0.?2.:1.):0.,alpha);vHot=hot;vTail=trail;
   // Grains stay where they were shed while the head flies on, so the tail glitters instead of sliding along.
   vGrain=vec4((clock-u*tail)*(kind>1.5&&kind<2.5?34.:46.),spark,grain,clock);
   gl_Position=projectionMatrix*eye;}`,
- fragmentShader:`uniform float reduced;varying vec4 vStar;varying vec3 vHot;varying vec3 vTail;varying vec4 vGrain;
+ fragmentShader:`uniform float reduced;varying vec4 vStar;varying vec3 vHot;varying vec3 vTail;varying vec4 vGrain;varying float vCool;
  float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
  void main(){vec3 c;float a;
   if(vStar.z>1.5){float q=dot(vStar.xy,vStar.xy);if(q>1.)discard;a=(exp(-q*30.)*1.5+exp(-q*7.)*.26)*(1.-q)*(1.-q);c=mix(vHot,vec3(1.),exp(-q*30.)*.7);}
   else if(vStar.z>.5){float q=dot(vStar.xy,vStar.xy);if(q>1.)discard;// The halo carries the salt colour, the core goes white-hot: brightness reads as glow, not as a paler star.
-   float core=exp(-q*46.),halo=exp(-q*5.2);a=(core*1.9+exp(-q*15.)*.62+halo*.17)*(1.-q);c=mix(vHot*vHot*1.25+vHot*.12,vec3(1.,.97,.90),core*.62);}
+   float core=exp(-q*46.),halo=exp(-q*5.2);a=(core*1.9+exp(-q*15.)*.5+halo*.12)*(1.-q);c=mix(vHot*vHot*1.25+vHot*.12,vec3(1.,.97,.90),core*.62);}
   else{float u=clamp(vStar.x,0.,1.),cell=floor(vGrain.x),bit=hash(vec2(cell,vGrain.y)),lit=step(.52,bit)*(reduced>.5?.8:.45+1.5*hash(vec2(cell+floor(vGrain.w*15.),vGrain.y+3.)));
-   float broken=vGrain.z*smoothstep(.10,.5,u);a=exp(-vStar.y*vStar.y*3.2)*pow(1.-u,1.25)*mix(1.,lit*1.5,broken)*.9;c=mix(mix(vHot,vec3(1.,.97,.9),.08),vTail,smoothstep(0.,.3,u))*mix(1.,.55,u);}
+   float broken=vGrain.z*smoothstep(.10,.5,u);a=exp(-vStar.y*vStar.y*3.2)*(1.-u)*exp(-u*vCool)*mix(1.,lit*1.5,broken)*.62;c=mix(vHot*vHot*.8+vHot*.2,vTail,smoothstep(0.,.3,u))*mix(1.,.6,u);}
   a*=vStar.w;if(a<.0006)discard;gl_FragColor=vec4(c*3.4,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -99,20 +100,21 @@ export function createWinterFireworks(parent,{light=null}={}){
  const flashColor=new T.Color(),white=new T.Color('#fff4dc'),tint=new T.Color(),contrast=new T.Color();let show=null,score=[],shellColors=[],previousAge=null,quality='high',active=false,key='',preparedSeed=0,packedAge=-Infinity,nextPackAt=-Infinity,packedCount=0;
  // Kamuro: every other finale chrysanthemum and a third of the others open as a golden weeping willow.
  const isKamuro=(shell,index,seed)=>shell.pattern==='chrysanthemum'&&(shell.finale?index%2===0:(index*7+(seed>>>4))%3===1);
- function prepare(seed,musicId,local){score=local?palaceNight():createFireworkScore(seed,musicId);shellColors=score.map((s,i)=>new T.Color(isKamuro(s,i,seed)?'#ffd58a':s.color));preparedSeed=seed;key='';}
+ function prepare(seed,musicId,local){score=local?palaceNight():createFireworkScore(seed,musicId);shellColors=score.map((s,i)=>new T.Color(isKamuro(s,i,seed)?'#ffbe62':s.color));preparedSeed=seed;key='';}
  function pack(age,count){
   // Particle motion stays on the GPU. Revisit the score only at a shell birth,
   // expiry, quality change or clock seek, rather than allocating lists at 60 Hz.
   if(key&&count===packedCount&&age>=packedAge&&age<nextPackAt)return;
   packedAge=age;packedCount=count;nextPackAt=Infinity;
   const visible=[];for(let i=0;i<score.length;i++){const s=score[i],end=s.at+s.flight+Math.max(s.life,6)+.15;if(age<s.at)nextPackAt=Math.min(nextPackAt,s.at);else if(age<end){visible.push(i);nextPackAt=Math.min(nextPackAt,end);}}
-  const next=visible.join(',')+':'+count;if(next===key)return;key=next;let n=0;
-  const live=visible.slice(-SLOTS);smoke.pack(live.map(i=>({shell:score[i],color:shellColors[i]})));
+  const haze=[];for(let i=0;i<score.length;i++){const s=score[i],end=s.at+s.flight+SMOKE_LIFE;if(age>=s.at&&age<end){haze.push(i);nextPackAt=Math.min(nextPackAt,end);}}
+  const next=visible.join(',')+'/'+haze.join(',')+':'+count;if(next===key)return;key=next;let n=0;
+  const live=visible.slice(-SLOTS);smoke.pack(haze.map(i=>({shell:score[i],color:shellColors[i]})));
   for(const index of live){
    const shell=score[index],random=fireworkRandom((preparedSeed+Math.imul(index+1,2654435761))>>>0);
    const shape=fireworkShapes[shell.pattern],shellCount=shape?Math.max(216,shape.length):count;
    // Each shell picks one of three looks from its index and the shared seed, so every viewer sees the same variety.
-   const variant=(index*7+(preparedSeed>>>4))%3,shellScale=.7+((index*37+(preparedSeed>>>7))%29)/29*.62;contrast.copy(shellColors[index]).offsetHSL(.42,0,.06);
+   const variant=(index*7+(preparedSeed>>>4))%3,shellScale=.8+((index*37+(preparedSeed>>>7))%29)/29*.68;contrast.copy(shellColors[index]).offsetHSL(.42,0,.06);
    for(let spark=0;spark<shellCount;spark++){
     const sample=(spark*73)%SPARKS,a=sample*2.399963,y=1-2*(sample+.5)/SPARKS,r=Math.sqrt(1-y*y),speed=(19+random()*5)*shell.size*shellScale;let vx=Math.cos(a)*r,vy=y,vz=Math.sin(a)*r;
     if(shell.pattern==='ring'){const theta=sample/SPARKS*Math.PI*2,ring=sample%2?.85:1.12;vx=Math.cos(theta)*ring;vy=Math.sin(theta)*Math.cos(shell.tilt)*ring;vz=Math.sin(theta)*Math.sin(shell.tilt)*ring;}
@@ -121,7 +123,7 @@ export function createWinterFireworks(parent,{light=null}={}){
      if(u<.55){const rho=.12+u/.55*.88;bx*=rho;by*=rho;}else{const outer=u>=.78,f=(u-(outer?.78:.55))/(outer?.22:.23),base=outer?.72:.45,len=(outer?.2:.3)*f,side=armA+(Math.floor(sample/60)%2?1:-1)*Math.PI/3;bx=bx*base+Math.cos(side)*len;by=by*base+Math.sin(side)*len;}
      vx=bx;vy=by;vz=0;}
     const kamuro=isKamuro(shell,index,preparedSeed);
-    if(shell.pattern==='willow')vy=Math.abs(vy)*.42+.12;if(kamuro)vy=Math.abs(vy)*.55+.08;
+    if(shell.pattern==='willow')vy=vy*.72+.2;if(kamuro)vy=vy*.8+.16;
     if(shell.pattern==='fountain'){vx*=.5;vz*=.45;vy=.6+random()*.85;}
     if(shell.pattern==='comet'){vx*=.18;vy*=.18;vz*=.18;}
     if(shell.pattern==='wheel'){const c=spark%7,cy=1-2*(c+.5)/7,cr=Math.sqrt(1-cy*cy),ca=c*2.399963+shell.tilt;vx=Math.cos(ca)*cr*2;vy=cy*2;vz=Math.sin(ca)*cr*2;}
@@ -130,10 +132,12 @@ export function createWinterFireworks(parent,{light=null}={}){
     // Saturn: a tilted ring around a small coloured core.
     const core=shell.pattern==='ring'&&variant===1&&spark%3===0;if(core){vx=Math.cos(a)*r*.4;vy=y*.4;vz=Math.sin(a)*r*.4;}
     if(shape){const point=shape[Math.floor(spark/shellCount*shape.length)];vx=point[0];vy=point[1];vz=0;}
-    const life=shell.pattern==='message'?shell.life:(kamuro?Math.min(5.6,shell.life*1.3):shell.life)*(.88+random()*.12);tint.copy(shellColors[index]).lerp(white,shell.pattern==='wheel'&&spark%3===0?.72:shell.pattern==='star'?.42:spark%11===0?.34:.12);if(kamuro)tint.set(spark%5===0?'#fff1c9':'#ffd58a');
+    const life=shell.pattern==='message'?shell.life:(kamuro?Math.min(5.6,shell.life*1.3):shell.life)*(.88+random()*.12);tint.copy(shellColors[index]).lerp(white,shell.pattern==='wheel'&&spark%3===0?.72:shell.pattern==='star'?.42:spark%11===0?.34:.12);if(kamuro)tint.set(spark%5===0?'#ffe3a6':'#ffbe62');
+    // Pistil: a pale inner flower on short thin rays, the way layered warimono shells open.
+    const pistil=shell.pattern==='chrysanthemum'&&!kamuro&&!shell.motif&&spark%5===0;if(pistil){vx*=.44;vy*=.44;vz*=.44;}
     // Half-and-half chrysanthemums split their colour across a tilted plane; two-tone rings colour the inner band.
     const split=shell.pattern==='chrysanthemum'&&variant===2&&!kamuro&&vx*Math.cos(shell.tilt)+vy*Math.sin(shell.tilt)>0;
-    if(split||(shell.pattern==='ring'&&variant===2&&sample%2===0)||core||(shell.pattern==='double'&&spark%3===0)||(shell.pattern==='peony'&&variant===1&&spark%4===0))tint.copy(contrast);else if(shell.pattern==='peony'&&variant===2&&spark%4===0)tint.set('#ffd98a');
+    if(split||(shell.pattern==='ring'&&variant===2&&sample%2===0)||core||(shell.pattern==='double'&&spark%3===0)||(shell.pattern==='peony'&&variant===1&&spark%4===0))tint.copy(contrast);else if(shell.pattern==='peony'&&variant===2&&spark%4===0)tint.set('#ffd98a');else if(pistil)tint.copy(contrast).lerp(white,.62);
     // Gradient peony: the colour runs from the shell colour at the bottom to its contrast at the top.
     else if(shell.pattern==='peony'&&variant===0&&!shell.fan)tint.lerp(contrast,(y+1)*.42);
     if(shell.motif==='lotus'){
@@ -166,8 +170,8 @@ export function createWinterFireworks(parent,{light=null}={}){
   const soften=still||reduceFlash;points.visible=active;castle.update(age,{active,still:soften,quality,musicId:show?.musicId,duration});
   festivalLight.value.setRGB(0,0,0);
   if(!active){geometry.instanceCount=0;key='';previousAge=age;return;}
-  uniforms.clock.value=age;uniforms.reduced.value=soften?1:0;uniforms.pixelRatio.value=Math.min(2,pixelRatio);smoke.update(age,score,shellColors,{puffs:soften||quality==='low'?0:quality==='medium'?2:4});pack(age,soften?48:quality==='low'?96:quality==='medium'?216:360);
-  if(light&&!soften&&listener){let weight=0;flashColor.setRGB(0,0,0);for(let i=0;i<score.length;i++){const shell=score[i],t=age-shell.at-shell.flight;if(t<0||t>1.5)continue;const distance=Math.hypot(listener.x-shell.x,listener.y-shell.y-shell.height,listener.z-shell.z),energy=Math.sin(Math.min(1,t/.16)*Math.PI/2)*Math.exp(-t*2.6)*.62/(1+(distance/230)**2);weight+=energy;flashColor.r+=shellColors[i].r*energy;flashColor.g+=shellColors[i].g*energy;flashColor.b+=shellColors[i].b*energy;}if(weight>0){flashColor.multiplyScalar(1/weight);if(quality!=='low')festivalLight.value.copy(flashColor).multiplyScalar(Math.min(.8,weight*.82));light.color.lerp(flashColor,Math.min(.55,weight));light.intensity+=Math.min(.85,weight);}}
+  uniforms.clock.value=age;uniforms.reduced.value=soften?1:0;uniforms.pixelRatio.value=Math.min(2,pixelRatio);smoke.update(age,score,shellColors,{puffs:soften||quality==='low'?0:quality==='medium'?2:4});pack(age,soften?48:quality==='low'?120:quality==='medium'?300:SPARKS);
+  if(light&&!soften&&listener){let weight=0;flashColor.setRGB(0,0,0);for(let i=0;i<score.length;i++){const shell=score[i],t=age-shell.at-shell.flight;if(t<0||t>shell.life)continue;const distance=Math.hypot(listener.x-shell.x,listener.y-shell.y-shell.height,listener.z-shell.z),energy=Math.sin(Math.min(1,t/.16)*Math.PI/2)*(Math.exp(-t*2.6)*.62+.13*shell.size*(1-t/shell.life))/(1+(distance/230)**2);weight+=energy;flashColor.r+=shellColors[i].r*energy;flashColor.g+=shellColors[i].g*energy;flashColor.b+=shellColors[i].b*energy;}if(weight>0){flashColor.multiplyScalar(1/weight);if(quality!=='low')festivalLight.value.copy(flashColor).multiplyScalar(Math.min(1.25,weight*1.15));light.color.lerp(flashColor,Math.min(.55,weight));light.intensity+=Math.min(.85,weight);}}
   if(listener&&previousAge!==null&&age>=previousAge&&age-previousAge<.5&&!soften)for(const shell of score){if(age<shell.at||previousAge>shell.at+shell.flight+3)continue;const distance=Math.hypot(listener.x-shell.x,listener.y-(shell.y+shell.height),listener.z-shell.z),delay=Math.min(.18,distance/900),gain=Math.min(.6,.9/(1+(distance/200)**2))*(shell.fan?.55:1);if(distance>450)continue;const burst=shell.at+shell.flight+delay,glitter=burst+1.6;if(previousAge<shell.at&&age>=shell.at)globalThis.window?.labAudio?.effect('firework-launch',{gain});if(previousAge<burst&&age>=burst)globalThis.window?.labAudio?.effect('firework-burst',{gain});if(previousAge<glitter&&age>=glitter)globalThis.window?.labAudio?.effect('firework-glitter',{gain});}
   previousAge=age;
  }

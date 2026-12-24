@@ -55,11 +55,11 @@ export function createFireworkScore(seed=1,musicId){
      // continuously glowing stage. No extra lights or particle draw calls.
      for(const side of [-1,1])burst(at,'fountain',side*31,3,palette[(sequence+1)%3],.62,.3);
     }
-    const count=curved?0:finale||golden?3:wide?2:1;
+    const count=curved?0:golden?5:finale?3:wide?2:1;
     for(let n=0;n<count;n++){
-     const x=count===1?Math.sin(sequence)*22:count===3?(n-1)*48:(n?1:-1)*(34+sequence%3*6);
+     const x=count===1?Math.sin(sequence)*22:golden?(n-2)*37:count===3?(n-1)*48:(n?1:-1)*(34+sequence%3*6);
      // Golden willows open a quarter second apart so the canopy unfolds across the sky.
-     burst(at+(golden?n*.24:0),pattern,x,82+sequence%3*14+(count===3&&n===1?36:0)+(golden?16:0),pattern==='willow'?'#ffd994':section.cue===0?['#d6e4ff','#ece6ff','#ffeccb'][(sequence+n)%3]:palette[(sequence+n)%3],finale?1.4:golden?(n===1?1.5:1.3):section.cue===0?.72:.8+section.cue*.11);if(golden)score.at(-1).volleyAt=at;
+     burst(at+(golden?Math.abs(n-2)*.24:0),pattern,x,82+sequence%3*14+(count===3&&n===1?36:0)+(golden?16+(n%2?-20:n===2?14:0):0),pattern==='willow'?'#ffc266':section.cue===0?['#d6e4ff','#ece6ff','#ffeccb'][(sequence+n)%3]:palette[(sequence+n)%3],finale?1.4:golden?(n===2?1.55:n%2?1.05:1.3):section.cue===0?.72:.8+section.cue*.11);if(golden)score.at(-1).volleyAt=at;
     }
     if(wide&&!golden&&!curved&&sequence%4===0){
      // Low coloured stars answer the high shells, with clear space above the roof.
@@ -89,7 +89,7 @@ export function createFireworkScore(seed=1,musicId){
   for(const [n,x]of [-76,-38,0,38,76].entries()){
    ending(finalAt+Math.abs(n-2)*.14,'chrysanthemum',x,170-Math.abs(x)*.7,accents[n%3],n===2?1.85:1.6,3,4.6,finalAt);
   }
-  for(const side of [-1,1])ending(finalAt,'willow',side*56,126,'#ffdb9a',1.5,2.9,5.6);
+  for(const side of [-1,1])ending(finalAt,'willow',side*56,126,'#ffc266',1.5,2.9,5.6);
   for(const [n,x]of [-66,-22,22,66].entries())ending(finalAt+.2+n*.1,'glitter',x,82-Math.abs(x)*.2,'#e7edff',.95,2.1,4,finalAt);
   return score.sort((a,b)=>a.at-b.at);
  }

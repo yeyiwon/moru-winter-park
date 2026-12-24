@@ -27,13 +27,12 @@ test('new headwear and eyewear replace their own slots and stay attached during 
  const anchors=items.map(m=>m.position.clone());for(const state of [{walking:true,phase:1.4},{mode:'ski',speed:20,lean:.7},{gesture:'drink',heldItem:'coffee',time:2}]){
   pet.pose(state);items.forEach((m,i)=>{assert.ok(m.position.equals(anchors[i]));assert.equal(m.visible,true);});
  }
- pet.pose({mode:'bath'});assert.equal(items[0].visible,false);assert.equal(items[1].visible,false);assert.equal(pet.group.getObjectByName('winter-scarf').visible,false);
+ pet.pose({mode:'bath'});assert.equal(items[0].visible,false);assert.equal(items[1].visible,false);
  pet.pose();assert.ok(items.every(m=>m.visible));
 });
 
-test('collar sits below the face, broad cloth tails and hardware have real thickness',()=>{
- const {scarf,glasses,silverGlasses,crown,ribbon}=createStyleAccessories();
- const collar=scarf.geometry.boundingBox;assert.ok(collar.max.y>-.08);assert.ok(collar.max.y<.03);assert.ok(collar.min.y>-.85);assert.ok(collar.max.z>.7);
+test('eyewear, crown and bow hardware have real thickness',()=>{
+ const {glasses,silverGlasses,crown,ribbon}=createStyleAccessories();
  assert.ok(glasses.geometry.boundingBox.min.z<0,'temples extend behind the head');
  assert.ok(silverGlasses.geometry.boundingBox.min.z<0,'silver glasses have side arms');
  assert.ok(crown.geometry.boundingBox.max.y<1.05);assert.ok(crown.geometry.boundingBox.min.y>.7);
