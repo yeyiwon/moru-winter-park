@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
 import {createLocalLights} from '../dist/local-lights.js';
+import {steadyShadowTarget} from '../dist/shadow-casters.js';
 import {createRenderBudget,projectedCharacterHeight} from '../dist/render-budget.js';
 import {mergeMeshGeometry} from '../dist/mesh-batch.js';
 import {createCompanion} from '../dist/companion.js';
@@ -41,19 +42,29 @@ test('local lighting keeps fixtures intact, excludes hidden rooms, and uses a st
  sources.forEach(light=>light.visible=false);pool.update(1,camera,new T.Vector3());assert.equal(pool.activeCount,0);assert.equal(active.length,4);pool.dispose();assert.ok(sources.every(light=>light.layers.isEnabled(0)));
 });
 test('automatic resolution responds to sustained slow frames, ignores pauses, and respects manual quality',()=>{
- const budget=createRenderBudget({pixelRatio:2});let now=100;for(let i=0;i<250;i++){now+=33;budget.sample(33,now);}assert.ok(budget.settings.pixelRatio<1.5);assert.notEqual(budget.settings.quality,'low');const reduced=budget.settings.pixelRatio;
+ const budget=createRenderBudget({pixelRatio:2});let now=100;for(let i=0;i<250;i++){const ms=22*budget.settings.pixelRatio**2;now+=ms;budget.sample(ms,now);}assert.ok(budget.settings.pixelRatio<1.5);assert.notEqual(budget.settings.quality,'low');const reduced=budget.settings.pixelRatio;
  for(let i=0;i<500;i++){now+=1000;budget.sample(1000,now);}assert.equal(budget.settings.pixelRatio,reduced);
  budget.setMode('high');for(let i=0;i<500;i++){now+=50;budget.sample(50,now);}assert.equal(budget.settings.pixelRatio,1.5);assert.equal(budget.settings.quality,'high');
- budget.viewport(3,true);budget.setMode('auto');assert.equal(budget.settings.pixelRatio,1.25);assert.equal(budget.settings.quality,'medium');assert.equal(budget.settings.samples,2);
+ budget.viewport(3,true);budget.setMode('auto');assert.equal(budget.settings.pixelRatio,1.25);assert.equal(budget.settings.quality,'medium');assert.equal(budget.settings.samples,4);
 });
 test('distance detail keeps the exact character and restores all fur in close-ups',()=>{
  const pet=createCompanion(),fur=pet.group.getObjectByName('plush-fur'),body=pet.group.getObjectByName('plush-body'),full=fur.count,matrix=fur.instanceMatrix.array.slice(),bodyPosition=body.geometry.attributes.position.array.slice();
  pet.customize({accessory:'bunny-ears,eyes-heart',fur:'#e6c4de'});const camera=new T.PerspectiveCamera(50,1,.1,1000);camera.position.set(0,3,28);pet.setViewDetail(projectedCharacterHeight(camera,pet.group.position,900));assert.ok(fur.count<full/4);assert.ok(fur.count>1000);
  pet.pose({walking:true,phase:1.2});pet.setViewDetail(260);assert.equal(fur.count,full);assert.deepEqual(fur.instanceMatrix.array,matrix);assert.deepEqual(body.geometry.attributes.position.array,bodyPosition);assert.equal(pet.group.getObjectByName('plush-ear-headband').visible,true);
 });
+test('auto quality gives the picture back when fewer pixels did not help, and stops hunting for a minute',()=>{
+ const budget=createRenderBudget({pixelRatio:2});let now=1,drops=0,last=1.5;
+ for(;now<62000;now+=33){budget.sample(33,now);const r=budget.settings.pixelRatio;if(r<last)drops++;last=r;}
+ assert.equal(drops,1);assert.equal(budget.settings.pixelRatio,1.5);
+});
+test('the shadow map moves in whole texels, so edges stay still while walking',()=>{
+ const x=new T.Vector3(0,1,0).cross(new T.Vector3(-40,70,40)).normalize();
+ for(let i=0;i<50;i++){const p=new T.Vector3(i*.037,.8,20-i*.021),out=steadyShadowTarget(p,.05,new T.Vector3()),steps=out.dot(x)/.05;assert.ok(Math.abs(steps-Math.round(steps))<1e-6);assert.ok(out.distanceTo(p)<.04);}
+});
 test('desktop gives up resolution before it gives up effects',()=>{
  const budget=createRenderBudget({pixelRatio:2});let now=1;assert.equal(budget.settings.quality,'high');
- while(!budget.sample(40,now))now+=40;
+ const slow=()=>{const ms=26*budget.settings.pixelRatio**2;now+=ms;return budget.sample(ms,now);};
+ while(!slow());
  assert.equal(budget.settings.quality,'high');assert.equal(budget.settings.pixelRatio,1.25);
- while(!budget.sample(40,now))now+=40;assert.equal(budget.settings.quality,'medium');
+ while(!slow());assert.equal(budget.settings.quality,'medium');
 });

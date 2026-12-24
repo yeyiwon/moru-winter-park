@@ -43,3 +43,11 @@ export function createShadowCasterCulling(scene,light,{widen=36,floorDrop=40,res
   }
  };
 }
+
+// The shadow map follows the player in whole texels, across the light's own axes. Moving by fractions makes
+// every shadow edge crawl while walking. Light direction is (-40,70,40).
+const lightZ=new T.Vector3(-40,70,40).normalize(),lightX=new T.Vector3(0,1,0).cross(lightZ).normalize(),lightY=lightZ.clone().cross(lightX);
+export function steadyShadowTarget(target,texel,out){
+ const x=Math.round(target.dot(lightX)/texel)*texel,y=Math.round(target.dot(lightY)/texel)*texel;
+ return out.copy(lightX).multiplyScalar(x).addScaledVector(lightY,y).addScaledVector(lightZ,target.dot(lightZ));
+}

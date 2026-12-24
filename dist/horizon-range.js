@@ -28,10 +28,11 @@ export function createHorizonRange(scene){
  const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{skyTop:history.skyTop,skyHorizon:history.skyHorizon,sunlight:history.sunlight,auroraGlow:history.auroraGlow},
   vertexShader:'varying vec3 vP;varying vec3 vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`varying vec3 vP;varying vec3 vN;uniform vec3 skyTop;uniform vec3 skyHorizon;uniform vec3 sunlight;uniform float auroraGlow;
-float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
-float relief(vec2 p){return .6*(1.-abs(2.*noise(p*.011)-1.))+.28*(1.-abs(2.*noise(p*.027+7.)-1.))+.12*noise(p*.07);}
-void main(){vec3 n=normalize(vN);vec2 q=vP.xz+vP.y*vec2(.7,-.4);float h=relief(q);n=normalize(n-vec3(relief(q+vec2(9.,0.))-h,0.,relief(q+vec2(0.,9.))-h)*1.5);
+float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+// Solid noise: a flat pattern dragged down a cliff smears into streaks.
+float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(1.,0.);return mix(mix(mix(hash(i),hash(i+e.xyy),f.x),mix(hash(i+e.yxy),hash(i+e.xxy),f.x),f.y),mix(mix(hash(i+e.yyx),hash(i+e.xyx),f.x),mix(hash(i+e.yxx),hash(i+1.),f.x),f.y),f.z);}
+float relief(vec3 p){return .6*(1.-abs(2.*noise(p*.011)-1.))+.28*(1.-abs(2.*noise(p*.027+7.)-1.))+.12*noise(p*.07);}
+void main(){vec3 n=normalize(vN);float h=relief(vP);n=normalize(n-vec3(relief(vP+vec3(9.,0.,0.))-h,0.,relief(vP+vec3(0.,0.,9.))-h)*1.5);
  float rock=smoothstep(.47,.70,(1.-n.y)*.62+(h-.42)*.62-.08*smoothstep(260.,700.,vP.y));vec3 albedo=mix(vec3(.80,.85,.92),vec3(.13,.145,.17),rock);
  vec3 light=sunlight*1.25*max(0.,dot(n,normalize(vec3(-.55,.62,.35))))+skyTop*1.5+skyHorizon*.55*(.5+.5*n.y)+vec3(.01,.045,.03)*auroraGlow*n.y;
  vec3 color=albedo*light;float haze=1.-exp(-length(vP.xz)/4300.-max(0.,150.-vP.y)*.0045);
