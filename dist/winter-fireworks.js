@@ -51,7 +51,7 @@ export function createWinterFireworks(parent,{light=null}={}){
    tail=min(tail,t);float a=t-u*tail;at=star(a);p0=star(max(0.,a-.015));p1=star(a+.015);
    // Brightness: a hard flash of ignition, full burn, then every star dies on its own schedule.
    float ignition=exp(-t*5.5),dying=smoothstep(willow?.76:.6,willow?1.:.97,lifeU+(own-.5)*.22);
-   alpha=smoothstep(0.,.03,t)*(1.-dying)*(1.+.7*ignition);
+   alpha=smoothstep(0.,.11,t)*(1.-dying)*(1.+.7*ignition);
    // Hundreds of stars share a few pixels just after the break. Each gives less light and a smaller halo until they
    // spread, so a young shell is a ball of its own colour rather than a white hole.
    float apart=kind>6.5&&kind<7.5?.16:kind>4.5&&kind<5.5?.5:.10+.90*smoothstep(.05,1.25,t);alpha*=mix(apart,1.,.06);glowSize=.42+.58*apart;
@@ -69,8 +69,9 @@ export function createWinterFireworks(parent,{light=null}={}){
    // Chrysanthemum and glitter shells end in a crackle: tiny late pops thrown off the dying stars.
    if((kind<.5||(kind>3.5&&kind<4.5))&&reduced<.5&&own>.45){float late=smoothstep(.5,.6,lifeU)*(1.-smoothstep(.9,1.,lifeU)),beat=floor(clock*14.+own*9.),pop=step(.72,hash(spark*91.7+beat*7.31));
     if(corner.z>.5&&late>0.){at+=(vec3(hash(beat+spark),hash(beat*1.7+spark),hash(beat*2.3+spark))-.5)*5.*late;alpha=mix(alpha,pop*1.5,late);hot=mix(hot,vec3(1.,.94,.78),late);}}
-   // The break itself: one soft burst of light at the shell centre, gone in half a second.
-   if(spark<.5&&corner.z>.5&&kind!=7.){flash=(1.-reduced)*exp(-t*5.2)*smoothstep(0.,.03,t);if(t<1.){at=position;alpha=flash*.42;hot=mix(color,vec3(1.,.93,.80),.62);}else flash=0.;}
+   // The break itself: one soft burst of light at the shell centre, gone in half a second. It swells over
+   // a tenth of a second or so: seven shells of a volley break on the same beat, and an instant flash reads as a flicker.
+   if(spark<.5&&corner.z>.5&&kind!=7.){flash=(1.-reduced)*exp(-t*5.2)*smoothstep(0.,.16,t);if(t<1.){at=position;alpha=flash*.36;hot=mix(color,vec3(1.,.93,.80),.62);}else flash=0.;}
   }
   alpha*=mix(1.,.38,reduced);if(alpha<.004){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec4 eye=modelViewMatrix*vec4(at,1.);float pixel=-eye.z*2./(projectionMatrix[1][1]*viewHeight);// metres covered by one pixel here
