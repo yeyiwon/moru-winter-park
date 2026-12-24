@@ -1,3 +1,18 @@
+# 화질·플레이 고도화 운영 배포 — 2026-12-24 (2차)
+
+공식 주소: **https://moru-winter-park.vercel.app/** · 기존 화면 갱신: `/refresh.html`
+
+- 운영 소스: `7a77a48f2b9ba506761c25fe98efed5d5f4569a5` (`main`, `e5984b9`에서 fast-forward). 공개 `release.json`이 이 SHA를 반환했다. 이후 `main`에는 문서만 더한다.
+- 프런트엔드만 변경. Sites API·Cloudflare realtime·DB·환경변수는 손대지 않았다.
+- 배포 전: `npm test` 630/630, 문법 검사 402개 모듈, `build:vercel` 통과.
+- 배포 후 공개 주소, 새 방문자: 데스크톱 15/15, 휴대폰 크기 15/15(2회). 휴대폰 크기 첫 실행에서 산타 모자 저장 항목이 한 번 실패했고 재실행 2회는 통과했다. 새 손님의 무작위 옷차림에 산타 모자가 이미 있으면 검사 스크립트의 클릭이 모자를 벗기는 것으로 보인다(추정). 스크립트 오류와 HTTP 오류 0. 스키 급정지 눈가루를 공개 주소에서 촬영해 확인했다.
+- 알려진 한계: 실제 휴대폰, Safari 앱, 다중 접속 성능은 UNKNOWN.
+- 복구: 이전 production `moru-winter-park-p9u2rmnhw-yeyiwons-projects.vercel.app`을 Vercel에서 승격한다. 소스는 태그 `winterlight-final-2026-12-24`(`e5984b9`)다. DB 변경이 없어 데이터 복구는 필요 없다.
+
+[변경·측정·한계](visual-gameplay-refinement.md).
+
+---
+
 # 최종 마무리 릴리스 운영 배포 — 2026-12-24
 
 공식 주소: **https://moru-winter-park.vercel.app/** · 기존 화면 갱신: `/refresh.html`
