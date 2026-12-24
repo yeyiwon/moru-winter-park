@@ -23,7 +23,7 @@ export function* buildArchipelagoSteps(api){
   const grain=noiseTexture();
   buildConnectedTerrain(scene);yield;
   // Bowed timber and warm stone share the exact walking profile used by navigation.
-  const edgeMaterial=M('#675340',.88,0),bridgeSnow=M('#e2e9e6',1,0),bridgeStone=M('#a3adae',1,0);
+  const bridgeSnow=M('#e2e9e6',1,0),bridgeStone=M('#a3adae',1,0);
   const lanternGlass=new THREE.MeshStandardMaterial({color:'#fff0cb',emissive:'#ffbd74',emissiveIntensity:.6,roughness:.35,metalness:.04});
   lanternGlass.userData.lightingTheme='personal';
   const timberwork=bridgeMaterial();
@@ -31,9 +31,9 @@ export function* buildArchipelagoSteps(api){
    const g=new THREE.Group();g.position.copy(p);g.rotation.y=yaw;g.userData.lampGlow=[{y:1.72,floor:.02,radius:2.5,power:7,range:8}];scene.add(g);
    cylinder(.105,.16,.13,gold,0,1.23,0,g,10);cylinder(.035,.06,.22,gold,0,1.38,0,g,8);
    const profile=[new THREE.Vector2(.14,0),new THREE.Vector2(.23,.1),new THREE.Vector2(.245,.31),new THREE.Vector2(.17,.48),new THREE.Vector2(.09,.52)];mesh(new THREE.LatheGeometry(profile,16),lanternGlass,0,1.45,0,g);
-   for(let j=0;j<6;j++){const a=j*Math.PI/3,pts=profile.map(v=>new THREE.Vector3(Math.cos(a)*(v.x+.015),1.45+v.y,Math.sin(a)*(v.x+.015)));mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.016,5,false),edgeMaterial,0,0,0,g);}
+   for(let j=0;j<6;j++){const a=j*Math.PI/3,pts=profile.map(v=>new THREE.Vector3(Math.cos(a)*(v.x+.015),1.45+v.y,Math.sin(a)*(v.x+.015)));mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.016,5,false),dark,0,0,0,g);}
    for(const [y,r]of [[1.49,.18],[1.73,.25],[1.91,.19]]){const ring=torus(r,.018,gold,0,y,0,g);ring.rotation.x=Math.PI/2;}
-   cylinder(.09,.28,.17,edgeMaterial,0,2.02,0,g,8);cylinder(.065,.22,.09,bridgeSnow,0,2.1,0,g,8);ball(gold,0,2.17,0,.055,g);
+   cylinder(.09,.28,.17,dark,0,2.02,0,g,8);cylinder(.065,.22,.09,bridgeSnow,0,2.1,0,g,8);ball(gold,0,2.17,0,.055,g);
   }
   for(const [a,b] of bridges){yield;const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len,start=a.r-1,end=len-b.r+1;
    const at=(d,side=0)=>new THREE.Vector3(a.x+ux*d+uz*side,bridgeHeight(a.x+ux*d,a.z+uz*d),a.z+uz*d-ux*side),yaw=Math.atan2(ux,uz),span=end-start;
