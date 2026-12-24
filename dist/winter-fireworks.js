@@ -12,7 +12,7 @@ export function starFlight(kind,spark=0){
  const own=spark*.618%1;
  return kind===2?{rate:1.12,reach:1.34,fall:4.7,tail:2.5}
   :kind===7?{rate:1,reach:1.1,fall:9.5,tail:.2}
-  :{rate:1.3+.45*own,reach:1.57,fall:4.6,tail:{0:.78,1:.3,3:.3,4:.5,5:.22,6:.3,8:.46,9:.16,10:0,11:.55}[kind]??.3};
+  :{rate:1.3+.45*own,reach:1.57,fall:4.6,tail:{0:1.05,1:.46,3:.42,4:.7,5:.3,6:.4,8:.62,9:.22,10:0,11:.75}[kind]??.4};
 }
 export function createWinterFireworks(parent,{light=null}={}){
  // One instance per star: a tapered ribbon that follows the star's own path, plus a glowing head.
@@ -40,7 +40,7 @@ export function createWinterFireworks(parent,{light=null}={}){
   float u=corner.z>.5?0.:corner.x;
   if(age>=0.&&age<flight){
    if(spark<.5&&kind<9.5||spark<.5&&kind>10.5||kind>9.5&&kind<10.5&&spark<.5){// The climbing shell: a bright head on a long gold tail.
-    tail=min(arc!=0.?.8:.62,age);float a=age-u*tail;at=rise(a);p0=rise(a-.02);p1=rise(a+.02);alpha=.9*(1.-.35*smoothstep(.75,1.,age/flight));thick=1.25;glowSize=1.15;hot=mix(color,vec3(1.,.9,.68),.7);trail=vec3(1.,.58,.22);grain=.75;}
+    tail=min(arc!=0.?.8:.62,age);float a=age-u*tail;at=rise(a);p0=rise(a-.02);p1=rise(a+.02);alpha=.9*(1.-.35*smoothstep(.75,1.,age/flight));thick=1.1;glowSize=.6;hot=mix(color,vec3(1.,.9,.68),.7);trail=vec3(1.,.58,.22);grain=.75;}
    else if(spark<26.){// Embers shed on the way up.
     float born=hash(spark*7.7+timing.x)*flight*.96,e=age-born,span=.45+.5*hash(spark*3.1);if(e>0.&&e<span){vec3 q=rise(born),v=vec3(hash(spark*1.3)-.5,-.4,hash(spark*5.9)-.5)*5.;tail=min(.1,e);float a=e-u*tail;at=q+v*a-vec3(0.,4.*a*a,0.);p0=at-v*.02;p1=at+v*.02;alpha=.5*(1.-e/span);thick=.6;glowSize=.55;hot=vec3(1.,.62,.26);trail=hot;}}
   }else if(kind>9.5&&kind<10.5&&age>=flight){// Lettering: one clock and one brightness for the whole phrase, then it scatters.
@@ -50,15 +50,18 @@ export function createWinterFireworks(parent,{light=null}={}){
    float lifeU=t/life,own=hash(spark*12.9898+timing.x);bool willow=kind>1.5&&kind<2.5;
    tail=min(tail,t);float a=t-u*tail;at=star(a);p0=star(max(0.,a-.015));p1=star(a+.015);
    // Brightness: a hard flash of ignition, full burn, then every star dies on its own schedule.
-   float ignition=exp(-t*5.5),dying=smoothstep(willow?.72:.5,willow?1.:.94,lifeU+(own-.5)*.22);
+   float ignition=exp(-t*5.5),dying=smoothstep(willow?.76:.6,willow?1.:.97,lifeU+(own-.5)*.22);
    alpha=smoothstep(0.,.03,t)*(1.-dying)*(1.+.7*ignition);
+   // Hundreds of stars share a few pixels just after the break. Each gives less light and a smaller halo until they
+   // spread, so a young shell is a ball of its own colour rather than a white hole.
+   float apart=kind>6.5&&kind<7.5?.16:kind>4.5&&kind<5.5?.5:.10+.90*smoothstep(.05,1.25,t);alpha*=mix(apart,1.,.12);glowSize=.42+.58*apart;
    float shellRand=hash(timing.x*12.9898);
    // About half of the peony, ring and double shells change colour together in mid-air.
    if(((kind>.5&&kind<1.5)||(kind>2.5&&kind<3.5)||(kind>7.5&&kind<8.5))&&shellRand>.5)hot=mix(color,color.brg*1.08+.04,smoothstep(.34,.44,lifeU));
    // Salt colours burn in the head; what it leaves behind is glowing charcoal.
    trail=mix(hot,vec3(1.,.50,.17),willow?.75:kind<.5?.62:.22);
    if(willow)hot=mix(hot,vec3(1.,.80,.44),.6);
-   hot=mix(hot,vec3(1.,.96,.88),clamp(ignition*.8,0.,1.));hot=mix(hot,vec3(1.,.36,.10),smoothstep(.55,1.,lifeU)*(willow?.5:.62));
+   hot=mix(hot,vec3(1.,.96,.88),clamp(ignition*.35,0.,1.));hot=mix(hot,vec3(1.,.36,.10),smoothstep(.72,1.,lifeU)*(willow?.5:.5));
    grain=willow?1.:kind<.5?.8:kind>3.5&&kind<4.5?.9:.25;
    if(willow)alpha*=.8;
    if(kind>3.5&&kind<4.5&&reduced<.5)alpha*=.35+.9*step(.45,hash(spark*11.7+floor(clock*16.)*3.1));
@@ -66,15 +69,15 @@ export function createWinterFireworks(parent,{light=null}={}){
    // Chrysanthemum and glitter shells end in a crackle: tiny late pops thrown off the dying stars.
    if((kind<.5||(kind>3.5&&kind<4.5))&&reduced<.5&&own>.45){float late=smoothstep(.5,.6,lifeU)*(1.-smoothstep(.9,1.,lifeU)),beat=floor(clock*14.+own*9.),pop=step(.72,hash(spark*91.7+beat*7.31));
     if(corner.z>.5&&late>0.){at+=(vec3(hash(beat+spark),hash(beat*1.7+spark),hash(beat*2.3+spark))-.5)*5.*late;alpha=mix(alpha,pop*1.5,late);hot=mix(hot,vec3(1.,.94,.78),late);}}
-   // The break itself: one soft burst of light at the shell centre, gone in a third of a second.
-   if(spark<.5&&corner.z>.5&&kind!=7.){flash=(1.-reduced)*exp(-t*8.)*smoothstep(0.,.03,t);if(t<.7){at=position;alpha=flash*.55;hot=mix(color,vec3(1.,.93,.80),.62);}else flash=0.;}
+   // The break itself: one soft burst of light at the shell centre, gone in half a second.
+   if(spark<.5&&corner.z>.5&&kind!=7.){flash=(1.-reduced)*exp(-t*5.2)*smoothstep(0.,.03,t);if(t<1.){at=position;alpha=flash*.42;hot=mix(color,vec3(1.,.93,.80),.62);}else flash=0.;}
   }
   alpha*=mix(1.,.38,reduced);if(alpha<.004){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec4 eye=modelViewMatrix*vec4(at,1.);float pixel=-eye.z*2./(projectionMatrix[1][1]*viewHeight);// metres covered by one pixel here
-  if(corner.z>.5){float radius=flash>0.?(17.+9.*(1.-exp(-t*9.)))*design.y:max(.62*design.y*glowSize,2.1*pixelRatio*pixel*glowSize);eye.xy+=corner.xy*radius;}
+  if(corner.z>.5){float radius=flash>0.?(26.+16.*(1.-exp(-t*7.)))*design.y:max(1.75*design.y,5.2*pixelRatio*pixel)*glowSize;eye.xy+=corner.xy*radius;}
   else{if(tail<.004||thick==0.){gl_Position=vec4(2.,2.,2.,1.);return;}
    vec3 way=(modelViewMatrix*vec4(p1-p0,0.)).xyz,side=cross(way,eye.xyz);float len=length(side);side=len>1e-5?side/len:vec3(1.,0.,0.);
-   float metres=.17*design.y*thick*(1.-.72*u),floor_=.75*pixelRatio*pixel;alpha*=mix(1.,metres/floor_,step(metres,floor_)*.6);eye.xyz+=side*corner.y*max(metres,floor_)*1.7;}
+   float metres=.25*design.y*thick*(1.-.72*u),floor_=.75*pixelRatio*pixel;alpha*=mix(1.,metres/floor_,step(metres,floor_)*.6);eye.xyz+=side*corner.y*max(metres,floor_)*1.7;}
   vStar=vec4(corner.x,corner.y,corner.z>.5?(flash>0.?2.:1.):0.,alpha);vHot=hot;vTail=trail;
   // Grains stay where they were shed while the head flies on, so the tail glitters instead of sliding along.
   vGrain=vec4((clock-u*tail)*(kind>1.5&&kind<2.5?34.:46.),spark,grain,clock);
@@ -83,10 +86,11 @@ export function createWinterFireworks(parent,{light=null}={}){
  float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
  void main(){vec3 c;float a;
   if(vStar.z>1.5){float q=dot(vStar.xy,vStar.xy);if(q>1.)discard;a=(exp(-q*30.)*1.5+exp(-q*7.)*.26)*(1.-q)*(1.-q);c=mix(vHot,vec3(1.),exp(-q*30.)*.7);}
-  else if(vStar.z>.5){float q=dot(vStar.xy,vStar.xy);if(q>1.)discard;float core=exp(-q*16.);a=(core*1.25+exp(-q*4.)*.2)*(1.-q);c=mix(vHot,vec3(1.,.98,.92),core*.42);}
+  else if(vStar.z>.5){float q=dot(vStar.xy,vStar.xy);if(q>1.)discard;// The halo carries the salt colour, the core goes white-hot: brightness reads as glow, not as a paler star.
+   float core=exp(-q*46.),halo=exp(-q*5.2);a=(core*1.9+exp(-q*15.)*.62+halo*.17)*(1.-q);c=mix(vHot*vHot*1.25+vHot*.12,vec3(1.,.97,.90),core*.62);}
   else{float u=clamp(vStar.x,0.,1.),cell=floor(vGrain.x),bit=hash(vec2(cell,vGrain.y)),lit=step(.52,bit)*(reduced>.5?.8:.45+1.5*hash(vec2(cell+floor(vGrain.w*15.),vGrain.y+3.)));
-   float broken=vGrain.z*smoothstep(.10,.5,u);a=exp(-vStar.y*vStar.y*3.2)*pow(1.-u,1.5)*mix(1.,lit*1.5,broken)*.9;c=mix(mix(vHot,vec3(1.,.97,.9),.08),vTail,smoothstep(0.,.3,u))*mix(1.,.55,u);}
-  a*=vStar.w;if(a<.0006)discard;gl_FragColor=vec4(c*2.05,a);
+   float broken=vGrain.z*smoothstep(.10,.5,u);a=exp(-vStar.y*vStar.y*3.2)*pow(1.-u,1.25)*mix(1.,lit*1.5,broken)*.9;c=mix(mix(vHot,vec3(1.,.97,.9),.08),vTail,smoothstep(0.,.3,u))*mix(1.,.55,u);}
+  a*=vStar.w;if(a<.0006)discard;gl_FragColor=vec4(c*3.4,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
@@ -163,8 +167,8 @@ export function createWinterFireworks(parent,{light=null}={}){
   festivalLight.value.setRGB(0,0,0);
   if(!active){geometry.instanceCount=0;key='';previousAge=age;return;}
   uniforms.clock.value=age;uniforms.reduced.value=soften?1:0;uniforms.pixelRatio.value=Math.min(2,pixelRatio);smoke.update(age,score,shellColors,{puffs:soften||quality==='low'?0:quality==='medium'?2:4});pack(age,soften?48:quality==='low'?96:quality==='medium'?216:360);
-  if(light&&!soften&&listener){let weight=0;flashColor.setRGB(0,0,0);for(let i=0;i<score.length;i++){const shell=score[i],t=age-shell.at-shell.flight;if(t<0||t>1.5)continue;const distance=Math.hypot(listener.x-shell.x,listener.y-shell.y-shell.height,listener.z-shell.z),energy=Math.sin(Math.min(1,t/.16)*Math.PI/2)*Math.exp(-t*3.5)*.25/(1+(distance/230)**2);weight+=energy;flashColor.r+=shellColors[i].r*energy;flashColor.g+=shellColors[i].g*energy;flashColor.b+=shellColors[i].b*energy;}if(weight>0){flashColor.multiplyScalar(1/weight);if(quality!=='low')festivalLight.value.copy(flashColor).multiplyScalar(Math.min(.33,weight*.82));light.color.lerp(flashColor,Math.min(.4,weight));light.intensity+=Math.min(.3,weight);}}
-  if(listener&&previousAge!==null&&age>=previousAge&&age-previousAge<.5&&!soften)for(const shell of score){if(age<shell.at||previousAge>shell.at+shell.flight+3)continue;const distance=Math.hypot(listener.x-shell.x,listener.y-(shell.y+shell.height),listener.z-shell.z),delay=distance/343,gain=Math.min(.6,.9/(1+(distance/200)**2))*(shell.fan?.55:1);if(distance>450)continue;const burst=shell.at+shell.flight+delay,glitter=burst+1.6;if(previousAge<shell.at&&age>=shell.at)globalThis.window?.labAudio?.effect('firework-launch',{gain});if(previousAge<burst&&age>=burst)globalThis.window?.labAudio?.effect('firework-burst',{gain});if(previousAge<glitter&&age>=glitter)globalThis.window?.labAudio?.effect('firework-glitter',{gain});}
+  if(light&&!soften&&listener){let weight=0;flashColor.setRGB(0,0,0);for(let i=0;i<score.length;i++){const shell=score[i],t=age-shell.at-shell.flight;if(t<0||t>1.5)continue;const distance=Math.hypot(listener.x-shell.x,listener.y-shell.y-shell.height,listener.z-shell.z),energy=Math.sin(Math.min(1,t/.16)*Math.PI/2)*Math.exp(-t*2.6)*.62/(1+(distance/230)**2);weight+=energy;flashColor.r+=shellColors[i].r*energy;flashColor.g+=shellColors[i].g*energy;flashColor.b+=shellColors[i].b*energy;}if(weight>0){flashColor.multiplyScalar(1/weight);if(quality!=='low')festivalLight.value.copy(flashColor).multiplyScalar(Math.min(.8,weight*.82));light.color.lerp(flashColor,Math.min(.55,weight));light.intensity+=Math.min(.85,weight);}}
+  if(listener&&previousAge!==null&&age>=previousAge&&age-previousAge<.5&&!soften)for(const shell of score){if(age<shell.at||previousAge>shell.at+shell.flight+3)continue;const distance=Math.hypot(listener.x-shell.x,listener.y-(shell.y+shell.height),listener.z-shell.z),delay=Math.min(.18,distance/900),gain=Math.min(.6,.9/(1+(distance/200)**2))*(shell.fan?.55:1);if(distance>450)continue;const burst=shell.at+shell.flight+delay,glitter=burst+1.6;if(previousAge<shell.at&&age>=shell.at)globalThis.window?.labAudio?.effect('firework-launch',{gain});if(previousAge<burst&&age>=burst)globalThis.window?.labAudio?.effect('firework-burst',{gain});if(previousAge<glitter&&age>=glitter)globalThis.window?.labAudio?.effect('firework-glitter',{gain});}
   previousAge=age;
  }
  return{root:points,castle,setShow,update,setQuality(q){quality=q;key='';},get active(){return active;},dispose(){festivalLight.value.setRGB(0,0,0);smoke.dispose();geometry.dispose();material.dispose();castle.dispose();points.removeFromParent();show=null;score=[];}};
