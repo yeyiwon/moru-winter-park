@@ -47,7 +47,7 @@ function buildRyokan(root,m){
  m.cedar.roughness=.68;m.lightWood.roughness=.57;m.endgrain.roughness=.7;
  // Furniture footprints from the shared layout darken the floor around and under each piece.
  const contact={tank:true,floor:room.floor,room:[room.x,room.z,room.rx,room.rz],rects:ryokanFixtures.slice(0,28).flatMap(o=>[room.x+o.x,room.z+o.z,o.rx??o.r*.8,o.rz??o.r*.8])};
- for(const material of [m.cedar,m.lightWood,m.endgrain])ryokanFinish(material,'wood',contact);for(const material of [m.darkStone,m.stone])ryokanFinish(material,'stone',contact);ryokanFinish(m.cream,'plaster',contact);ryokanFinish(m.glass,'paper');ryokanFinish(m.lamp,'paper');ryokanFinish(m.tatami,'tatami',contact);
+ for(const material of [m.cedar,m.lightWood,m.endgrain])ryokanFinish(material,'wood',contact);for(const material of [m.darkStone,m.stone])ryokanFinish(material,'stone',contact);ryokanFinish(m.cream,'plaster',contact);ryokanFinish(m.linen,'cloth',contact);ryokanFinish(m.glass,'paper');ryokanFinish(m.lamp,'paper');ryokanFinish(m.tatami,'tatami',contact);
  const windowTime={value:0};
  const b=makeBuilder(root),walls=[],ceil=new T.Group();ceil.name='ryokan-cutaway-ceiling';ceil.userData.keepGroup=true;root.add(ceil);const cb=makeBuilder(ceil);
  b.box(room.rx*2,.28,room.rz*2,m.endgrain,0,-.05,0);b.box(room.rx*2-.4,.035,room.rz*2-.4,m.cedar,0,.072,0);
@@ -112,7 +112,9 @@ function buildRyokan(root,m){
  // Tatami mats have woven linework and sewn cloth borders at actual floor height.
  for(let x=8;x<=17;x+=3)for(let z=-13;z<=-4;z+=3){b.box(2.95,.025,2.95,m.tatami,x,.108,z);for(const side of [-1,1])b.box(.085,.01,2.95,m.tatamiEdge,x+side*1.41,.128,z);for(let i=0;i<18;i++)b.box(2.7,.004,.009,m.sage,x,.13,z-1.4+i*.16);}
  const table=(id,material)=>{const o=ryokanFixtures.find(o=>o.id===id);roundedRyokanSlab(b,material,o.rx*2,.18,o.rz*2,o.x,.73,o.z,.16);for(const x of [-o.rx+.25,o.rx-.25])for(const z of [-o.rz+.25,o.rz-.25])b.box(.13,.54,.13,m.endgrain,o.x+x,.38,o.z+z);makeTeaService(b,m,o.x,.83,o.z);};table('tea-table',m.lightWood);table('tatami-table',m.cedar);
- for(const [x,z]of [[9,-6],[15,-6],[9,-12],[15,-12],[-14,4.6],[-12,4.6]]){const pillow=b.oval(m.linen,x,.2,z,.8,.11,.65);pillow.rotation.y=.08;for(const side of [-1,1])b.box(.025,.01,1.05,m.tatamiEdge,x+side*.58,.3,z);}
+ // A stuffed square cushion: soft corners, thin at the seam.
+ const cushion=new T.SphereGeometry(1,28,14),cp=cushion.attributes.position;for(let i=0;i<cp.count;i++){const x=cp.getX(i),z=cp.getZ(i),q=(Math.abs(x)**4.5+Math.abs(z)**4.5)**(1/4.5)||1,r=Math.hypot(x,z);cp.setXYZ(i,x*r/q,Math.sign(cp.getY(i))*Math.abs(cp.getY(i))**1.25,z*r/q);}cushion.computeVertexNormals();
+ for(const [x,z]of [[9,-6],[15,-6],[9,-12],[15,-12],[-14,4.6],[-12,4.6]]){const pillow=b.mesh(cushion,m.linen,x,.19,z);pillow.scale.set(.74,.12,.62);pillow.rotation.y=.08;for(const side of [-1,1])b.box(.025,.01,1.05,m.tatamiEdge,x+side*.58,.3,z);}
  for(const o of ryokanFixtures.filter(o=>o.id.includes('bench'))){b.box(o.rx*2,.5,o.rz*2,m.endgrain,o.x,.35,o.z);const alongX=o.rx>o.rz,n=Math.ceil((alongX?o.rz:o.rx)*2/.2);for(let j=0;j<n;j++)b.box(alongX?o.rx*2:.17,o.id.includes('sauna')?.075:.055,alongX?.17:o.rz*2,m.lightWood,o.x+(alongX?0:-o.rx+.1+j*.2),o.id.includes('sauna')?.64:.62,o.z+(alongX?-o.rz+.1+j*.2:0));if(o.id.includes('sauna')){b.box(o.rx*2,.25,o.rz*1.3,m.cedar,o.x,.45,o.z+.35);for(const j of [-1,1])b.box(.85,.06,.55,m.linen,o.x+(alongX?j*.94:0),.71,o.z+(alongX?0:j*.94));}}
  // Reception has a bowed front, joinery, luggage niche and a discreet lamp.
  const desk=ryokanFixtures.find(o=>o.id==='reception');b.box(8,1.15,2.2,m.endgrain,desk.x,.67,desk.z);for(let i=0;i<40;i++){const x=desk.x-3.9+i*.2,z=desk.z+1.025+.025*Math.cos((i/39-.5)*Math.PI);b.box(.12,1.05,.09,m.lightWood,x,.67,z);}roundedRyokanSlab(b,m.darkStone,7.98,.13,2.18,desk.x,1.32,desk.z,.18);makeLantern(root,b,m,16,1.39,10,.6);b.box(1.3,.06,.75,m.cream,12,1.42,10);
@@ -125,7 +127,7 @@ function buildRyokan(root,m){
  const stove=ryokanFixtures.find(o=>o.id==='sauna-stove');b.mesh(new T.CylinderGeometry(.8,.9,1.2,24),m.darkStone,stove.x,.7,stove.z);const hotRockGeometry=new T.IcosahedronGeometry(1,2),hotRockPositions=hotRockGeometry.attributes.position;for(let i=0;i<hotRockPositions.count;i++){const x=hotRockPositions.getX(i),y=hotRockPositions.getY(i),z=hotRockPositions.getZ(i),r=1+.1*Math.sin(x*8+y*11+z*7);hotRockPositions.setXYZ(i,x*r,y*r,z*r);}hotRockGeometry.computeVertexNormals();for(let i=0;i<24;i++){const a=i*2.399,r=.64*Math.sqrt(i/24),rock=b.mesh(hotRockGeometry,m.darkStone,stove.x+Math.cos(a)*r,1.32+(i%3)*.075,stove.z+Math.sin(a)*r);rock.scale.set(.23,.14,.21);rock.rotation.set(i*.3,i*.7,i*.1);}for(let j=0;j<20;j++){const a=j*Math.PI/10;b.rod([stove.x+Math.cos(a)*1,.2,stove.z+Math.sin(a)*1],[stove.x+Math.cos(a)*1,1.45,stove.z+Math.sin(a)*1],.035,m.cedar);}b.ring(1,.04,m.lightWood,stove.x,1.45,stove.z);
  const bath=ryokanFixtures.find(o=>o.id==='footbath');
  roundedRyokanSlab(b,m.darkStone,9.2,.32,4.7,bath.x,.23,bath.z,.55);
- const footWater=createOnsenWater({rect:true,color:'#315b58',lights:[[0,5.5,-6],[-12,5.5,-8],[12,5.5,-8]],basin:[0,-11,4.1,1.9]});
+ const footWater=createOnsenWater({rect:true,color:'#315b58',lights:[[-4.77,.8,-9.1],[4.77,.8,-9.1],[-4.77,.8,-12.8],[4.77,.8,-12.8]],basin:[0,-11,4.1,1.9]});
  const waterGeo=new T.PlaneGeometry(8.3,3.85,32,16);waterGeo.rotateX(-Math.PI/2);waterGeo.translate(bath.x,.57,bath.z);b.mesh(waterGeo,footWater.material).name='ryokan-footbath-water';
  buildFootbathMasonry(b,m,bath);
  for(const o of ryokanFixtures.filter(o=>['locker','tatami-cabinet'].includes(o.id))){b.box(o.rx*2,1.8,o.rz*2,m.cedar,o.x,1,o.z);for(let i=0;i<4;i++)for(let j=0;j<3;j++){const xx=o.x-o.rx+.5+i*(o.rx*2/4),y=.5+j*.55;b.box(o.rx*.43,.5,.04,m.lightWood,xx,y,o.z+o.rz+.035);b.oval(m.brass,xx+.12,y,o.z+o.rz+.065,.025,.025,.015);}}
@@ -139,7 +141,7 @@ function buildRyokan(root,m){
  const atmosphere=createRetreatAtmosphere(root,{name:'ryokan',
   waters:[],
   fireflies:[{x:12,y:2.1,z:-9,rx:4,rz:3,height:2.3,size:.06,count:18,color:'#f0d8a5'},{x:-13,y:1.5,z:7,rx:3,rz:2,height:2,size:.05,count:12,color:'#e8d2b1'}],
-  vapour:[{x:bath.x,y:.52,z:bath.z-.5,rx:3.7,rz:1.6,rise:1.25,size:.9,count:20,opacity:.11},{x:-13,y:1.15,z:7,rx:.12,rz:.12,rise:.8,size:.3,count:16,opacity:.13},{x:12,y:1.15,z:-9,rx:.12,rz:.12,rise:.8,size:.3,count:16,opacity:.13},{x:stove.x,y:1.5,z:stove.z,rx:.55,rz:.55,rise:1.9,size:.8,count:28,opacity:.12}],
+  vapour:[{x:bath.x,y:.52,z:bath.z-.5,rx:3.7,rz:1.6,rise:1.7,size:3.4,count:30,opacity:.16},{x:-13.5,y:1.2,z:7,rx:.05,rz:.05,rise:.7,size:.8,count:9,opacity:.2},{x:11.5,y:1.2,z:-9,rx:.05,rz:.05,rise:.7,size:.8,count:9,opacity:.2},{x:stove.x,y:1.5,z:stove.z,rx:.55,rz:.55,rise:1.9,size:.8,count:28,opacity:.12}],
   lamps:[[-12,7],[12,10],[-12,-8],[12,-8],[0,-6],[0,8]].map(([x,z])=>({x,y:.143,z,rx:3.3,rz:2.5}))
  });
  let lastRipple=-Infinity;

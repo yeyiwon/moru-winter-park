@@ -269,3 +269,12 @@ test('the serving timestamp gives chef and guests the same varied fish, with bou
  for(let i=0;i<20;i++){const seed=base+i*9000,meal=createRyokanMeal(seed);assert.ok(diningChefMessage('handoff',seed).includes(names[meal.userData.fish]+' 초밥'));}
  assert.equal(seen.size,5);assert.ok(resources.size<=35,'only five shared meal templates');
 });
+
+test('a chosen dish is served, and each guest eats two pieces and then drinks tea on the shared clock',async()=>{
+ const {chooseDish,createRyokanMeal,diningMenuIndex,dishNames}=await import('../dist/ryokan-meal.js'),{diningBite}=await import('../dist/ryokan-service.js');
+ for(const [i]of dishNames().entries()){chooseDish(7000+i,i);assert.equal(diningMenuIndex(7000+i),i);}
+ const before=diningMenuIndex(9999);chooseDish(9999,-1);assert.equal(diningMenuIndex(9999),before,'the chef decides when nothing is picked');
+ const meal=createRyokanMeal(7000);assert.deepEqual(meal.children.filter(o=>o.userData.piece!==undefined).map(o=>o.userData.piece),[0,1]);
+ let eaten=0,lifted=0,sipped=false;for(let ms=0;ms<=16000;ms+=50){const b=diningBite(9000+ms);assert.ok(b.eaten>=eaten);if(b.lift>.9&&b.back===0)lifted++;eaten=b.eaten;if(b.tea>.9){assert.equal(eaten,2);sipped=true;}}
+ assert.equal(eaten,2);assert.ok(lifted>0&&sipped);assert.equal(diningBite(25000).tea<.01,true);
+});

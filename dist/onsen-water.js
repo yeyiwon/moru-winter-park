@@ -21,15 +21,19 @@ uniform float time;uniform float detail;uniform float rect;uniform vec3 tint;uni
     float fallDistance=length((p-impact.xy)*vec2(1.,1.3)),fallMask=exp(-fallDistance*1.6)*impact.z;
     gradient+=normalize(p-impact.xy+vec2(.001))*cos(fallDistance*13.-time*4.8)*fallMask*.06;
     vec3 n=normalize(vLocalToWorld*vec3(-gradient.x,1.,-gradient.y));vec3 view=normalize(cameraPosition-vWorld);float grazing=pow(1.-max(0.,dot(n,view)),5.),fresnel=.09+grazing*.84;
-    vec2 basinUV=abs((p-basin.xy)/basin.zw);float rounded=length(max(basinUV-vec2(.87),0.))/.13;float edge=mix(length(basinUV),max(max(basinUV.x,basinUV.y),.87+rounded*.13),rect);if(rect>.5&&edge>1.)discard;float depth=.12+2.1*pow(max(0.,1.-edge),.45);
+    vec2 basinUV=abs((p-basin.xy)/basin.zw);float rounded=length(max(basinUV-vec2(.87),0.))/.13;float edge=mix(length(basinUV),max(max(basinUV.x,basinUV.y),.87+rounded*.13),rect);if(rect>.5&&edge>1.)discard;float depth=(.12+2.1*pow(max(0.,1.-edge),.45))*(1.-.66*rect);
     vec2 refracted=p+gradient*(.4+depth*.8);float stone=noise(refracted*1.3)*.6+noise(refracted*3.1)*.4;
     // Two drifting ridged-noise layers make a wandering light net; the old sine lattice read as floor tiles.
     vec2 cq=refracted*1.7+vec2(sin(b),cos(a))*.25;float c1=1.-abs(2.*noise(cq+vec2(time*.06,-time*.045))-1.),c2=1.-abs(2.*noise(cq*1.9-vec2(time*.05,time*.07)+7.3)-1.);float caustic=pow(c1,5.)*.7+pow(c1*c2,3.)*.9;
     vec3 bed=mix(vec3(.23,.28,.24),vec3(.29,.34,.28),stone)+vec3(.16,.23,.18)*caustic*.6;
-    bed*=1.-.34*rect;vec3 transmission=exp(-vec3(.78,.34,.25)*depth*2.);vec3 water=bed*transmission+tint*(1.-transmission)*.58;
+    // The indoor bath is paved: slate slabs under clear water, their joints bending with the ripples.
+    if(rect>.5){vec2 slab=refracted*vec2(1.25,1.7);slab.x+=.5*mod(floor(slab.y),2.);vec2 joint=abs(fract(slab)-.5);float tone=hash(floor(slab)+3.);bed=mix(vec3(.12,.15,.14),vec3(.22,.23,.2),tone)*(.8+.35*noise(refracted*9.))*(1.-.6*smoothstep(.465,.49,max(joint.x,joint.y)))+vec3(.3,.42,.36)*caustic*.5;}
+    vec3 transmission=exp(-vec3(.78,.34,.25)*depth*2.);vec3 water=bed*transmission+tint*(1.-transmission)*.58;
     vec3 reflection=reflect(-view,n),sky=mix(vec3(.045,.085,.14),vec3(.18,.26,.32),pow(1.-abs(reflection.y),3.));
     // An indoor bath mirrors a dark timber ceiling and warm paper walls, not the night sky.
     sky=mix(sky,mix(vec3(.035,.03,.022),vec3(.15,.11,.065),pow(1.-abs(reflection.y),3.)),rect);
+    // The reef window stands right behind the bath, so its light lies on the water.
+    if(rect>.5&&reflection.z<-.02){float away=(-16.4-vWorld.z)/reflection.z,height=vWorld.y+abs(reflection.y)*away;sky=mix(sky,mix(vec3(.01,.07,.1),vec3(.06,.3,.36),smoothstep(1.,9.,height)),smoothstep(.5,1.,height)*(1.-smoothstep(9.,9.6,height)));}
     // Night water is only as bright as the sky and lamps above it; the bath reflects what is really there.
     if(rect<.5){water*=clamp(.44+dot(skyHorizon,vec3(1.1)),0.,1.);vec3 up=vec3(reflection.x,abs(reflection.y)+.01,reflection.z);sky=detail>.5?mirrored(vWorld,normalize(up),14,hash(gl_FragCoord.xy)):skyColour(up);}
     water=mix(water,sky,fresnel);float lamp=0.;
@@ -38,7 +42,7 @@ uniform float time;uniform float detail;uniform float rect;uniform vec3 tint;uni
     float moon=pow(max(0.,dot(reflection,normalize(vec3(-.25,.55,.8)))),110.);water+=vec3(.38,.53,.63)*moon*.28*(1.-rect);
     float shore=smoothstep(.94,.99,edge)*(1.-smoothstep(1.,1.035,edge));float foam=(shore*mix(.17,.035,rect)+fallMask*.23)*smoothstep(.35,.76,noise(p*8.+vec2(time*.13,-time*.2)));
     water=mix(water,vec3(.65,.73,.67),min(.35,foam+disturbance*.025));
-    gl_FragColor=vec4(water,clamp(.52+depth*.22+fresnel*.2,.5,.94));
+    gl_FragColor=vec4(water,mix(clamp(.52+depth*.22+fresnel*.2,.5,.94),.98,rect));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`});

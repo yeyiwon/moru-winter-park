@@ -40,6 +40,8 @@ export function createAudioEngine(win=window){
    return true;
   }
   if(kind.startsWith('firework-')){const gain=Math.max(0,Math.min(1,options.gain??.3));if(kind==='firework-launch'){voice('water',.75,gain*.12,1700);tone(190,now,.35,gain*.025);}else if(kind==='firework-burst'){voice('snow',1.5,gain*.65,260);voice('water',.55,gain*.16,1100);tone(46,now,.95,gain*.26);tone(92,now,.3,gain*.12);}else voice('water',.8,gain*.055,2500);return true;}
+  if(kind==='dining-pick'){tone(1650,now,.045,.012,true);tone(1240,now+.05,.05,.009,true);return true;}
+  if(kind==='dining-chew'){voice('snow',.075,.02,620+Math.random()*180);return true;}
   if(kind==='sparkler'){voice('water',.45,.024,3100);return true;}
   const notes={tree:[660,880],wish:[440,554,660],'wish-rise':[880,1109],'wish-arrive':[1318,1568,1046],'lift-exit':[330,440],'tea-pour':[330,494],'cup-down':[660],'footbath':[294,440],'sliding-door':[196,220],dining:[392,494],correct:[523,659,784],wrong:[294,262],lift:[220,330],ride:[330,440],photo:[800],bubble:[520,690],bath:[262,392],tea:[330],drink:[330],eat:[280],roast:[220],warm:[262],wave:[440,554],duet:[392,494,587],move:[330],discover:[440,660],open:[392,494],close:[330],select:[440],travel:[330,440,554],quiz:[392,523]}[kind]||[440];
   if(['correct','wish'].includes(kind))duck();notes.forEach((n,i)=>tone(n,now+i*.085,kind==='wish'?.7:.34,kind==='bubble'?.025:.045));if(['bath','footbath','tea-pour','sliding-door','drink','bubble','photo'].includes(kind))voice('water',.14,.025,kind==='photo'?1700:700);return true;

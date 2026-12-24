@@ -50,7 +50,7 @@ test('aquarium keeps its draw objects and quality budgets while reusing instance
  let meshes=0,points=0,lights=0,vertices=0;aquarium.root.traverse(o=>{if(o.isMesh)meshes++;if(o.isPoints)points++;if(o.isLight)lights++;if(o.geometry)vertices+=o.geometry.attributes.position.count;});
  assert.ok(meshes<=18);assert.equal(points,1);assert.equal(lights,3);assert.ok(vertices<45000,vertices+' aquarium vertices');
  const matrices=bodies.instanceMatrix.array,phases=bodies.geometry.attributes.swimPhase.array,geometry=bodies.geometry;
- for(const [quality,fish,particleCount]of [['low',28,20],['medium',48,40],['high',72,64]]){
+ for(const [quality,fish,particleCount]of [['low',28,60],['medium',48,120],['high',72,210]]){
   aquarium.setQuality(quality);assert.equal(bodies.count,fish);assert.equal(bubbles.geometry.drawRange.count,particleCount);
   assert.equal(bodies.instanceMatrix.array,matrices);assert.equal(bodies.geometry.attributes.swimPhase.array,phases);
   assert.ok([...matrices].every(Number.isFinite));assert.equal(bodies.frustumCulled,true);

@@ -8,7 +8,7 @@ import {createCharacterTail} from './character-tail.js';
 import {getEarGeometries} from './character-ears.js';
 import {createHeldBalloon} from './held-balloon.js';
 import {createHandSparkler} from './hand-sparkler.js';
-import {createRyokanMeal,updateRyokanMeal} from './ryokan-meal.js';
+import {createDiningPose} from './dining-pose.js';
 import {diningServiceState} from './ryokan-service.js';
 import {createYukata} from './winter-costumes.js';
 import {createCouture,coutureTuck,coutureIDs} from './winter-couture.js';
@@ -171,7 +171,7 @@ export function createCompanion({detail='full',lofted=false}={}){
  for(const [name,values]of Object.entries(towelArrays))towelGeometry.setAttribute(name,new THREE.Float32BufferAttribute(values,name==='uv'?2:3));const rolledTowel=new THREE.Mesh(towelGeometry,[towelMat,towelSeam]);rolledTowel.name='rolled-sheep-towel';bathTowel.add(rolledTowel);
  const bubbleWand=new THREE.Group();bubbleWand.name='bubble-wand';shape.add(bubbleWand);const wandHandle=new THREE.CylinderGeometry(.017,.022,.26,12).translate(0,-.085,0),wandLoop=new THREE.TorusGeometry(.071,.012,8,32).translate(0,.12,0),wandGeometry=new THREE.BufferGeometry(),wandArrays={position:[],normal:[],uv:[]};for(const part of [wandHandle,wandLoop]){const source=part.toNonIndexed();for(const name in wandArrays)wandArrays[name].push(...source.attributes[name].array);source.dispose();part.dispose();}for(const [name,values]of Object.entries(wandArrays))wandGeometry.setAttribute(name,new THREE.Float32BufferAttribute(values,name==='uv'?2:3));bubbleWand.add(new THREE.Mesh(wandGeometry,new THREE.MeshStandardMaterial({color:'#c7b5d9',metalness:.25,roughness:.4})));bubbleWand.visible=false;
  const sparkler=createHandSparkler(shape,{low:detail!=='full'});
- let meal=null,cupSteam=null;
+ let diningPose=null,cupSteam=null;
  const teaCup=new THREE.Group();teaCup.name='tea-cup';shape.add(teaCup);const cupProfile=[[0,-.095],[.115,-.095],[.132,-.075],[.145,.075],[.14,.095],[.123,.095],[.116,-.066],[0,-.066]].map(([x,y])=>new THREE.Vector2(x,y)),cupShell=new THREE.LatheGeometry(cupProfile,32),cupHandle=new THREE.TorusGeometry(.08,.022,8,24).translate(.15,0,0),cupGeometry=new THREE.BufferGeometry();for(const name of ['position','normal','uv']){const values=[];for(const part of [cupShell,cupHandle]){const source=part.toNonIndexed();values.push(...source.attributes[name].array);source.dispose();}cupGeometry.setAttribute(name,new THREE.Float32BufferAttribute(values,name==='uv'?2:3));}cupShell.dispose();cupHandle.dispose();const cupMaterial=new THREE.MeshStandardMaterial({color:'#f0e3cd',roughness:.38}),cup=new THREE.Mesh(cupGeometry,cupMaterial);teaCup.add(cup);const tea=new THREE.Mesh(new THREE.CircleGeometry(.115,16),new THREE.MeshBasicMaterial({color:'#976e42'}));tea.rotation.x=-Math.PI/2;tea.position.y=.069;teaCup.add(tea);bathTowel.visible=teaCup.visible=false;
  const skewerWood=new THREE.MeshStandardMaterial({color:'#b38b60',roughness:.9}),skewerFood=new THREE.MeshStandardMaterial({color:'#fff7e9',roughness:.78});
  function skewerGeometry(kind){
@@ -271,10 +271,8 @@ export function createCompanion({detail='full',lofted=false}={}){
    for(let i=0;i<2;i++){const side=i?1:-1;if(mode==='bath')armPose(i,[side*(.78+stroke*side*swim*.07),.025+breath*.008,.3+stroke*side*(.018+swim*.1)],-.025);else if(mode==='lie')armPose(i,[side*.63,-.38,.23]);else armPose(i,[side*.43,-.39+breath*.009,.48]);}
   }
   const dining=mode==='dining'?diningServiceState(diningStartedAt,diningNow):null;
-  if(dining?.holding&&!meal){meal=createRyokanMeal();meal.scale.setScalar(.42);shape.add(meal);}
-  if(meal){if(dining?.holding)updateRyokanMeal(meal,diningStartedAt);meal.visible=!!dining?.holding;for(const part of meal.children)if(part.userData.food)part.visible=!dining?.finished;}
   if(dining?.stage==='handoff'){const reach=dining.progress;armPose(0,[-.43+.15*reach,-.39+.09*reach,.48+.25*reach]);armPose(1,[.43-.21*reach,-.39+.09*reach,.48+.32*reach]);}
-  if(dining?.holding){const bite=still||dining.finished?0:Math.pow(.5+.5*Math.sin((dining.elapsed-9000)/1000*.8-Math.PI/2),5);eatProgress=bite;meal.position.set(0,-.32+bite*.07,.7);meal.rotation.set(0,0,still?0:Math.sin(time*.8)*.015);armPose(0,[-.28,-.3,.73]);armPose(1,[.22,-.3+bite*.14,.8]);}
+  if(dining||diningPose){diningPose||=createDiningPose(shape,armPose,teaCup);eatProgress=Math.max(eatProgress,diningPose.update({dining,startedAt:diningStartedAt,time,still}));}
 
   if(teaCup.visible){if(!cupSteam){cupSteam=createRetreatAtmosphere(teaCup,{name:'warm-tea',vapour:[{x:0,y:.09,z:0,rx:.07,rz:.07,rise:.38,size:.14,count:12,opacity:.12}]});cupSteam.setQuality(detail==='full'?'high':'low');}cupSteam.update(time,still);tea.rotation.x=-Math.PI/2+(still?0:Math.sin(time*.9)*.012);}
   if(mode==='tea'||snack){const sip=still?0:Math.pow(.5+.5*Math.sin(time*.72),6);sipProgress=sip;teaCup.position.set(0,-.36+sip*.145,.88-sip*.04);teaCup.rotation.x=sip*.24;shape.rotation.x+=sip*.025;for(let i=0;i<2;i++)armPose(i,[(i?1:-1)*.14,-.36+sip*.145,.87-sip*.04]);}

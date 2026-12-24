@@ -1,8 +1,8 @@
 import {parkGuideLayout} from './park-guide-layout.js';
 import {pickBalloonTone,pickBalloonStyle} from './balloon-design.js';
 import {serverNow} from './server-clock.js';
-import {diningServiceState,diningStageText} from './ryokan-service.js';
-import {diningChefMessage} from './ryokan-meal.js';
+import {diningBite,diningServiceState,diningStageText} from './ryokan-service.js';
+import {chooseDish,diningChefMessage,dishNames} from './ryokan-meal.js';
 import {benches,benchInteractions,benchAccess} from './bench-layout.js';
 import {onsenEntrances,canUseOnsen} from './onsen-layout.js';
 import {createInteractionExitControl} from './interaction-exit-control.js';
@@ -53,9 +53,15 @@ export function createWinterExperience(winter,companion,travel){
   k.textContent=['E','F','G','H'][actionKeys.length]||'';
   b.append(k,label);b.setAttribute('aria-label',text);const activate=()=>{if(!b.disabled)return fn();};b.onclick=activate;actionKeys.push(activate);actions.append(b);return b;
  }
+ let pickedDish=-1,lastBite=null;
+ const another=document.createElement('button');another.type='button';another.className='another-dish';another.textContent='한 접시 더';another.hidden=true;another.onclick=()=>{wake();show('interior-dining');};hud.append(another);
  function renderSeatChoices(selected,force=false){
   const choices=sharedSeatChoices(selected.kind,selected.id),full=choices.every(c=>occupiedSeat(c,window.labRideSeats||[],window.labGuestId)),signature=full+':'+boarding;
   if(!force&&signature===seatSignature)return;seatSignature=signature;actions.replaceChildren();actionKeys=[];
+  if(selected.kind==='dining'){
+   const list=document.createElement('div');list.className='dish-choice';list.setAttribute('role','radiogroup');list.setAttribute('aria-label','초밥 고르기');
+   ['셰프 추천',...dishNames()].forEach((name,i)=>{const dish=document.createElement('button');dish.type='button';dish.textContent=name;dish.setAttribute('role','radio');dish.setAttribute('aria-checked',String(pickedDish===i-1));dish.onclick=()=>{pickedDish=i-1;for(const other of list.children)other.setAttribute('aria-checked',String(other===dish));window.labSound?.('select');};list.append(dish);});actions.append(list);
+  }
   const b=button(full?'이용 중':'앉기',()=>sitAt(selected));b.disabled=full||boarding;
  }
  async function sitAt(selected){
@@ -66,6 +72,7 @@ export function createWinterExperience(winter,companion,travel){
    if(epoch!==boardingEpoch){window.releaseRide?.();return false;}
    const seat=sharedSeatPose(claim,serverNow()),choices=sharedSeatChoices(selected.kind,selected.id);
    if(!seat||!choices.some(c=>c.kind===claim.kind&&c.cabin===claim.cabin&&c.seat===claim.seat)){window.releaseRide?.();throw Error('좌석 정보를 확인하지 못했어요. 다시 눌러 주세요.');}
+   if(selected.kind==='dining'){chooseDish(claim.startedAt,pickedDish);lastBite=null;}
    reservation=claim;rest={...seat,returnPosition:selected.kind==='bench'?benchAccess(benches.find(b=>b.cabin===claim.cabin)):{x:seat.x,z:selected.z},view:activityCameraView(selected.kind==='dining'?'dining':'rest')};
    lifecycle.enter(selected);lifecycle.activate();companion.equip('none');card.hidden=true;hud.hidden=false;hud.dataset.activity=selected.kind==='dining'?'dining':'';label.textContent=selected.kind==='dining'?diningStageText.waiting:'';window.labSound?.('rest');return true;
   }catch(error){
@@ -76,7 +83,7 @@ export function createWinterExperience(winter,companion,travel){
  function clearGesture(){if(gesture){exitControl.hide();lifecycle.finish();hideActions();}gesture='';gestureTime=0;}
  function hideActions(){card.hidden=true;anchor=null;actionKeys=[];actions.replaceChildren();}
  let assisted=false;
- function endUI(){assisted=false;exitControl.hide();lifecycle.finish();hideActions();hud.hidden=true;delete hud.dataset.activity;label.textContent='';document.querySelector('#ski-controls').hidden=true;for(const key in touch)delete touch[key];lastMode='';window.labAudio?.ski({active:false,immediate:true});window.dispatchEvent(new Event('lab:interaction-end'));}
+ function endUI(){assisted=false;exitControl.hide();lifecycle.finish();hideActions();hud.hidden=true;another.hidden=true;delete hud.dataset.activity;label.textContent='';document.querySelector('#ski-controls').hidden=true;for(const key in touch)delete touch[key];lastMode='';window.labAudio?.ski({active:false,immediate:true});window.dispatchEvent(new Event('lab:interaction-end'));}
  function wake(){
   if(gesture){clearGesture();finishEating=false;return true;}
   if(!rest&&!['sauna','lie','tea','lounge','footbath'].includes(spa.kind))return false;
@@ -129,7 +136,7 @@ export function createWinterExperience(winter,companion,travel){
   document.querySelector('#place-kind').textContent='';document.querySelector('#place-name').textContent=place.name;
   document.querySelector('#place-description').textContent='';actions.replaceChildren();actionKeys=[];card.dataset.activity=activity;
   card.classList.toggle('guide-card',id==='plaza-fireworks'||place.kind==='dining');card.classList.toggle('seat-picker',['bench','dining'].includes(place.kind));seatSignature='';
-  if(place.kind==='dining')document.querySelector('#place-description').textContent='어서 오세요! 앉으시면 오늘의 초밥을 준비해 드릴게요.';
+  if(place.kind==='dining')document.querySelector('#place-description').textContent='어서 오세요! 드시고 싶은 초밥을 골라 앉아 주세요.';
   if(['carousel','ferris'].includes(id))button('탑승',async()=>{if(boarding)return;cancel();const epoch=boardingEpoch;boarding=true;try{if(id==='ferris'&&window.reserveRide){const claim=await window.reserveRide('ferris');if(epoch!==boardingEpoch){window.releaseRide?.();return;}reservation=claim;}parkRide=id;lifecycle.enter(place);lifecycle.activate();parkSeat=parseInt((window.labGuestId||'00').slice(0,2),16)||0;companion.equip('none');hud.hidden=false;label.textContent=place.name;stopButton.textContent='내리기';card.hidden=true;window.labSound?.('ride');}catch(error){document.querySelector('#place-description').textContent=error.message;}finally{boarding=false;}});
   else if(['bench','dining'].includes(place.kind))renderSeatChoices(place,true);
   else if(place.kind==='exit')button('나가기',()=>window.exitInterior?.());
@@ -250,7 +257,8 @@ export function createWinterExperience(winter,companion,travel){
    if(jumpRequested||pushRequested){input={...input,jump:input?.jump||jumpRequested,push:input?.push||pushRequested};jumpRequested=pushRequested=false;}
    const result=spa.active?spa.update(dt,input):rest?{...rest,mode:rest.mode||'rest'}:rides.update(reservation&&rides.mode==='lift'?0:dt,{...input,guide:assisted?'easy':null,steer:(input?.steer||0)+(touch.right?1:0)-(touch.left?1:0),push:input?.push||touch.push,brake:input?.brake||touch.brake,jump:input?.jump||touch.jump});
    if(result?.mode==='dining'){
-    const stage=diningServiceState(reservation?.startedAt,frameNow).stage;
+    const service=diningServiceState(reservation?.startedAt,frameNow),stage=service.stage,bite=diningBite(service.holding?service.elapsed:0);another.hidden=stage!=='finished';
+    if(lastBite){if(bite.grip===1&&lastBite.grip<1)window.labSound?.('dining-pick');if(bite.chew>0&&Math.floor(bite.time*2.7)!==Math.floor(lastBite.time*2.7))window.labSound?.('dining-chew');if(bite.tea>0&&!lastBite.tea)window.labSound?.('drink');if(!bite.tea&&lastBite.tea)window.labSound?.('cup-down');}lastBite=bite;
     if(rest.serviceStage!==stage){if(stage==='handoff')window.labSound?.('cup-down');rest.serviceStage=stage;label.textContent=diningChefMessage(stage,reservation?.startedAt);}
    }
    if(result&&gesture){result.gesture=gesture;result.view=place?.view;const facing=gestureFacing(result);if(facing!==null)result.yaw=facing;}

@@ -1,3 +1,10 @@
+Reef fish (textures/fish)
+=========================
+grey_snapper, yellow_tang, powder_blue_tang, moorish_idol: fish models from Babylon.js Assets.
+Source: https://github.com/BabylonJS/Assets
+Licence: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+Changed: separated by species, resized, turned, textures reduced, converted to a small binary format, lit by the aquarium water shader.
+
 Moon surface
 ============
 moon-lroc.jpg — NASA CGI Moon Kit, LROC WAC color mosaic (1024 × 512).

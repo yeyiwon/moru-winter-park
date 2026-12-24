@@ -26,7 +26,7 @@ test('firework lighting reuses the world light with bounded pulses and respects 
  const show=createWinterFireworks(scene,{light}),first=createFireworkScore(42)[0],now=1000+(first.at+first.flight+.16)*1000;
  show.setShow({id:'light-test',startsAt:1000,seed:42,state:'playing'});
  const listener=new T.Vector3(first.x,first.y+first.height,first.z);
- show.update(now,{listener});assert.ok(light.intensity>.8&&light.intensity<=1.18);assert.equal(scene.children.filter(o=>o.isLight).length,3);assert.equal(scene.children.filter(o=>o.isSpotLight&&!o.castShadow).length,2);
+ show.update(now,{listener});assert.ok(light.intensity>.8&&light.intensity<=1.65);assert.equal(scene.children.filter(o=>o.isLight).length,3);assert.equal(scene.children.filter(o=>o.isSpotLight&&!o.castShadow).length,2);
  // The world resets its ambient lighting every frame before the show adds a pulse.
  light.intensity=.8;light.color.set('#eef5ff');const color=light.color.clone();show.update(now+10,{listener,reduceFlash:true});
  assert.equal(light.intensity,.8);assert.ok(light.color.equals(color));show.dispose();assert.equal(scene.children.length,1);

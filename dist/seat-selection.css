@@ -1,3 +1,8 @@
 #place-card.seat-picker #place-actions button:disabled{opacity:.6;cursor:default}
 #place-card.seat-picker #place-actions button[data-occupied="true"]{background:var(--ui-field,#193047);border-style:dashed}
 #place-card.seat-picker:not(.guide-card) #place-description:not(:empty){display:block;max-width:290px;margin:7px auto 0;padding:7px 10px;border-radius:10px;background:var(--ui-hud,#102338ed);color:var(--ui-ink,#eaf3f7);font-size:11px;line-height:1.55;pointer-events:none;text-shadow:none}
+.dish-choice{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:min(420px,calc(100vw - 32px));margin-bottom:10px}
+#place-card #place-actions .dish-choice button,#ride-hud .another-dish{min-width:0;min-height:44px;width:auto;padding:0 15px;border:1px solid #ffffff2e;border-radius:22px;background:var(--ui-hud,#102338ed);color:var(--ui-ink,#eaf3f7);font:inherit;font-size:14px}
+#place-card #place-actions .dish-choice button[aria-checked=true]{background:#f3e7cf;border-color:#f3e7cf;color:#2b2118}
+#ride-hud .another-dish[hidden]{display:none}
+#place-card.guide-card #place-actions:has(.dish-choice){display:flex;flex-direction:column;align-items:center}

@@ -3,7 +3,7 @@ import {scenery} from './winter-village.js';
 // Paper lanterns around the ryokan footbath, shown only indoors.
 export function bathLanterns(scene){
  const rack=new T.Group();rack.name='ryokan-bath-lanterns';rack.position.set(400,5,-6.4);rack.visible=false;scene.add(rack);
- const {put,box,ball,finish,rand}=scenery(rack);
+ const {put,box,finish,rand}=scenery(rack),ball=new T.SphereGeometry(1,32,20);
  const wood=0x502e1c,paper=0xffbe78;
  const stem=new T.CylinderGeometry(1,1,1,7);
  for(const side of [-1,1]){
