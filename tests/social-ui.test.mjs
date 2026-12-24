@@ -84,7 +84,7 @@ test('a dining lease expired during mobile sleep wakes once and resumes presence
  }});
  const module=await mod(path.join(root,'winter-experience.js'));await module.evaluate();
  const experience=module.namespace.createWinterExperience({rides:{},destinations:[],rideChair:{visible:false}},{equip(){}},()=>{});
- w.labPlayerState={x:412,y:.95,z:3.7,yaw:Math.PI};experience.show('interior-dining');d.querySelector('#place-actions button').click();
+ w.labPlayerState={x:412,y:.95,z:3.7,yaw:Math.PI};experience.show('interior-dining');d.querySelector('#place-actions>button').click();
  await eventually(()=>experience.active&&w.labRideReservation);
  w.labPlayerState=experience.update(0,{x:0,z:0});assert.equal(w.labPlayerState.mode,'dining');
  // No render frames run while this panel owns input. The production wake event

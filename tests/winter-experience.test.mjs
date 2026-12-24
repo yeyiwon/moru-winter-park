@@ -79,7 +79,7 @@ test('ski completion zeros motion, returns gear and leaves no repeat-ride UI',t=
  assert.ok(p.finished);assert.equal(p.speed,0);assert.equal(p.mode,'');assert.equal(e.active,false);assert.equal(returns,1);assert.equal(e.lifecycle.state,'Idle');
  for(const selector of ['#place-card','#ride-hud','#ski-controls'])assert.equal(document.querySelector(selector).hidden,true);
  assert.equal(document.querySelector('#ride-label').textContent,'');e.proximity(p.x,p.z);assert.equal(document.querySelector('#place-card').hidden,true);
- e.proximity(liftLayout.x,-185+alpineShift);assert.equal(document.querySelector('#place-card').hidden,false);[...document.querySelectorAll('#place-actions button')].find(b=>b.textContent.includes('리프트 타기')).click();assert.equal(e.rides.mode,'lift');
+ e.proximity(liftLayout.x,-185+alpineShift);assert.equal(document.querySelector('#place-card').hidden,false);[...document.querySelectorAll('#place-actions>button')].find(b=>b.textContent.includes('리프트 타기')).click();assert.equal(e.rides.mode,'lift');
 });
 test('dismissed facility prompts stay hidden until leaving, including after seated actions',async t=>{
  const {e,click}=setup(t);window.reserveRide=async(kind,id)=>({kind,cabin:benches.find(b=>b.id===id).cabin,seat:0,startedAt:Date.now()});e.proximity(392,9);click();await Promise.resolve();assert.equal(e.active,true);e.update(.1,{x:1});e.proximity(392,9);assert.equal(document.querySelector('#place-card').hidden,true);e.proximity(400,12);e.proximity(392,9);assert.equal(document.querySelector('#place-card').hidden,false);
@@ -96,24 +96,24 @@ test('sparkler comes from the existing kiosk, stays carried while walking and is
 });
 
 test('tree benches expose one automatic seating action without duplicate tree prompts',t=>{
- const {e}=setup(t);for(const b of benchInteractions.filter(b=>b.id.startsWith('tree-bench-'))){e.proximity(b.x,b.z);const actions=[...document.querySelectorAll('#place-actions button')];assert.equal(actions.length,1);assert.equal(actions[0].getAttribute('aria-label'),'앉기');assert.equal(actions[0].querySelector('kbd').textContent,'E');}
+ const {e}=setup(t);for(const b of benchInteractions.filter(b=>b.id.startsWith('tree-bench-'))){e.proximity(b.x,b.z);const actions=[...document.querySelectorAll('#place-actions>button')];assert.equal(actions.length,1);assert.equal(actions[0].getAttribute('aria-label'),'앉기');assert.equal(actions[0].querySelector('kbd').textContent,'E');}
 });
 
 test('dining automatically accepts the server seat and does not expose left/right keys',async t=>{
  const {e}=setup(t),calls=[];window.labGuestId='self';window.labRideSeats=[{id:'other',kind:'dining',cabin:0,seat:1}];
  window.reserveRide=async(kind,benchId,seat)=>{calls.push({kind,benchId,seat});return{kind,cabin:0,seat:2,startedAt:Date.now()};};
- e.show('interior-dining');assert.equal(document.querySelectorAll('#place-actions button').length,1);
+ e.show('interior-dining');assert.equal(document.querySelectorAll('#place-actions>button').length,1);
  window.dispatchEvent(new window.KeyboardEvent('keydown',{code:'KeyF'}));assert.equal(calls.length,0);
- document.querySelector('#place-actions button').click();await new Promise(resolve=>setTimeout(resolve,0));
+ document.querySelector('#place-actions>button').click();await new Promise(resolve=>setTimeout(resolve,0));
  assert.deepEqual(calls,[{kind:'dining',benchId:undefined,seat:undefined}]);assert.equal(e.active,true);assert.equal(e.update(0,{}).x,414);
 });
 
 test('a full facility reports the failure, permits retry and disables duplicate pending claims',async t=>{
  const {e}=setup(t);let calls=0;window.labGuestId='self';window.labRideSeats=[];
  window.reserveRide=async kind=>{calls++;if(calls===1){const error=Error('빈자리가 없어요.');error.code='seat_occupied';throw error;}return{kind,cabin:0,seat:2,startedAt:Date.now()};};
- e.show('interior-dining');document.querySelector('#place-actions button').click();document.querySelector('#place-actions button').click();await new Promise(resolve=>setTimeout(resolve,0));
+ e.show('interior-dining');document.querySelector('#place-actions>button').click();document.querySelector('#place-actions>button').click();await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(calls,1);assert.equal(e.active,false);assert.match(document.querySelector('#place-description').textContent,/빈자리/);
- document.querySelector('#place-actions button').click();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls,2);assert.equal(e.active,true);
+ document.querySelector('#place-actions>button').click();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(calls,2);assert.equal(e.active,true);
 });
 
 test('seat hit planes distinguish chairs and reject other rooms, distant visitors and parallel rays',()=>{
