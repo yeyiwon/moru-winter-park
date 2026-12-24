@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../dist/vendor/three.module.js';
-import {cameraDefaults,observatoryCameraDefaults,createCameraPolicy,smoothCameraAngle,followCameraHeight,cameraSubjectFocus,cameraOrbitPosition,cameraOrbitFocus,constrainCameraFocusToRoom,constrainCameraToRoom,constrainCameraToTerrain} from '../dist/camera-policy.js';
+import {cameraDefaults,observatoryCameraDefaults,ferrisPanorama,createCameraPolicy,smoothCameraAngle,followCameraHeight,cameraSubjectFocus,cameraOrbitPosition,cameraOrbitFocus,constrainCameraFocusToRoom,constrainCameraToRoom,constrainCameraToTerrain} from '../dist/camera-policy.js';
 import {activityCameraView} from '../dist/activity-camera.js';
 import {interiorRooms} from '../dist/interior-layout.js';
 import {canStandAt} from '../dist/movement.js';
@@ -14,11 +14,18 @@ const direction=(point,focus)=>new T.Vector3(point.x-focus.x,point.y-focus.y,poi
 test('walking, facilities and gestures retain manual view instead of supplying camera presets',()=>{
  const policy=createCameraPolicy();policy.orbit(35,44);policy.zoom(2);
  const before=viewFields(policy.view());
- for(const mode of ['', 'summit','ferris','lift','bath','tea','dining','view','sauna','ski',''])assert.deepEqual(viewFields(policy.view({mode,heading:2.1})),before,mode);
+ for(const mode of ['', 'summit','lift','bath','tea','dining','view','sauna','ski',''])assert.deepEqual(viewFields(policy.view({mode,heading:2.1})),before,mode);
  for(const kind of ['eat','drink','bubble','wave','warm','roast','tea','dining','rest','skate']){
   const metadata=activityCameraView(kind,{yaw:3,mobile:true});assert.equal(metadata.keepUserView,true);
   for(const key of ['yaw','pitch','distance','fov'])assert.equal(metadata[key],undefined);
  }
+});
+
+test('the Ferris wheel opens on its panorama, hands over on the first drag and gives the walking view back',()=>{
+ const policy=createCameraPolicy();policy.orbit(35,44);const walking=viewFields(policy.view());
+ const ride=policy.view({mode:'ferris'});assert.equal(ride.yaw,ferrisPanorama.yaw);assert.equal(ride.distance,ferrisPanorama.distance);assert.equal(ride.automaticYaw,true);
+ assert.deepEqual(viewFields(policy.view({mode:''})),walking);
+ policy.view({mode:'ferris'});policy.orbit(10,0);const dragged=policy.view({mode:'ferris'});near(dragged.yaw,ferrisPanorama.yaw-.04);assert.equal(dragged.automaticYaw,false);
 });
 
 test('jump height never changes the walking focus or orbital camera',()=>{

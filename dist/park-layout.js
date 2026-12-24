@@ -1,4 +1,4 @@
-import {ferrisDimensions,ferrisGroundPoint} from './ferris-layout.js';
+import {ferrisDimensions,ferrisGroundPoint,ferrisRail} from './ferris-layout.js';
 // Props, collision and the walking network share the same authored layout.
 export const carouselLayout={x:16,z:3.8,scale:1,r:7};
 export const parkStalls=[{x:-32,z:15,yaw:0,kind:'popcorn'},{x:-24,z:15,yaw:0,kind:'candy'},{x:-16,z:15,yaw:0,kind:'waffle'}];
@@ -12,6 +12,7 @@ export const parkFountain={x:-5,z:20};
 export const parkFlowerbeds=[{...parkFountain,rx:2.1,rz:1.1,tone:0},{x:-31,z:-10,rx:2.4,rz:1.3,tone:1},{x:28,z:22,rx:2.2,rz:1.2,tone:2}];
 export const parkObstacles=[
  {x:carouselLayout.x,z:carouselLayout.z,r:carouselLayout.r},{x:ferrisDimensions.center.x,z:ferrisDimensions.center.z,r:6},
+ ...[-1,1].flatMap(side=>Array.from({length:9},(_,i)=>({...ferrisGroundPoint(side*ferrisRail.x,ferrisRail.from+i*(ferrisRail.to-ferrisRail.from)/8),r:.36}))),
  ...parkStalls.map(p=>({x:p.x,z:p.z,r:2.6})),...parkBenches.map(p=>({x:p.x,z:p.z,r:2.1})),
  ...parkLamps.map(p=>({x:p.x,z:p.z,r:.43})),{x:-24,z:-14,r:2.4},{...balloonCart,r:1.35},
  ...parkFlowerbeds

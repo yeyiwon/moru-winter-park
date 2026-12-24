@@ -3,6 +3,9 @@
 // aimed just above the visitor's head. Rooms keep their v44 framing and focus.
 export const cameraDefaults=Object.freeze({yaw:.33,pitch:.22,distance:11,fov:55,focusHeight:1.3,interiorFocusHeight:.45,interiorYaw:.5,interiorPitch:.65,interiorDistance:15});
 export const observatoryCameraDefaults=Object.freeze({yaw:-Math.PI/2,pitch:-.16,distance:12});
+// From beside the cabin, across the wheel plane: castle, plaza and lake open up behind the riders
+// and the neighbouring cabins (6.9 m along the rim) never cross the viewing ray.
+export const ferrisPanorama=Object.freeze({yaw:-.80,pitch:.22,distance:11});
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const angleDelta=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 
@@ -27,7 +30,7 @@ export function createCameraTransition(){
 }
 
 export function createCameraPolicy(){
- let requested={yaw:cameraDefaults.yaw,pitch:cameraDefaults.pitch,distance:cameraDefaults.distance},manualYaw=false,context=null,outside=null,mode='',skiAuto=false,treeOffset=0,treeView=null,treeSaved=null,revision=0,carouselManual=false,idle=0,settled=false;
+ let requested={yaw:cameraDefaults.yaw,pitch:cameraDefaults.pitch,distance:cameraDefaults.distance},manualYaw=false,context=null,outside=null,mode='',skiAuto=false,treeOffset=0,treeView=null,treeSaved=null,revision=0,rideManual=false,idle=0,settled=false;
  const indoorViews=new Map(),resolved={...cameraDefaults,automaticYaw:false};
  const copy=()=>({view:{...requested},manualYaw});
  function restore(saved){requested={...saved.view};manualYaw=saved.manualYaw;}
@@ -37,16 +40,17 @@ export function createCameraPolicy(){
   // An automatic ski heading becomes the neutral viewing side on dismount.
   // Explicit user yaw is never rewritten by an activity transition.
   if(mode==='ski'&&skiAuto&&(!manualYaw||settled)&&Number.isFinite(renderedYaw))requested.yaw=renderedYaw;
-  mode=next;idle=0;settled=false;carouselManual=false;skiAuto=mode==='ski'&&!manualYaw;
+  mode=next;idle=0;settled=false;rideManual=false;skiAuto=mode==='ski'&&!manualYaw;
  }
- function adoptCarouselView(){if(mode!=='carousel'||carouselManual)return;requested.distance=Math.max(24,requested.distance);requested.pitch=Math.min(.16,requested.pitch);carouselManual=true;}
+ // The first drag continues from the authored ride view instead of jumping back to the walking one.
+ function adoptRideView(){if(rideManual||mode!=='carousel'&&mode!=='ferris')return;if(mode==='ferris')requested={...ferrisPanorama};else{requested.distance=Math.max(24,requested.distance);requested.pitch=Math.min(.16,requested.pitch);}rideManual=true;}
  return {
   restoreView(saved){requested={yaw:saved.yaw,pitch:saved.pitch,distance:saved.distance};manualYaw=saved.manualYaw;skiAuto=mode==='ski'&&!manualYaw;revision++;},
-  adopt(view){requested={yaw:view.yaw,pitch:clamp(view.pitch,context==='museum'?-1.42:-.95,1.08),distance:clamp(view.distance,8,500)};manualYaw=true;skiAuto=false;revision++;},
+  adopt(view){requested={yaw:view.yaw,pitch:clamp(view.pitch,context==='museum'?-1.42:-.95,1.08),distance:clamp(view.distance,8,500)};manualYaw=true;skiAuto=false;rideManual=true;revision++;},
   // Returns the angle this call applied, measured from the view that was on
   // screen, so the caller can turn the rendered camera in the same frame.
   orbit(dx,dy,renderedYaw=requested.yaw){
-   if(!Number.isFinite(dx)||!Number.isFinite(dy))return{yaw:0,pitch:0};adoptCarouselView();
+   if(!Number.isFinite(dx)||!Number.isFinite(dy))return{yaw:0,pitch:0};adoptRideView();
    if(treeView){requested={...requested,...treeView};treeView=null;treeOffset=0;}
    if(dx)idle=0;if(dx&&skiAuto)requested.yaw=renderedYaw;
    const fromYaw=requested.yaw,fromPitch=requested.pitch;
@@ -55,18 +59,18 @@ export function createCameraPolicy(){
    return{yaw:requested.yaw-fromYaw,pitch:requested.pitch-fromPitch};
   },
   zoom(amount,renderedDistance){
-   if(!Number.isFinite(amount))return;adoptCarouselView();
+   if(!Number.isFinite(amount))return;adoptRideView();
    if(treeView){requested={...requested,...treeView};treeView=null;treeOffset=0;}
    if(treeOffset){requested.distance=Number.isFinite(renderedDistance)?renderedDistance:requested.distance+treeOffset;treeOffset=0;}
    requested.distance=clamp(requested.distance+amount,context?5.5:8,context?24:Math.max(64,requested.distance));revision++;
   },
-  reset(){treeSaved=null;requested=context==='museum'?{...observatoryCameraDefaults}:{yaw:context?cameraDefaults.interiorYaw:cameraDefaults.yaw,pitch:context?cameraDefaults.interiorPitch:cameraDefaults.pitch,distance:context?cameraDefaults.interiorDistance:cameraDefaults.distance};manualYaw=false;carouselManual=false;skiAuto=mode==='ski';treeOffset=0;treeView=null;revision++;},
+  reset(){treeSaved=null;requested=context==='museum'?{...observatoryCameraDefaults}:{yaw:context?cameraDefaults.interiorYaw:cameraDefaults.yaw,pitch:context?cameraDefaults.interiorPitch:cameraDefaults.pitch,distance:context?cameraDefaults.interiorDistance:cameraDefaults.distance};manualYaw=false;rideManual=false;skiAuto=mode==='ski';treeOffset=0;treeView=null;revision++;},
   setContext(next){
    next=next||null;if(next===context)return;endTree();
    if(context)indoorViews.set(context,copy());else outside=copy();
    if(next){const saved=indoorViews.get(next);if(saved)restore(saved);else{requested=next==='museum'?{...observatoryCameraDefaults}:{yaw:cameraDefaults.interiorYaw,pitch:cameraDefaults.interiorPitch,distance:cameraDefaults.interiorDistance};manualYaw=false;}}
    else if(outside){restore(outside);outside=null;}
-   context=next;mode='';carouselManual=false;skiAuto=false;treeOffset=0;treeView=null;
+   context=next;mode='';rideManual=false;skiAuto=false;treeOffset=0;treeView=null;
   },
   setMode,
   beginTree(framing){if(!context){if(!treeSaved)treeSaved=copy();if(framing)treeView={yaw:framing.yaw,pitch:framing.pitch,distance:clamp(framing.distance,8,64)};else treeOffset=Math.min(3,requested.distance*.16);}},
@@ -76,9 +80,10 @@ export function createCameraPolicy(){
    // On the slope a glance to the side is temporary: the chase view returns once the look input rests.
    if(mode==='ski'&&settle&&!skiAuto){idle+=settle;if(idle>1.4)skiAuto=settled=true;}
    Object.assign(resolved,requested,{distance:requested.distance+treeOffset,fov:cameraDefaults.fov,automaticYaw:mode==='ski'&&skiAuto});
-   if(mode==='carousel'&&!carouselManual){resolved.distance=Math.max(24,requested.distance);resolved.pitch=Math.min(.16,requested.pitch);}
+   if(mode==='ferris'&&!rideManual)Object.assign(resolved,ferrisPanorama,{automaticYaw:true});
+   if(mode==='carousel'&&!rideManual){resolved.distance=Math.max(24,requested.distance);resolved.pitch=Math.min(.16,requested.pitch);}
    if(treeView)Object.assign(resolved,treeView);
-   if(resolved.automaticYaw&&Number.isFinite(heading))resolved.yaw=heading+Math.PI;
+   if(mode==='ski'&&resolved.automaticYaw&&Number.isFinite(heading))resolved.yaw=heading+Math.PI;
    return resolved;
   },
   snapshot(){return {...requested,fov:cameraDefaults.fov,context,manualYaw,revision,treeOffset};}

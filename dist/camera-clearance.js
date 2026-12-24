@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import {nearestCameraSurface} from './camera-raycast.js';
 // Sweep the near-plane footprint, rather than a single point, through actual scene meshes.
 export function createCameraClearance(){
- const ray=new T.Raycaster(),direction=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(0,1,0),origin=new T.Vector3(),end=new T.Vector3(),box=new T.Box3();
+ const ray=new T.Raycaster(),direction=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(0,1,0),origin=new T.Vector3(),end=new T.Vector3(),box=new T.Box3(),passing=new T.Vector3();
  const boxes=new WeakMap(),faded=new Map();let safeDistance=0,lastMode='',tick=0,limit=Infinity;
  function visible(o){for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;}
  function restore(o,record){o.material=record.original;for(const m of record.clones)m.dispose();faded.delete(o);}
@@ -19,12 +19,17 @@ export function createCameraClearance(){
      if(hit.distance>length+.25)break;
      const o=hit.object,materials=Array.isArray(o.material)?o.material:[o.material];
      if(materials.every(m=>m.isShaderMaterial||m.opacity<.05))continue;
+     // The wheel turns through every viewing ray. Pulling in for each passing cabin made the ride lurch,
+     // so a neighbour that crosses the view dissolves and the steelwork is simply seen through.
+     if(mode==='ferris'&&o.userData.ferrisPart){if(o.userData.ferrisCabin!==undefined&&hit.distance>3.4)obscuring.add(o);continue;}
      // Canopies, foliage and tagged cabin panels dissolve in the viewing ray; walls still
      // constrain the camera. Clone only the obscuring mesh, never shared materials.
      if(o.userData.cameraMovingCabin||o.userData.cameraCanopy||o.userData.cameraFoliage||(o.userData.ferrisCameraFade||o.userData.rideCameraFade&&(!o.userData.cameraFadeMode||o.userData.cameraFadeMode===mode))&&(['lift','carousel'].includes(mode)||hit.distance<minDistance+1.2)){obscuring.add(o);continue;}
      limit=Math.min(limit,Math.max(.8,hit.distance-.42));break;
     }
    }
+   // A cabin sweeping past the lens fills half the picture without ever touching the central ray.
+   if(mode==='ferris')for(const o of objects)if(o.userData.ferrisCabin!==undefined&&o.getWorldPosition(passing).distanceTo(desired)<7.4&&passing.distanceTo(focus)>4.5)obscuring.add(o);
    for(const o of obscuring)if(!faded.has(o)){const original=o.material,clones=(Array.isArray(original)?original:[original]).map(m=>{const clone=m.clone();clone.transparent=true;clone.depthWrite=false;return clone;});o.material=Array.isArray(original)?clones:clones[0];faded.set(o,{original,clones,target:.16});}
    for(const [o,r]of faded)r.target=obscuring.has(o)?.16:1;
   }
