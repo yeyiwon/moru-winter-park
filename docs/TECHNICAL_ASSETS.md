@@ -89,6 +89,8 @@ WINTERLIGHT에서 다른 프로젝트로 옮길 만한 기술의 원본 위치�
 - **별 `sky-stars.js`**: 실제 별 목록 5,041개를 화면 픽셀 크기로 그린다.
 - **망원경 `telescope-targets.js`, `telescope-shader.js`**: 행성 위치는 JPL 근사 궤도 요소, 두 단계 셰이더로 초점과 대기 흔들림을 재현한다. 목성 위성은 궤도에서 약 10도까지 어긋날 수 있다.
 - **설면 `snow-surface.js`**: `applySnowSurface(material)`가 기존 `MeshStandardMaterial`에 바람 자국과 결정 반짝임을 더한다. 텍스처나 추가 패스가 없다.
+- **목조 다리 `bridge-model.js`**: 두 점 사이에 판재, 보, 말뚝, 돌 교대를 세운다. 재질 하나에 정점 색으로 나무·돌·눈을 구분해 정적 합치기를 통과한다.
+- **등불의 수면 반사 `lake.js`의 `nearestLakeLamps`**: 가까운 등불만 골라 물결에 부서지는 반사로 그린다. 교체되기 전에 먼저 흐려져 튀지 않는다.
 - **내리는 눈 `snowfall.js`**: 눈송이가 카메라 둘레를 도는 월드 격자에 있어 달리면 눈 속을 지나간다.
 - **시작 작업 분할 `startup-work.js`**: 무거운 생성을 제너레이터로 쓰고 24 ms씩 진행한다.
 
