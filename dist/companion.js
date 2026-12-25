@@ -10,7 +10,7 @@ for(const lock of comb){
   bins.get(key).push(lock);
  }
 }
-import {festivalLight} from './show-reflection.js';
+import {coatShading} from './coat-shading.js';
 import {fibreBundle} from './fibre-bundle.js';
 import * as T from './vendor/three.module.js';
 import {createCompanion as original} from './companion-base.js';
@@ -27,7 +27,7 @@ function makePile(count,outdoor,remote){
  const dye=createFurGradient([mat]),base=mat.onBeforeCompile,lag=new T.Vector3(),pressure=new T.Vector3();
  mat.customProgramCacheKey=()=> 'round-fur-'+outdoor;
  mat.onBeforeCompile=shader=>{
-  base(shader);shader.uniforms.festivalLight=festivalLight;shader.uniforms.lag={value:lag};shader.uniforms.pressure={value:pressure};
+  base(shader);shader.uniforms.lag={value:lag};shader.uniforms.pressure={value:pressure};
   shader.vertexShader='attribute vec4 lockGuide;uniform vec3 lag;uniform vec3 pressure;varying float strandT;varying float glint;varying float faceSoft;\n'+shader.vertexShader
    .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -84,21 +84,7 @@ function makePile(count,outdoor,remote){
     mvPosition.z-=max(0.,mvPosition.z-.654-.052*(1.-smoothstep(.0,.19,abs(mvPosition.x))))*clearEye;
     mvPosition=modelViewMatrix*mvPosition;
     gl_Position=projectionMatrix*mvPosition;`);
-  shader.fragmentShader='uniform vec3 festivalLight;varying float strandT;varying float glint;varying float faceSoft;\n'+shader.fragmentShader
-   .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal*=faceDirection;')
-   .replace('#include <opaque_fragment>',`float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-    float silk=smoothstep(.25,1.,strandT);
-    outgoingLight*=mix(.72+.19*faceSoft,1.02,smoothstep(.0,.85,strandT))*(.99+.185*glint);
-    vec3 sheenColor=sqrt(max(diffuseColor.rgb,vec3(0.)));
-    outgoingLight+=sheenColor*silk*(.014+.27*edge)*(.7+.5*glint);
-    
-    ${outdoor?`// A broad sky reflection keeps fine fibres legible against white ground.
-    float sky=clamp(.5+.5*normal.y,0.,1.);
-    vec3 bounce=vec3(1.12,.81,.56)*(.76+.24*sky)*(.89+.19*glint);
-    outgoingLight=mix(outgoingLight,diffuseColor.rgb*bounce,.46);
-    outgoingLight+=sheenColor*(.03+.19*edge)*sky;
-    outgoingLight+=sheenColor*edge*sky*silk*(vec3(.13,.105,.078)+festivalLight*1.8);`:''}
-    #include <opaque_fragment>`);
+  coatShading(shader,outdoor);
  };
  const mesh=new T.InstancedMesh(geometry,mat,count);mesh.name='winter-long-pile';mesh.frustumCulled=false;
  return {mesh,dye,lag,pressure};

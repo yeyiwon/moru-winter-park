@@ -11,7 +11,7 @@ import {createSnowPaths} from './snow-path.js';
 import {buildAlpineResortSteps} from './alpine-resort.js';
 import {buildSpaResort} from './spa-resort.js';
 import {resortRides,resortDestinations,resortObstacles} from './resort-layout.js';
-import {spruceGeometry,spruceMaterial,windTime} from './conifer.js';
+import {spruceGeometry,spruceMaterial,layFoliageDepth,windTime} from './conifer.js';
 import {treeGarland} from './tree-layout.js';
 import * as THREE from './vendor/three.module.js';
 
@@ -34,7 +34,7 @@ export function* buildWinterWorldSteps(api){
  function star(g,x,y,z,r){const s=new THREE.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,v=i%2?r*.43:r;i?s.lineTo(Math.cos(a)*v,Math.sin(a)*v):s.moveTo(Math.cos(a)*v,Math.sin(a)*v);}s.closePath();return mesh(new THREE.ExtrudeGeometry(s,{depth:.08,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:2}),candle,x,y,z,g);}
  function* fir(g,x,z,h){
   yield;
-  const canopy=mesh(spruceGeometry({height:h}),spruceMaterial({sway:1.6,garland:treeGarland(h),glow:treeGlow}),x,0,z,g);canopy.name='wish-tree-canopy';canopy.castShadow=canopy.receiveShadow=true;canopy.customDepthMaterial=canopy.material.userData.depth;Object.assign(canopy.userData,{action:'tree',winter:true,cameraIgnore:true});
+  const needles={sway:1.6,garland:treeGarland(h),glow:treeGlow},canopy=mesh(spruceGeometry({height:h}),spruceMaterial({...needles,pass:'shade'}),x,0,z,g);canopy.name='wish-tree-canopy';layFoliageDepth(canopy,needles);canopy.castShadow=canopy.receiveShadow=true;canopy.customDepthMaterial=canopy.material.userData.depth;Object.assign(canopy.userData,{action:'tree',winter:true,cameraIgnore:true});
   yield;
   // Glass baubles hang just inside the bough tips; guests' own ornaments stay outside them.
   const glass=[['#7d1420',.12,.1],['#c89a4e',.2,.85],['#dfe6ec',.13,.9],['#23483f',.16,.25]].map(([color,roughness,metalness])=>new THREE.MeshPhysicalMaterial({color,roughness,metalness,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:2.6})),bauble=new THREE.SphereGeometry(1,20,14),cap=new THREE.CylinderGeometry(.22,.26,.24,8).translate(0,1.06,0),o=new THREE.Object3D(),lots=glass.map(()=>[]);

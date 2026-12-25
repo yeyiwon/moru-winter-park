@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.js';
+import {latticeUniform,latticeCode} from './noise-lattice.js';
 import {history} from './frame-history.js';
 const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s);};
 const noise=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return(hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b;};
@@ -25,12 +26,11 @@ export function createHorizonRange(scene){
   const y=rangeHeight(x*.00118+9,z*.00118+4)*rise*open*610-14+massif(a,r)*Math.min(1,t*4.5);positions.push(x,y,z);heights.push(y);
   if(i<around&&j<deep){const k=i*(deep+1)+j;index.push(k,k+deep+1,k+1,k+1,k+deep+1,k+deep+2);}}
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setIndex(index);geometry.computeVertexNormals();
- const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{skyTop:history.skyTop,skyHorizon:history.skyHorizon,sunlight:history.sunlight,auroraGlow:history.auroraGlow},
+ const material=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{latticeMap:latticeUniform,skyTop:history.skyTop,skyHorizon:history.skyHorizon,sunlight:history.sunlight,auroraGlow:history.auroraGlow},
   vertexShader:'varying vec3 vP;varying vec3 vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 vP;varying vec3 vN;uniform vec3 skyTop;uniform vec3 skyHorizon;uniform vec3 sunlight;uniform float auroraGlow;
-float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+  fragmentShader:`${latticeCode}varying vec3 vP;varying vec3 vN;uniform vec3 skyTop;uniform vec3 skyHorizon;uniform vec3 sunlight;uniform float auroraGlow;
 // Solid noise: a flat pattern dragged down a cliff smears into streaks.
-float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(1.,0.);return mix(mix(mix(hash(i),hash(i+e.xyy),f.x),mix(hash(i+e.yxy),hash(i+e.xxy),f.x),f.y),mix(mix(hash(i+e.yyx),hash(i+e.xyx),f.x),mix(hash(i+e.yxx),hash(i+1.),f.x),f.y),f.z);}
+#define noise lattice3
 float relief(vec3 p){return .6*(1.-abs(2.*noise(p*.011)-1.))+.28*(1.-abs(2.*noise(p*.027+7.)-1.))+.12*noise(p*.07);}
 void main(){vec3 n=normalize(vN);float h=relief(vP);n=normalize(n-vec3(relief(vP+vec3(9.,0.,0.))-h,0.,relief(vP+vec3(0.,0.,9.))-h)*1.5);
  float rock=smoothstep(.47,.70,(1.-n.y)*.62+(h-.42)*.62-.08*smoothstep(260.,700.,vP.y));vec3 albedo=mix(vec3(.80,.85,.92),vec3(.13,.145,.17),rock);
@@ -40,7 +40,7 @@ void main(){vec3 n=normalize(vN);float h=relief(vP);n=normalize(n-vec3(relief(vP
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
- const range=new T.Mesh(geometry,material);range.name='horizon-range';range.frustumCulled=false;range.userData.cameraIgnore=true;range.renderOrder=-19;scene.add(range);
+ const range=new T.Mesh(geometry,material);range.name='horizon-range';range.frustumCulled=false;range.userData.cameraIgnore=true;range.renderOrder=2;scene.add(range);
  range.onBeforeRender=(_r,_s,camera)=>{range.position.set(camera.position.x,0,camera.position.z);range.updateMatrixWorld();range.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,range.matrixWorld);};
  return{range,dispose(){geometry.dispose();material.dispose();}};
 }

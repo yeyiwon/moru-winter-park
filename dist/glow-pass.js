@@ -69,6 +69,14 @@ void main(){
  gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/200.;
 }`,{toneMapped:true});
  const draw=(material,output)=>{quad.material=material;renderer.setRenderTarget(output);renderer.render(scene,camera);};
+ // One frame in twenty is timed, so auto quality knows whether the GPU is what is late.
+ const gl=renderer.getContext(),timer=gl.getExtension?.('EXT_disjoint_timer_query_webgl2');let query=null,ended=false,frame=0,gpuMs=null;
+ function clock(){
+  if(!timer)return false;
+  if(ended&&gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE)){if(!gl.getParameter(timer.GPU_DISJOINT_EXT)){const ms=gl.getQueryParameter(query,gl.QUERY_RESULT)/1e6;gpuMs=gpuMs===null?ms:gpuMs+(ms-gpuMs)*.25;}ended=false;}
+  if(ended||++frame%20||gl.getQuery(timer.TIME_ELAPSED_EXT,gl.CURRENT_QUERY))return false;
+  gl.beginQuery(timer.TIME_ELAPSED_EXT,query||=gl.createQuery());return true;
+ }
  async function prepare(world,view){
   const previous=renderer.getRenderTarget();
   try{
@@ -80,10 +88,10 @@ void main(){
  // Both quality paths composite linear scene colour once. Rendering low quality
  // straight to the canvas changes fog/unlit colours because Three applies fog
  // after per-material tone mapping. Low omits occlusion and glow sampling.
- return{prepare,setQuality(value,{samples=value==='low'?0:2,ultra=false}={}){if(value==='low'&&quality!=='low')for(const t of [blur,shade,soft])t.dispose();const unchanged=quality===value;quality=value;compose.uniforms.strength.value=capability.hdr&&value!=='low'?(value==='high'?.28:.18):0;occlude.uniforms.slices.value=ultra?4:value==='high'?3:2;occlusion=capability.hdr&&value!=='low';const next=Math.min(samples,capability.samples);if(target.samples!==next){target.samples=next;target.dispose();}if(!unchanged)width=0;},get capabilities(){return capability;},
+ return{prepare,setQuality(value,{samples=value==='low'?0:2,ultra=false}={}){if(value==='low'&&quality!=='low')for(const t of [blur,shade,soft])t.dispose();const unchanged=quality===value;quality=value;compose.uniforms.strength.value=capability.hdr&&value!=='low'?(value==='high'?.28:.18):0;occlude.uniforms.slices.value=ultra?4:value==='high'?3:2;occlusion=capability.hdr&&value!=='low';const next=Math.min(samples,capability.samples);if(target.samples!==next){target.samples=next;target.dispose();}if(!unchanged)width=0;},get capabilities(){return capability;},get gpuMs(){return gpuMs;},
   // mist: 0 indoors, 1 over the lake.
   render(world_,view,{mist:haze=0}={}){
-   renderer.getDrawingBufferSize(size);const w2=Math.max(1,size.x>>1),h2=Math.max(1,size.y>>1);
+   const timed=clock();renderer.getDrawingBufferSize(size);const w2=Math.max(1,size.x>>1),h2=Math.max(1,size.y>>1);
    if(size.x!==width||size.y!==height){width=size.x;height=size.y;target.setSize(width,height);texel.value.set(1/width,1/height);smallTexel.value.set(1/w2,1/h2);history.frameSize.value.set(w2,h2);history.frameReady.value=0;
     if(capability.hdr){small.setSize(w2,h2);if(quality!=='low'){const k=quality==='high'?4:6;blur.setSize(Math.max(1,Math.round(width/k)),Math.max(1,Math.round(height/k)));shade.setSize(w2,h2);soft.setSize(w2,h2);}}}
    renderer.setRenderTarget(target);renderer.render(world_,view);
@@ -93,7 +101,7 @@ void main(){
     if(quality!=='low')draw(highlight,blur);if(occlusion){draw(occlude,shade);draw(smooth,soft);}
    }
    compose.uniforms.occlusion.value=occlusion?.92:0;mist.value=capability.hdr?haze:0;
-   draw(compose,null);
+   draw(compose,null);if(timed){gl.endQuery(timer.TIME_ELAPSED_EXT);ended=true;}
   },
-  dispose(){for(const t of [target,small,blur,shade,soft])t.dispose();depthTexture?.dispose();geometry.dispose();for(const m of [reduce,occlude,smooth,highlight,compose])m.dispose();}};
+  dispose(){if(query)gl.deleteQuery(query);for(const t of [target,small,blur,shade,soft])t.dispose();depthTexture?.dispose();geometry.dispose();for(const m of [reduce,occlude,smooth,highlight,compose])m.dispose();}};
 }

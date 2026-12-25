@@ -1,3 +1,7 @@
+## 2026-12-25 자동 화질과 GPU 비용
+
+장소별 전후 수치와 조건: [performance-recovery.md](performance-recovery.md)
+
 ## v61 피날레
 
 기존 51,840개 입자 버퍼·24 shell·Points 한 개 유지. 3곡×32 seed 동시 사용 최대 18/18/17. 실제 PC high 피날레 40.0–60.2 FPS, 터치 에뮬레이션 low 55.8 FPS이며 실물 기기 보장 수치가 아니다. 반복 공연 후 geometry/texture 증가 없음. [측정·한계](finale-v61.md).

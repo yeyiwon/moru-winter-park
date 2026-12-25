@@ -1,4 +1,5 @@
 import {tide,floorSilk} from './moon-tide.js';
+import {latticeUniform,latticeCode} from './noise-lattice.js';
 import {festivalLight} from './show-reflection.js';
 // Shared snow shading for every walkable snow surface: soft wind-drift relief, a cool tint in the
 // hollows and view-dependent crystal glints. It patches the existing MeshStandardMaterial, so
@@ -24,13 +25,13 @@ diffuseColor.rgb*=1.+groomed*(cord*.085+(chop-.5)*.20*mid);diffuseColor.rgb=mix(
 ridge=mix(ridge,vec2(cos(g.x*22.+snowNoise(g*.21)*3.)*.32*lines*(1.-smoothstep(.42,.62,worn)),(chop-.5)*1.5*mid),groomed);}`;
 export function applySnowSurface(material,{relief=1,glint=1,alpine=false}={}){
  material.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,tide);shader.uniforms.festivalLight=festivalLight;shader.uniforms.snowRelief={value:relief};shader.uniforms.snowGlint={value:glint};
+  Object.assign(shader.uniforms,tide);shader.uniforms.festivalLight=festivalLight;shader.uniforms.latticeMap=latticeUniform;shader.uniforms.snowRelief={value:relief};shader.uniforms.snowGlint={value:glint};
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSnowWorld;').replace('#include <project_vertex>','#include <project_vertex>\nvSnowWorld=(modelMatrix*vec4(transformed,1.)).xyz;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
 ${floorSilk}
-varying vec3 vSnowWorld;uniform vec3 festivalLight;uniform float snowRelief;uniform float snowGlint;
+${latticeCode}varying vec3 vSnowWorld;uniform vec3 festivalLight;uniform float snowRelief;uniform float snowGlint;
 float snowHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-float snowNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(snowHash(i),snowHash(i+vec2(1.,0.)),f.x),mix(snowHash(i+vec2(0.,1.)),snowHash(i+vec2(1.,1.)),f.x),f.y);}
+#define snowNoise lattice2
 // Drifts are stretched along the prevailing wind so they read as wind-laid snow, not blotches.
 float snowDrift(vec2 p){vec2 w=vec2(p.x*.82+p.y*.57,(p.y*.82-p.x*.57)*2.4);return snowNoise(w*.07)*.62+snowNoise(w*.23+17.)*.28+snowNoise(p*.9+41.)*.1;}
 float snowMask=0.;float snowHeight=.5;float snowFade=1.;vec3 snowSky=vec3(0.);float rockMask=0.;float groomed=0.;float ice=0.;vec2 ridge=vec2(0.);
@@ -62,17 +63,18 @@ outgoingLight+=diffuseColor.rgb*festivalLight*reach*snowMask*max(0.,dot(nw,norma
   // Haze hides far terrain; let moonlit slopes still read through it so the mountain keeps its shape.
   .replace('#include <fog_fragment>','#include <fog_fragment>\n#ifdef USE_FOG\ngl_FragColor.rgb+=snowSky*'+(alpine?'1.45':'.6')+'*fogFactor;\n#endif');
  };
- material.customProgramCacheKey=()=>'snow-surface-6-'+relief+'-'+glint+'-'+alpine;
+ material.customProgramCacheKey=()=>'snow-surface-7-'+relief+'-'+glint+'-'+alpine;
  return material;
 }
 
 // Lake cliffs and boulders: bedded, cracked stone. Snow lies wherever a face looks up; vertex red marks packed snow.
 export function applyCliffSurface(material,{shore=true,scale=1,settle=0}={}){
  material.onBeforeCompile=shader=>{
+  shader.uniforms.latticeMap=latticeUniform;
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCliff;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 cliffPoint=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ncliffPoint=instanceMatrix*cliffPoint;\n#endif\nvCliff=(modelMatrix*cliffPoint).xyz;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vCliff;float cliffHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-float cliffNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 o=vec2(0.,1.);return mix(mix(mix(cliffHash(i),cliffHash(i+o.yxx),f.x),mix(cliffHash(i+o.xyx),cliffHash(i+o.yyx),f.x),f.y),mix(mix(cliffHash(i+o.xxy),cliffHash(i+o.yxy),f.x),mix(cliffHash(i+o.xyy),cliffHash(i+1.),f.x),f.y),f.z);}
+${latticeCode}varying vec3 vCliff;
+#define cliffNoise lattice3
 float cliffPx=0.;float cliffShape(vec3 p){p*=${scale.toFixed(2)};float h=cliffNoise(p*vec3(.7,2.1,.7))*.46+(1.-abs(cliffNoise(p*vec3(1.9,3.1,1.9)+7.)*2.-1.))*.3;if(cliffPx<.09)h+=cliffNoise(p*7.3)*.15;if(cliffPx<.03)h+=cliffNoise(p*23.)*.09;return h;}
 float cliffHeight=0.,cliffSnow=0.;`).replace('#include <color_fragment>',`float cliffPacked=0.;
 #ifdef USE_COLOR
@@ -90,5 +92,5 @@ diffuseColor.rgb=mix(stone,vec3(.78,.85,.92)*(.9+.14*frost),cliffSnow);}`)
   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float e=.05+cliffPx,far=1.-smoothstep(45.,130.,length(vViewPosition));if(far>0.){vec3 g=vec3(cliffShape(vCliff+vec3(e,0.,0.)),cliffShape(vCliff+vec3(0.,e,0.)),cliffShape(vCliff+vec3(0.,0.,e)))-cliffHeight;normal=normalize(normal-(viewMatrix*vec4(g/e,0.)).xyz*mix(.34,.05,cliffSnow)*far);}}`);
  };
- material.customProgramCacheKey=()=>'cliff-2-'+[shore,scale,settle];return material;
+ material.customProgramCacheKey=()=>'cliff-3-'+[shore,scale,settle];return material;
 }

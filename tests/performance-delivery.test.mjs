@@ -27,7 +27,7 @@ test('the tree revision passes through Vercel without forwarding arbitrary room 
  await proxyRequest(new Request('https://park.test/api/tree?revision=bad'),async url=>{target=url;return Response.json({});});assert.equal(target,backendOrigin+'/api/tree');
 });
 test('sustained sub-10 FPS triggers bounded adaptive quality instead of being discarded as a pause',()=>{
- const budget=createRenderBudget({pixelRatio:2});let now=1;for(let i=0;i<150;i++){now+=180;budget.sample(180,now);}assert.equal(budget.settings.pixelRatio,1);assert.equal(budget.settings.quality,'low');assert.equal(budget.settings.shadowSize,512);budget.setMode('high');assert.equal(budget.settings.shadowSize,2048);
+ const budget=createRenderBudget({pixelRatio:2});let now=1;for(let i=0;i<150;i++){now+=180;budget.sample(180,now);}assert.equal(budget.settings.pixelRatio,1.25);assert.equal(budget.settings.samples,2);assert.equal(budget.settings.quality,'low');assert.equal(budget.settings.shadowSize,512);budget.setMode('high');assert.equal(budget.settings.shadowSize,2048);
 });
 test('label projection reuses measurements until text or viewport changes',()=>{
  const dom=new JSDOM('<div id="label"><b>A</b><div class="speech-bubble" hidden></div></div>'),label=dom.window.document.querySelector('#label');let reads=0;label.getBoundingClientRect=()=>{reads++;return{left:100,right:140,top:80,bottom:100,width:40,height:20};};const layout=createLabelLayout(label);assert.deepEqual(layout.bounds(200,150),{left:180,right:220,top:130,bottom:150});layout.bounds(210,150);assert.equal(reads,1);label.querySelector('b').textContent='Longer';layout.bounds(210,150);assert.equal(reads,2);layout.dispose();dom.window.close();

@@ -1,4 +1,5 @@
 import * as T from './vendor/three.module.js';
+import {latticeUniform,latticeCode} from './noise-lattice.js';
 // One spruce for the whole world: alpha-cut needle sprigs on drooping boughs, bark in the same
 // texture so a tree is a single draw. The signature tree only asks for more, smaller sprigs.
 export const windTime={value:0};
@@ -59,8 +60,8 @@ export function spruceGeometry({height=32,base=3,rise=height*.79,radius=t=>heigh
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(position,3));g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('bough',new T.Float32BufferAttribute(bough,3));g.setIndex(sorted);return g;
 }
 /** `garland` = {base,rise,turns,phase,count,radius:[bottom,top]}: each bulb of that helix lights the needles round it. */
-export function spruceMaterial({snow=1,sway=1,scale=1,garland=null,glow={value:1}}={}){
- const m=new T.MeshStandardMaterial({map:texture(),color:texture()?'#ffffff':'#2f5548',alphaTest:texture()?.42:0,roughness:.86,side:T.DoubleSide,envMapIntensity:.7});
+export function spruceMaterial({snow=1,sway=1,scale=1,garland=null,glow={value:1},pass=''}={}){
+ const m=new T.MeshStandardMaterial({map:texture(),color:texture()?'#ffffff':'#2f5548',alphaTest:texture()&&pass!=='shade'?.42:0,roughness:.86,side:T.DoubleSide,envMapIntensity:.7});
  const patch=shader=>{shader.uniforms.windTime=windTime;shader.vertexShader='attribute vec3 bough;uniform float windTime;varying vec3 vBough;varying vec3 vTree;varying vec3 vTreeWorld;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vBough=bough;vTree=position;
 {vec3 root=vec3(modelMatrix[3].xyz);
@@ -69,9 +70,10 @@ root+=instanceMatrix[3].xyz;
 #endif
 float gust=.55+.45*sin(windTime*.31+root.x*.021+root.z*.017),slow=sin(windTime*1.05+bough.z+root.x),quick=sin(windTime*3.7+bough.z*3.+position.y*1.7/${scale.toFixed(3)});
 float bend=bough.x*bough.x*gust*${(sway*scale).toFixed(4)};transformed+=vec3(slow*.045+quick*.008,slow*.06+quick*.012,cos(windTime*.93+bough.z)*.045)*bend;}`);};
- m.onBeforeCompile=shader=>{patch(shader);shader.uniforms.treeGlow=glow;
+ m.onBeforeCompile=shader=>{patch(shader);shader.uniforms.treeGlow=glow;shader.uniforms.latticeMap=latticeUniform;
+  if(pass)shader.vertexShader='invariant gl_Position;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 treeWorld=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntreeWorld=instanceMatrix*treeWorld;\n#endif\nvTreeWorld=(modelMatrix*treeWorld).xyz;');
-  shader.fragmentShader='varying vec3 vBough;varying vec3 vTree;varying vec3 vTreeWorld;uniform float treeGlow;float treeSnow=0.;\nfloat treeHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}\nfloat treeNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 o=vec2(0.,1.);return mix(mix(mix(treeHash(i),treeHash(i+o.yxx),f.x),mix(treeHash(i+o.xyx),treeHash(i+o.yyx),f.x),f.y),mix(mix(treeHash(i+o.xxy),treeHash(i+o.yxy),f.x),mix(treeHash(i+o.xyy),treeHash(i+1.),f.x),f.y),f.z);}\n'+shader.fragmentShader
+  shader.fragmentShader=latticeCode+'varying vec3 vBough;varying vec3 vTree;varying vec3 vTreeWorld;uniform float treeGlow;float treeSnow=0.;\nfloat treeHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}\n\n#define treeNoise lattice3\n'+shader.fragmentShader
   .replace('#include <map_fragment>',`#include <map_fragment>
 #ifdef USE_MAP
 {float needles=step(vMapUv.x,${BARK.toFixed(3)});vec2 tx=vMapUv*vec2(256.,512.);float mip=max(0.,.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))));
@@ -100,10 +102,19 @@ vec3 gap=vec3((turn-ring)*${(garland.rise/garland.turns).toFixed(3)},near*r,leng
 float hollow=1.-vBough.y;outgoingLight+=mix(diffuseColor.rgb,vec3(.25,.17,.07),.34)*vec3(1.,.60,.26)*treeGlow*(.52/(d2+.04)*exp(-d2*.95)+.12+.62*hollow*hollow);}`:''}
 // Snow scatters a little of the lamps and sky through itself.
 outgoingLight+=diffuseColor.rgb*vec3(.030,.052,.092)*treeSnow;
-#include <opaque_fragment>`);};
- m.customProgramCacheKey=()=>'spruce-5-'+[snow,sway,scale,JSON.stringify(garland)].join('/');
+#include <opaque_fragment>`);
+  // Depth pass: the same needles are cut out, nothing is lit. Shade pass: only the needles that won are lit, so no cut-out is left to make.
+  if(pass==='depth')shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\ngl_FragColor=vec4(0.);return;');
+  if(pass==='shade')shader.fragmentShader=shader.fragmentShader.replace('if(needles>.5&&diffuseColor.a<.42&&(spine<.4||!gl_FrontFacing))discard;','').replace('#include <opaque_fragment>','diffuseColor.a=1.;\n#include <opaque_fragment>');};
+ if(pass==='depth')m.colorWrite=false;if(pass==='shade'){m.depthFunc=T.EqualDepth;m.depthWrite=false;}
+ m.customProgramCacheKey=()=>'spruce-7-'+[pass,snow,sway,scale,JSON.stringify(garland)].join('/');
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:m.alphaTest,side:T.DoubleSide});depth.onBeforeCompile=patch;depth.customProgramCacheKey=()=>'spruce-depth-'+[sway,scale].join('/');m.userData.depth=depth;
  return m;
+}
+/** Overlapping needles each paid for every lamp. Resolve depth first with a bare cut-out, then light each pixel once. */
+export function layFoliageDepth(mesh,options){
+ const first=new T.Mesh(mesh.geometry,spruceMaterial({...options,pass:'depth'}));
+ first.name=mesh.name+'-depth';first.renderOrder=-1;first.raycast=()=>{};first.userData.cameraIgnore=true;mesh.add(first);return first;
 }
 // Three silhouettes at unit height, shared by gardens, promenades and the ski village.
 const crowns=[],tiers=[{whorls:15,perWhorl:9,size:.115},{whorls:12,perWhorl:6,size:.205},{whorls:6,perWhorl:5,size:.32,boughs:false},{whorls:9,perWhorl:8,size:.3,boughs:false,sparse:true}];

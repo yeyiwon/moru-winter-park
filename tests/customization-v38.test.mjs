@@ -56,11 +56,19 @@ test('googly pupils stay inside the black frames through turns and freeze with r
  glasses.update({time:4,walking:true,phase:10,still:true});const fixed=[...pupils.instanceMatrix.array];glasses.update({time:5,walking:true,phase:20,yaw:2,still:true});assert.deepEqual([...pupils.instanceMatrix.array],fixed);
 });
 
-test('cat tail stays low, groomed, color-matched and attached while walking and turning',()=>{
+test('the tail wears the body coat, stays attached and swings with real movement',()=>{
  const a=createCompanion({detail:'remote'});a.customize({...base,fur:'#42342a',accessory:'tail-cat'});
- const root=a.group.getObjectByName('plush-tail'),body=root.getObjectByName('tail-cat-body'),round=root.getObjectByName('tail-round-body');body.geometry.computeBoundingBox();const b=body.geometry.boundingBox;
- assert.ok(b.max.y<.52&&b.max.z<.10&&b.min.z>-.82);assert.ok(b.max.x<.8);assert.equal(body.material.color.getHexString(),'42342a');assert.equal(body.material.emissiveIntensity,a.group.getObjectByName('plush-body').material.emissiveIntensity);assert.equal(body.material.emissive.getHexString(),body.material.color.getHexString());assert.equal(body.material.sheen,.45);const coat=root.getObjectByName('cat-tail-coat');assert.equal(coat.material.color.getHexString(),body.material.color.getHexString());assert.equal(coat.geometry,a.group.getObjectByName('plush-fur').geometry);assert.ok(coat.count>=650);a.setViewDetail(30);assert.ok(coat.count<650);a.setViewDetail(Infinity);assert.equal(coat.count,650);assert.equal(round.geometry.parameters.radius,.17);
- const attached=root.position.clone();let min=Infinity,max=-Infinity;
- for(let i=0;i<240;i++){a.group.rotation.y=i<120?3.12:-3.12;a.pose({time:i/60,phase:i*.2,walking:true,speed:i<120?4:8});assert.deepEqual(root.position,attached);assert.ok(Math.abs(root.rotation.y)<.21);min=Math.min(min,root.rotation.y);max=Math.max(max,root.rotation.y);}
- assert.ok(max-min>.01);a.pose({time:5,walking:true,still:true});assert.equal(root.rotation.y,0);a.customize({...base,accessory:'tail-round'});assert.equal(root.getObjectByName('tail-cat').visible,false);assert.equal(root.getObjectByName('tail-round').visible,true);a.dispose();
+ const root=a.group.getObjectByName('plush-tail'),body=root.getObjectByName('tail-cat-body'),coat=root.getObjectByName('tail-cat-coat'),pile=a.group.getObjectByName('winter-long-pile');body.geometry.computeBoundingBox();const b=body.geometry.boundingBox;
+ assert.ok(b.max.y<.6&&b.max.z<.25&&b.min.z>-.82&&b.max.x<.5);assert.equal(body.material.color.getHexString(),'42342a');assert.equal(coat.material.color.getHexString(),pile.material.color.getHexString());
+ assert.deepEqual(coat.geometry.attributes.position.array,pile.geometry.attributes.position.array,'same strands as the body');
+ // Where the tail leaves the body it starts well inside it, so no gap can open.
+ const spine=body.geometry.attributes.spine;assert.ok(Math.hypot(spine.getX(0),spine.getY(0)-.3,spine.getZ(0)-.59)<.62);
+ const full=coat.count;a.setViewDetail(30);assert.ok(coat.count<full);a.setViewDetail(Infinity);assert.equal(coat.count,full);
+ const sway=root.userData.sway,attached=root.position.clone(),run=(frames,move)=>{let low=Infinity,high=-Infinity,step=0,last=sway.clone();for(let i=0;i<frames;i++){move(i);time+=1/60;a.pose({time,phase:time*9,walking:true});low=Math.min(low,sway.x,sway.y);high=Math.max(high,sway.x,sway.y);step=Math.max(step,...sway.toArray().map((v,k)=>Math.abs(v-last.toArray()[k])));last.copy(sway);assert.ok(sway.toArray().every(v=>Number.isFinite(v)&&Math.abs(v)<=.71));}return{low,high,step};};
+ let time=0;const walk=run(120,()=>a.group.position.z+=.03);assert.ok(walk.high-walk.low>.1);assert.deepEqual(root.position,attached);
+ run(8,()=>a.group.rotation.y+=.12);assert.ok(sway.x<-.1,'trails a left turn');
+ run(120,()=>{});run(12,()=>a.group.position.y+=.09);assert.ok(sway.y<-.1,'hangs back on the way up');run(12,()=>a.group.position.y-=.09);assert.ok(sway.y>0,'floats on the way down');
+ a.group.position.x+=60;time+=1/60;a.pose({time});assert.deepEqual(sway.toArray(),[0,0,0,0],'a teleport does not whip the tail');
+ run(5,()=>a.group.rotation.y+=.1);a.pose({time:time+.02,walking:true,still:true});assert.deepEqual(sway.toArray(),[0,0,0,0]);
+ a.customize({...base,accessory:'tail-round'});assert.equal(root.getObjectByName('tail-cat').visible,false);assert.equal(root.getObjectByName('tail-round').visible,true);a.dispose();
 });
