@@ -1,8 +1,8 @@
-> 현재 운영: 2026-12-25 Castle of Lights(성, 불꽃놀이 조명 쇼, 지도 정보 표시). [기록](docs/castle-of-lights.md)
+> 이전 운영: 2026-12-25 Castle of Lights(성, 불꽃놀이 조명 쇼, 지도 정보 표시). [기록](docs/castle-of-lights.md)
 
-> 배포 전: 렉과 화질 저하 해결, 캐릭터 꼬리. [기록](docs/performance-recovery.md)
+> 현재 운영: 2026-12-25 렉과 화질 저하 해결, 캐릭터 꼬리. [기록](docs/performance-recovery.md)
 
-> 배포 전: 성 라이트쇼를 프로젝션 매핑 중심으로 수정. [기록](docs/castle-soft-light.md)
+> 현재 운영에 포함: 성 라이트쇼를 프로젝션 매핑 중심으로 수정. [기록](docs/castle-soft-light.md)
 
 > 이전 운영: 2026-12-24 시그니처 경험 고도화(불꽃놀이, 관람차, 다리, 조명, 목 장식 제거). [기록](docs/signature-experience.md)
 
