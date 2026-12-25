@@ -1,5 +1,7 @@
 > 현재 운영: 2026-12-25 Castle of Lights(성, 불꽃놀이 조명 쇼, 지도 정보 표시). [기록](docs/castle-of-lights.md)
 
+> 배포 전: 성 라이트쇼를 프로젝션 매핑 중심으로 수정. [기록](docs/castle-soft-light.md)
+
 > 이전 운영: 2026-12-24 시그니처 경험 고도화(불꽃놀이, 관람차, 다리, 조명, 목 장식 제거). [기록](docs/signature-experience.md)
 
 > 직전 운영: 2026-12-24 화질·플레이 고도화(스키 조작과 눈가루, 하늘, 불꽃, 료칸, 천문대). [원인·측정·한계](docs/visual-gameplay-refinement.md) · [복구 방법](docs/DEPLOYMENT.md) · [재사용 기술 자산](docs/TECHNICAL_ASSETS.md). 신규 기능과 디자인 변경은 종료했고 [유지보수](docs/OPERATIONS.md)만 합니다.
